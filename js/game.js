@@ -130,7 +130,7 @@ class Game {
 
   // ---------------- projectiles ----------------
   bodyHit(p, x0, y0, x1, y1) {
-    const cr = p.crouchT, hx = p.x + p.face * (2 + cr * 4), hy = p.y - lerp(54, 39, cr), th = segCircle(x0, y0, x1, y1, hx, hy, 13.5);
+    const cr = p.crouchT, hx = p.x + p.face * (2 + cr * 4), hy = p.y - lerp(58, 43, cr), th = segCircle(x0, y0, x1, y1, hx, hy, 13.5);
     const tb = segBox(x0, y0, x1, y1, p.x - 12, p.y - lerp(40, 25, cr), p.x + 12, p.y);
     if (th >= 0 && (tb < 0 || th <= tb + .02)) return { t: th, head: true };
     return tb >= 0 ? { t: tb, head: false } : null;

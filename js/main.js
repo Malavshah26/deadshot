@@ -79,7 +79,7 @@ function heroShow(dt) {
   const py = H * .86; x.fillStyle = 'rgba(0,0,0,.35)'; x.beginPath(); x.ellipse(W / 2, py + 10, 150, 30, 0, 0, TAU); x.fill();
   x.fillStyle = '#151826'; x.beginPath(); x.ellipse(W / 2, py, 140, 26, 0, 0, TAU); x.fill(); const pg = x.createLinearGradient(0, py - 22, 0, py + 22); pg.addColorStop(0, '#4b5578'); pg.addColorStop(1, '#262c45'); x.fillStyle = pg; x.beginPath(); x.ellipse(W / 2, py - 4, 132, 20, 0, 0, TAU); x.fill();
   x.strokeStyle = rgba(col, .9); x.lineWidth = 4; x.beginPath(); x.ellipse(W / 2, py - 4, 112 + Math.sin(showT * 3) * 4, 15, 0, 0, TAU); x.stroke();
-  drawHeroCard(x, { x: W / 2 - 24, y: py - 6, s: 4.6, helm: opt.helm, color: col, gun, tier, t: showT, dt: Math.min(dt, .05) });
+  drawHeroCard(x, { x: W / 2 - 24, y: py - 6, s: 4.15, helm: opt.helm, color: col, gun, tier, t: showT, dt: Math.min(dt, .05) });
 }
 function buildMenu() {
   seg($('mModes'), Object.keys(MODES).map(k => ({ k, t: MODES[k].name })), () => opt.mode, k => { opt.mode = k; blurbs(); });

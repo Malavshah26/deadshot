@@ -112,6 +112,23 @@ Maps: **Ember Canyon** (sunset mesas and mine tunnels), **Glacier Rift** (hollow
 
 **Bots:** the lobby slider sets 0 to 8 bots (0 is an empty map to practise in). Rookie bots react slowly, miss more and deal 55% damage to players; Veteran 75%; Deadeye 95%.
 
+## Fighters
+
+Eight original heroes, picked under **Fighter** in the Loadout panel. Your armour colour (or your team's colour) is always on the main garment, and in a match every fighter gets an outline: green for you, blue for allies, red for enemies.
+
+| Fighter | Look |
+|---|---|
+| Bulwark | Siege mech with a visor, antennae, shoulder wheels and twin exhaust stacks |
+| Corvus | Crow scout: steel beak, feather cloak, wings that open when flying |
+| Ignis | Phoenix knight: flame crest, fire wings and a burning tail |
+| Ronin | Masked swordsman with a white mane and lacquered armour |
+| Skarn | Raider in a horned skull mask, wolf-fur cloak and a round shield |
+| Aurum | Golden knight with horns, a glowing visor and a cape |
+| Drako | Young dragon: horns, bat wings and a spade-tipped tail |
+| Shade | Hooded rogue with a headband and scarf |
+
+The heroes look different but play the same; your class decides your bonus and ultimate. Their art is in `js/heroes.js`.
+
 ## Classes and ultimates
 
 Pick a class in the Loadout panel. Weapons of your own class do **20% more damage** (the lobby marks them), and every class has an ultimate. The meter fills from damage you deal, kills and slowly over time; press **X** (or **ULT** on a phone) when it is full.
@@ -178,7 +195,8 @@ Every loadout weapon (the 23 in the Loadout panel, melee weapons included) comes
 | `js/world.js` | Collision mask, distance field, bot navigation grid, and pre-rendered scenery |
 | `js/weapons.js` | Every weapon's numbers and its vector art, plus rarity versions |
 | `js/arsenal.js`, `js/armory.js` | Rarity rules, draws, fusing and tokens (shared with the server); the Armory screen |
-| `js/player.js` | Movement, jetpack, shooting, recoil, the animated fighter, ragdolls |
+| `js/player.js` | Movement, jetpack, shooting, recoil, the fighter rig, ragdolls |
+| `js/heroes.js` | The eight heroes: heads, armour, wings, capes and tails |
 | `js/bot.js` | Bot brains: perception, goals, pathfinding, human-like aim |
 | `js/game.js` | Match rules, bullets, rockets, grenades, damage, pickups, storm, flags, ultimates, camera |
 | `js/render.js` | Scene drawing, dynamic lighting, WebGL post-processing (bloom, shockwaves, grading) |
