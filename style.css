@@ -45,6 +45,8 @@ input:disabled { opacity: .55; cursor: not-allowed; }
 .go { min-height: 50px; padding: 8px 40px; font-size: 18px; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; color: #15120a; background: var(--acc); border: 1px solid var(--acc2); transition: background .12s, transform .08s; }
 .go:hover { background: var(--acc2); }
 .go:active { transform: translateY(1px); }
+.go:disabled { opacity: .45; cursor: not-allowed; }
+#lBots .seg { flex: 1 0 30px; padding-inline: 4px; }
 .ghost { min-height: 46px; padding: 8px 22px; background: rgba(255, 255, 255, .05); border: 1px solid var(--line2); font-size: 14px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; }
 .ghost:hover { border-color: var(--acc); background: rgba(255, 255, 255, .09); }
 .ghost.small { min-height: 34px; padding: 4px 14px; font-size: 12px; }

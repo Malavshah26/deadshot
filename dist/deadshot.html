@@ -57,6 +57,8 @@ input:disabled { opacity: .55; cursor: not-allowed; }
 .go { min-height: 50px; padding: 8px 40px; font-size: 18px; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; color: #15120a; background: var(--acc); border: 1px solid var(--acc2); transition: background .12s, transform .08s; }
 .go:hover { background: var(--acc2); }
 .go:active { transform: translateY(1px); }
+.go:disabled { opacity: .45; cursor: not-allowed; }
+#lBots .seg { flex: 1 0 30px; padding-inline: 4px; }
 .ghost { min-height: 46px; padding: 8px 22px; background: rgba(255, 255, 255, .05); border: 1px solid var(--line2); font-size: 14px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; }
 .ghost:hover { border-color: var(--acc); background: rgba(255, 255, 255, .09); }
 .ghost.small { min-height: 34px; padding: 4px 14px; font-size: 12px; }
@@ -203,7 +205,7 @@ tr.me td { background: rgba(242, 194, 48, .12); }
 
 <section id="online" class="screen center" hidden>
   <div class="card"><h2>Play online</h2>
-    <p class="blurb">One player hosts and shares the code. Everyone else joins with it. The host's mode, map, bots and fighter count from the main menu are used, and bots fill any empty places.</p>
+    <p class="blurb">One player hosts and shares the code. Everyone else joins with it. The host's mode, map and bot skill from the main menu are used. In the lobby the host picks from 0 to 8 bots.</p>
     <fieldset><legend>Connection</legend><div id="oKind" class="row"></div><p id="bKind" class="blurb"></p></fieldset>
     <button id="oHost" class="go" type="button">Host a game</button>
     <fieldset><legend><label for="oCode">Join with a code</label></legend><div class="row"><input id="oCode" class="codein" maxlength="4" autocomplete="off" spellcheck="false" placeholder="ABCD" aria-describedby="oStatus"><button id="oJoin" class="ghost" type="button">Join</button></div></fieldset>
@@ -216,6 +218,7 @@ tr.me td { background: rgba(242, 194, 48, .12); }
   <div class="card"><h2>Lobby</h2>
     <div class="codebox"><span>Game code</span><b id="lCode"></b><button id="lCopy" class="ghost small" type="button">Copy</button></div>
     <p id="lInfo" class="blurb"></p>
+    <fieldset id="lBotsBox"><legend>Bots</legend><div id="lBots" class="row"></div><p id="bBots" class="blurb"></p></fieldset>
     <ul id="lList" class="plist"></ul>
     <p id="lStatus" class="blurb status" role="status"></p>
     <button id="lStart" class="go" type="button">Start match</button><button id="lLeave" class="ghost" type="button">Leave</button>
@@ -2267,7 +2270,8 @@ class Game {
 }
 // fighters for a match: the humans given, then bots up to the requested count (max 10)
 function makeRoster(o, humans) {
-  let n = clamp(Math.max(o.players || 2, humans.length), 2, 10); if (o.mode === 'tdm' && n % 2) n = n < 10 ? n + 1 : n - 1;
+  // online: o.bots is exactly how many bots to add (0-8); solo: o.players is the total and bots fill it
+  let n = o.bots != null ? clamp(humans.length + o.bots, 2, 10) : clamp(Math.max(o.players || 2, humans.length), 2, 10); if (o.bots == null && o.mode === 'tdm' && n % 2) n = n < 10 ? n + 1 : n - 1;
   const names = BOT_NAMES.filter(b => !humans.some(h => h.name === b)).sort(() => Math.random() - .5), used = new Set(humans.map(h => h.color)), cols = COLORS.filter(c => !used.has(c));
   const out = [];
   for (let i = 0; i < n; i++) {
@@ -2952,11 +2956,12 @@ const Net = {
 
   // ---- lobby (host) ----
   lobbyList() { return [{ name: this.me.name, color: this.me.color, host: true }, ...[...this.peers.values()].filter(p => p.ready).map(p => ({ name: p.name, color: p.color, ping: p.ping }))]; },
-  lobby() { const l = { t: 'lobby', code: this.code, list: this.lobbyList(), inGame: !!this.game }; this.all(l); if (this.on.lobby) this.on.lobby(l); },
+  lobby() { const l = { t: 'lobby', code: this.code, list: this.lobbyList(), inGame: !!this.game, bots: typeof opt !== 'undefined' ? opt.netBots : 0 }; this.all(l); if (this.on.lobby) this.on.lobby(l); },
   dropPeer(cid) {
     const was = this.peers.get(cid); this.peers.delete(cid);
     const g = this.game, p = g && g.players.find(q => q.cid === cid);
-    if (p) { p.cid = undefined; p.puppet = false; p.netAge = undefined; p.human = false; p.bot = new Bot(p, g.o.skill); p.bot.reset(); g.feed.push({ a: null, b: p, how: 'left · a bot takes over', t: 5 }); }
+    if (p && g.o.bots === 0) { p.cid = undefined; p.human = false; p.alive = false; p.out = true; g.feed.push({ a: null, b: p, how: 'left the match', t: 5 }); if (g.role === 'host' && g.modeId === 'lss') g.checkWin(); } // no bots: the fighter just leaves
+    else if (p) { p.cid = undefined; p.puppet = false; p.netAge = undefined; p.human = false; p.bot = new Bot(p, g.o.skill); p.bot.reset(); g.feed.push({ a: null, b: p, how: 'left · a bot takes over', t: 5 }); }
     if (was) this.lobby();
   },
   // everyone in the lobby plays; bots fill the rest
@@ -3204,7 +3209,8 @@ async function p2pLink(mode, code, cb) {
 // ---------- boot, menus, main loop ----------
 const $ = id => document.getElementById(id);
 const PRIMARIES = ['warden', 'vandal', 'tempest', 'mauler', 'hornet', 'viper', 'breaker', 'ripper', 'ranger', 'longbow'];
-const opt = Object.assign({ mode: 'dm', map: 'ember', skill: 'rookie', players: 8, name: 'Runner', color: COLORS[0], primary: 'warden', vol: .7, quality: '', assist: 'on' }, store.get('opt', {}));
+const opt = Object.assign({ mode: 'dm', map: 'ember', skill: 'rookie', players: 8, name: 'Runner', color: COLORS[0], primary: 'warden', vol: .7, quality: '', assist: 'on', netBots: 4 }, store.get('opt', {}));
+opt.netBots = clamp(Math.round(+opt.netBots || 0), 0, 8);
 if (!WEAPONS[opt.primary] || WEAPONS[opt.primary].melee) opt.primary = 'warden';
 if (!QUALITY[opt.quality]) opt.quality = matchMedia('(pointer: coarse)').matches ? 'medium' : 'high';
 let frameAvg = 0, game = null, renderer, hud, paused = false, inMatch = false, last = 0, lastWorld = null, fpsAcc = 0, fpsN = 0, slow = 0, resultShown = false, netKind = null;
@@ -3458,12 +3464,16 @@ function initOnline() {
     busy(false);
     $('lCode').textContent = l.code; $('lCopy').hidden = !navigator.clipboard;
     const host = Net.role === 'host', n = l.list.length;
-    $('lInfo').textContent = `${MODES[opt.mode].name} on ${MAPS[opt.map].name}` + (host ? ` · ${Math.max(opt.players, n)} fighters, bots fill the rest. Change these in the main menu before hosting.` : '');
-    if (!host) $('lInfo').textContent = 'The host picks the mode and map.';
+    $('lInfo').textContent = host ? `${MODES[opt.mode].name} on ${MAPS[opt.map].name}, ${SKILL[opt.skill].name.toLowerCase()} bots. Change these in the main menu before hosting.` : 'The host picks the mode, map and bots.';
+    const bots = host ? opt.netBots : l.bots | 0, total = Math.min(10, n + bots);
+    if (host) seg($('lBots'), [0, 1, 2, 3, 4, 5, 6, 7, 8].map(k => ({ k, t: String(k) })), () => opt.netBots, k => { opt.netBots = k; Net.lobby(); });
+    $('lBots').hidden = !host;
+    $('bBots').textContent = (bots === 0 ? 'No bots: only players. ' : `${bots} bot${bots > 1 ? 's' : ''} join the match. `) + `${total} fighter${total === 1 ? '' : 's'} in all` + (n + bots > 10 ? ' (10 at most)' : '') + '.' + (host && bots === 0 ? ' If a player leaves mid-match, their fighter leaves too.' : '');
+    $('lStart').disabled = host && n + bots < 2;
     const ul = $('lList'); ul.innerHTML = '';
     for (const p of l.list) { const li = document.createElement('li'); li.style.setProperty('--c', p.color); const s = document.createElement('span'); s.textContent = p.name; const sm = document.createElement('small'); sm.textContent = p.host ? 'host' : p.ping ? p.ping + ' ms' : ''; li.append(s, sm); ul.append(li); }
     $('lStart').hidden = !host;
-    status(host ? (n < 2 ? 'Waiting for players. Share the code, or start now to play against bots.' : '') : l.inGame ? 'A match is in progress. You will join the next one.' : 'Waiting for the host to start…', 'lStatus');
+    status(host ? (n < 2 ? (opt.netBots ? 'Waiting for players. Share the code, or start now to play against bots.' : 'Waiting for players. With no bots, someone needs to join before you can start.') : '') : l.inGame ? 'A match is in progress. You will join the next one.' : 'Waiting for the host to start…', 'lStatus');
     const cur = ['online', 'lobby'].find(id => !$(id).hidden);
     if (cur === 'online' || (cur === 'lobby')) show('lobby');
   };
@@ -3485,9 +3495,9 @@ function netStart() {
   Sfx.init(); saveOpt(); resultShown = false; paused = false;
   withLoading('Building ' + MAPS[opt.map].name, () => {
     if (Net.role !== 'host') { quit(); return; }
-    const o = { mode: opt.mode, map: opt.map, skill: opt.skill, players: opt.players };
+    const o = { mode: opt.mode, map: opt.map, skill: opt.skill, players: opt.players, bots: opt.netBots };
     const roster = Net.startMatch(o);
-    game = new Game(getWorld(opt.map), { map: opt.map, mode: opt.mode, skill: opt.skill, roster, role: 'host', name: opt.name, color: opt.color, primary: opt.primary });
+    game = new Game(getWorld(opt.map), { map: opt.map, mode: opt.mode, skill: opt.skill, bots: o.bots, roster, role: 'host', name: opt.name, color: opt.color, primary: opt.primary });
     Net.ready(game); Net.lobby(); Net.matchStart(o);
     game.onEnd = showResult; inMatch = true; Input.clear(); Input.mx = innerWidth * .7; Input.my = innerHeight / 2; show(null); last = performance.now(); bgTicker();
   });

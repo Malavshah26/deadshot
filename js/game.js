@@ -401,7 +401,8 @@ class Game {
 }
 // fighters for a match: the humans given, then bots up to the requested count (max 10)
 function makeRoster(o, humans) {
-  let n = clamp(Math.max(o.players || 2, humans.length), 2, 10); if (o.mode === 'tdm' && n % 2) n = n < 10 ? n + 1 : n - 1;
+  // online: o.bots is exactly how many bots to add (0-8); solo: o.players is the total and bots fill it
+  let n = o.bots != null ? clamp(humans.length + o.bots, 2, 10) : clamp(Math.max(o.players || 2, humans.length), 2, 10); if (o.bots == null && o.mode === 'tdm' && n % 2) n = n < 10 ? n + 1 : n - 1;
   const names = BOT_NAMES.filter(b => !humans.some(h => h.name === b)).sort(() => Math.random() - .5), used = new Set(humans.map(h => h.color)), cols = COLORS.filter(c => !used.has(c));
   const out = [];
   for (let i = 0; i < n; i++) {

@@ -50,11 +50,12 @@ const Net = {
 
   // ---- lobby (host) ----
   lobbyList() { return [{ name: this.me.name, color: this.me.color, host: true }, ...[...this.peers.values()].filter(p => p.ready).map(p => ({ name: p.name, color: p.color, ping: p.ping }))]; },
-  lobby() { const l = { t: 'lobby', code: this.code, list: this.lobbyList(), inGame: !!this.game }; this.all(l); if (this.on.lobby) this.on.lobby(l); },
+  lobby() { const l = { t: 'lobby', code: this.code, list: this.lobbyList(), inGame: !!this.game, bots: typeof opt !== 'undefined' ? opt.netBots : 0 }; this.all(l); if (this.on.lobby) this.on.lobby(l); },
   dropPeer(cid) {
     const was = this.peers.get(cid); this.peers.delete(cid);
     const g = this.game, p = g && g.players.find(q => q.cid === cid);
-    if (p) { p.cid = undefined; p.puppet = false; p.netAge = undefined; p.human = false; p.bot = new Bot(p, g.o.skill); p.bot.reset(); g.feed.push({ a: null, b: p, how: 'left · a bot takes over', t: 5 }); }
+    if (p && g.o.bots === 0) { p.cid = undefined; p.human = false; p.alive = false; p.out = true; g.feed.push({ a: null, b: p, how: 'left the match', t: 5 }); if (g.role === 'host' && g.modeId === 'lss') g.checkWin(); } // no bots: the fighter just leaves
+    else if (p) { p.cid = undefined; p.puppet = false; p.netAge = undefined; p.human = false; p.bot = new Bot(p, g.o.skill); p.bot.reset(); g.feed.push({ a: null, b: p, how: 'left · a bot takes over', t: 5 }); }
     if (was) this.lobby();
   },
   // everyone in the lobby plays; bots fill the rest

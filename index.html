@@ -65,7 +65,7 @@
 
 <section id="online" class="screen center" hidden>
   <div class="card"><h2>Play online</h2>
-    <p class="blurb">One player hosts and shares the code. Everyone else joins with it. The host's mode, map, bots and fighter count from the main menu are used, and bots fill any empty places.</p>
+    <p class="blurb">One player hosts and shares the code. Everyone else joins with it. The host's mode, map and bot skill from the main menu are used. In the lobby the host picks from 0 to 8 bots.</p>
     <fieldset><legend>Connection</legend><div id="oKind" class="row"></div><p id="bKind" class="blurb"></p></fieldset>
     <button id="oHost" class="go" type="button">Host a game</button>
     <fieldset><legend><label for="oCode">Join with a code</label></legend><div class="row"><input id="oCode" class="codein" maxlength="4" autocomplete="off" spellcheck="false" placeholder="ABCD" aria-describedby="oStatus"><button id="oJoin" class="ghost" type="button">Join</button></div></fieldset>
@@ -78,6 +78,7 @@
   <div class="card"><h2>Lobby</h2>
     <div class="codebox"><span>Game code</span><b id="lCode"></b><button id="lCopy" class="ghost small" type="button">Copy</button></div>
     <p id="lInfo" class="blurb"></p>
+    <fieldset id="lBotsBox"><legend>Bots</legend><div id="lBots" class="row"></div><p id="bBots" class="blurb"></p></fieldset>
     <ul id="lList" class="plist"></ul>
     <p id="lStatus" class="blurb status" role="status"></p>
     <button id="lStart" class="go" type="button">Start match</button><button id="lLeave" class="ghost" type="button">Leave</button>

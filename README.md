@@ -18,7 +18,7 @@ Installed, it opens full screen in landscape from its own icon. The game is cach
 
 ## Online play
 
-Up to 10 fighters. One player hosts and gets a 4-letter code; the others press **Online**, type the code and join. The host's mode, map, bot skill and fighter count from the main menu are used, and bots fill any empty places. If a player leaves mid-match, a bot takes over their fighter. Players who join during a match wait in the lobby for the next one.
+Up to 10 fighters. One player hosts and gets a 4-letter code; the others press **Online**, type the code and join. The host's mode, map and bot skill from the main menu are used. In the lobby the host picks how many bots join, from 0 (players only) to 8; there are never more than 10 fighters. If a player leaves mid-match, a bot takes over their fighter, or with 0 bots their fighter simply leaves. Players who join during a match wait in the lobby for the next one.
 
 There are two ways to connect, picked on the Online screen:
 

@@ -2,7 +2,8 @@
 // ---------- boot, menus, main loop ----------
 const $ = id => document.getElementById(id);
 const PRIMARIES = ['warden', 'vandal', 'tempest', 'mauler', 'hornet', 'viper', 'breaker', 'ripper', 'ranger', 'longbow'];
-const opt = Object.assign({ mode: 'dm', map: 'ember', skill: 'rookie', players: 8, name: 'Runner', color: COLORS[0], primary: 'warden', vol: .7, quality: '', assist: 'on' }, store.get('opt', {}));
+const opt = Object.assign({ mode: 'dm', map: 'ember', skill: 'rookie', players: 8, name: 'Runner', color: COLORS[0], primary: 'warden', vol: .7, quality: '', assist: 'on', netBots: 4 }, store.get('opt', {}));
+opt.netBots = clamp(Math.round(+opt.netBots || 0), 0, 8);
 if (!WEAPONS[opt.primary] || WEAPONS[opt.primary].melee) opt.primary = 'warden';
 if (!QUALITY[opt.quality]) opt.quality = matchMedia('(pointer: coarse)').matches ? 'medium' : 'high';
 let frameAvg = 0, game = null, renderer, hud, paused = false, inMatch = false, last = 0, lastWorld = null, fpsAcc = 0, fpsN = 0, slow = 0, resultShown = false, netKind = null;
@@ -256,12 +257,16 @@ function initOnline() {
     busy(false);
     $('lCode').textContent = l.code; $('lCopy').hidden = !navigator.clipboard;
     const host = Net.role === 'host', n = l.list.length;
-    $('lInfo').textContent = `${MODES[opt.mode].name} on ${MAPS[opt.map].name}` + (host ? ` · ${Math.max(opt.players, n)} fighters, bots fill the rest. Change these in the main menu before hosting.` : '');
-    if (!host) $('lInfo').textContent = 'The host picks the mode and map.';
+    $('lInfo').textContent = host ? `${MODES[opt.mode].name} on ${MAPS[opt.map].name}, ${SKILL[opt.skill].name.toLowerCase()} bots. Change these in the main menu before hosting.` : 'The host picks the mode, map and bots.';
+    const bots = host ? opt.netBots : l.bots | 0, total = Math.min(10, n + bots);
+    if (host) seg($('lBots'), [0, 1, 2, 3, 4, 5, 6, 7, 8].map(k => ({ k, t: String(k) })), () => opt.netBots, k => { opt.netBots = k; Net.lobby(); });
+    $('lBots').hidden = !host;
+    $('bBots').textContent = (bots === 0 ? 'No bots: only players. ' : `${bots} bot${bots > 1 ? 's' : ''} join the match. `) + `${total} fighter${total === 1 ? '' : 's'} in all` + (n + bots > 10 ? ' (10 at most)' : '') + '.' + (host && bots === 0 ? ' If a player leaves mid-match, their fighter leaves too.' : '');
+    $('lStart').disabled = host && n + bots < 2;
     const ul = $('lList'); ul.innerHTML = '';
     for (const p of l.list) { const li = document.createElement('li'); li.style.setProperty('--c', p.color); const s = document.createElement('span'); s.textContent = p.name; const sm = document.createElement('small'); sm.textContent = p.host ? 'host' : p.ping ? p.ping + ' ms' : ''; li.append(s, sm); ul.append(li); }
     $('lStart').hidden = !host;
-    status(host ? (n < 2 ? 'Waiting for players. Share the code, or start now to play against bots.' : '') : l.inGame ? 'A match is in progress. You will join the next one.' : 'Waiting for the host to start…', 'lStatus');
+    status(host ? (n < 2 ? (opt.netBots ? 'Waiting for players. Share the code, or start now to play against bots.' : 'Waiting for players. With no bots, someone needs to join before you can start.') : '') : l.inGame ? 'A match is in progress. You will join the next one.' : 'Waiting for the host to start…', 'lStatus');
     const cur = ['online', 'lobby'].find(id => !$(id).hidden);
     if (cur === 'online' || (cur === 'lobby')) show('lobby');
   };
@@ -283,9 +288,9 @@ function netStart() {
   Sfx.init(); saveOpt(); resultShown = false; paused = false;
   withLoading('Building ' + MAPS[opt.map].name, () => {
     if (Net.role !== 'host') { quit(); return; }
-    const o = { mode: opt.mode, map: opt.map, skill: opt.skill, players: opt.players };
+    const o = { mode: opt.mode, map: opt.map, skill: opt.skill, players: opt.players, bots: opt.netBots };
     const roster = Net.startMatch(o);
-    game = new Game(getWorld(opt.map), { map: opt.map, mode: opt.mode, skill: opt.skill, roster, role: 'host', name: opt.name, color: opt.color, primary: opt.primary });
+    game = new Game(getWorld(opt.map), { map: opt.map, mode: opt.mode, skill: opt.skill, bots: o.bots, roster, role: 'host', name: opt.name, color: opt.color, primary: opt.primary });
     Net.ready(game); Net.lobby(); Net.matchStart(o);
     game.onEnd = showResult; inMatch = true; Input.clear(); Input.mx = innerWidth * .7; Input.my = innerHeight / 2; show(null); last = performance.now(); bgTicker();
   });
