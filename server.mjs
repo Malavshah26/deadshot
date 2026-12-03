@@ -11,8 +11,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.dirname(fileURLToPath(import.meta.url)), port = +process.env.PORT || +process.argv[2] || 8080;
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.json': 'application/json' };
-const ALLOWED = /^\/(index\.html|style\.css|js\/[\w-]+\.js|dist\/deadshot\.html)?$/;
+const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
+const ALLOWED = /^\/(index\.html|style\.css|js\/[\w-]+\.js|dist\/deadshot\.html|manifest\.webmanifest|sw\.js|icons\/[\w-]+\.png)?$/;
 const SB = { url: (process.env.SUPABASE_URL || '').replace(/\/$/, ''), anon: process.env.SUPABASE_ANON_KEY || '', service: process.env.SUPABASE_SERVICE_ROLE_KEY || '' };
 const accounts = !!(SB.url && SB.anon);
 // the page asks for this; the anon key is meant to be public (row-level security guards the data)
@@ -24,7 +24,7 @@ const server = http.createServer(async (q, r) => {
   if (url === '/healthz') { r.writeHead(200).end('ok'); return; }
   if (!ALLOWED.test(url)) { r.writeHead(404).end('not found'); return; }
   const file = path.join(root, url === '/' ? 'index.html' : url);
-  try { const d = await readFile(file); r.writeHead(200, { 'content-type': (types[path.extname(file)] || 'application/octet-stream') + '; charset=utf-8', 'cache-control': 'no-cache' }).end(d); }
+  try { const d = await readFile(file); r.writeHead(200, { 'content-type': types[path.extname(file)] || 'application/octet-stream', 'cache-control': url.startsWith('/icons/') ? 'public, max-age=604800' : 'no-cache' }).end(d); }
   catch { r.writeHead(404).end('not found'); }
 });
 

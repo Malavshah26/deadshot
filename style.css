@@ -129,4 +129,12 @@ tr.me td { background: rgba(242, 194, 48, .12); }
 }
 @media (max-width: 620px) { .two, .cols { grid-template-columns: 1fr; gap: 0; } .cols dl + dl { margin-top: 6px; } .stats { grid-template-columns: repeat(3, 1fr); } .card { padding: 18px; } .tag { display: none; } .wstats { gap: 6px 14px; } }
 @media (max-height: 520px) { h1 { font-size: 26px; } .topbar { padding-bottom: 6px; } .seg { min-height: 32px; padding: 4px 8px; font-size: 13px; } .modes .seg { min-height: 34px; } .blurb { font-size: 12px; margin-top: 3px; } fieldset { margin-bottom: 8px; } .go { min-height: 42px; } .startbar .go { min-height: 46px; font-size: 18px; } .ghost { min-height: 40px; } #mShow { max-height: 90px; } }
+/* ---------- phone app ---------- */
+.install { border-color: var(--acc); color: var(--acc); }
+#rotate { display: none; }
+@media (orientation: portrait) and (pointer: coarse) {
+  body.playing #rotate { display: grid; position: fixed; inset: 0; z-index: 50; place-items: center; background: rgba(8, 10, 12, .94); text-align: center; letter-spacing: .2em; text-transform: uppercase; font-size: 14px; color: var(--text); }
+  #rotate i { display: block; width: 46px; height: 76px; margin: 0 auto 18px; border: 3px solid var(--acc); border-radius: 8px; animation: tilt 1.6s ease-in-out infinite; }
+}
+@keyframes tilt { 0%, 30% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
 @media (prefers-reduced-motion: reduce) { .spin::after { animation: none; width: 100%; } }

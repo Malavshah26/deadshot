@@ -8,7 +8,7 @@ if (!QUALITY[opt.quality]) opt.quality = matchMedia('(pointer: coarse)').matches
 let frameAvg = 0, game = null, renderer, hud, paused = false, inMatch = false, last = 0, lastWorld = null, fpsAcc = 0, fpsN = 0, slow = 0, resultShown = false, netKind = null;
 
 const saveOpt = () => store.set('opt', opt);
-function show(id) { for (const s of ['menu', 'pause', 'result', 'loading', 'help', 'online', 'lobby', 'auth', 'profile', 'board']) $(s).hidden = s !== id; document.body.classList.toggle('playing', !id); Input.on = !id; if (id) Input.clear(); else if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); }
+function show(id) { for (const s of ['menu', 'pause', 'result', 'loading', 'help', 'online', 'lobby', 'auth', 'profile', 'board', 'install']) $(s).hidden = s !== id; document.body.classList.toggle('playing', !id); Input.on = !id; if (id) Input.clear(); else if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); }
 function getWorld(key) { // keep one map in memory; scorch marks are repainted only when a map is rebuilt
   if (lastWorld && lastWorld.key === key) return lastWorld.w;
   if (lastWorld) { for (const k of ['back', 'mini', 'sky']) lastWorld.w[k].width = 1; for (const t of lastWorld.w.tiles) if (t) t.c.width = 1; }
@@ -18,6 +18,7 @@ function attract() { inMatch = false; paused = false; game = new Game(getWorld(o
 function withLoading(text, fn) { $('loadText').textContent = text; show('loading'); const go = () => { fn(); }; setTimeout(go, 40); }
 
 function startMatch() {
+  goFull();
   if (Net.role) return netStart();
   Sfx.init(); saveOpt(); resultShown = false;
   withLoading('Building ' + MAPS[opt.map].name, () => {
@@ -109,11 +110,28 @@ function boot() {
   document.addEventListener('visibilitychange', () => { if (document.hidden && inMatch) setPause(true); });
   addEventListener('blur', () => { if (inMatch && !paused && !Input.touch && !window.__noAutoPause && !Net.role) setPause(true); });
   $('play').onclick = startMatch; $('pResume').onclick = () => setPause(false); $('pRestart').onclick = startMatch; $('pQuit').onclick = quit; $('rAgain').onclick = () => Net.role ? toLobby() : startMatch(); $('rMenu').onclick = quit;
-  initOnline(); initAccounts();
+  initOnline(); initAccounts(); initApp();
   let from = 'menu'; for (const b of ['howBtn', 'pHow']) $(b).onclick = () => { from = b === 'howBtn' ? 'menu' : 'pause'; show('help'); }; $('helpBack').onclick = () => show(from);
   buildMenu();
   withLoading('Building ' + MAPS[opt.map].name, () => { attract(); show('menu'); last = performance.now(); requestAnimationFrame(frame); });
 }
+// ---- phone app: install, full screen, landscape ----
+const standalone = () => matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone === true;
+function goFull() { // phones: hide the browser bars and hold landscape while playing (needs a tap, so call from a click)
+  if (!Input.touch || standalone() || document.fullscreenElement || !document.documentElement.requestFullscreen) return;
+  document.documentElement.requestFullscreen({ navigationUI: 'hide' }).then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => { })).catch(() => { });
+}
+let installEvt = null;
+function initApp() {
+  if ('serviceWorker' in navigator && document.querySelector('link[rel=manifest]') && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => { });
+  const btn = $('installBtn'), ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; if (!standalone()) btn.hidden = false; });
+  addEventListener('appinstalled', () => { installEvt = null; btn.hidden = true; });
+  if (ios && !standalone() && document.querySelector('link[rel=manifest]')) btn.hidden = false;
+  btn.onclick = () => { Sfx.init(); Sfx.ui(); if (installEvt) { installEvt.prompt(); installEvt.userChoice.then(() => { installEvt = null; btn.hidden = true; }); } else show('install'); };
+  $('installBack').onclick = () => show('menu');
+}
+
 // ---- accounts ----
 let authMode = 'in', pfColor = null;
 function initAccounts() {
@@ -219,11 +237,13 @@ function initOnline() {
   $('oCode').oninput = e => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4); };
   $('oCode').onkeydown = e => { if (e.key === 'Enter') $('oJoin').click(); };
   $('oHost').onclick = async () => {
+    goFull();
     if (netKind === 'server' && !Net.canServer()) { status('Open the game from server.mjs to use the game server, or pick peer-to-peer.'); return; }
     busy(true); status('Opening a game…'); saveOpt();
     try { await Net.host(netKind, me()); } catch (e) { status(e.message); busy(false); }
   };
   $('oJoin').onclick = async () => {
+    goFull();
     const code = $('oCode').value.trim(); if (code.length !== 4) { status('Enter the 4-letter code from the host.'); return; }
     if (netKind === 'server' && !Net.canServer()) { status('Open the game from server.mjs to use the game server, or pick peer-to-peer.'); return; }
     busy(true); status('Joining ' + code + '…'); saveOpt();

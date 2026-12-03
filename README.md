@@ -8,6 +8,14 @@ A 2D jetpack arena shooter that runs in the browser, on desktop and on phones. N
 - **Dev server:** `node serve.mjs` then open http://localhost:5180
 - **With friends:** see *Online play* below.
 
+## Install on a phone
+
+When the game is served by `server.mjs` over https (for example on Render), it is an installable app:
+- **Android (Chrome, Edge, Samsung Internet):** tap **Install app** in the lobby's top bar, or use the browser menu → *Install app*.
+- **iPhone / iPad (Safari):** tap **Install app** for the steps, or tap **Share** → **Add to Home Screen**.
+
+Installed, it opens full screen in landscape from its own icon. The game is cached on the phone, so it opens quickly and solo play works offline or while a sleeping free server wakes up (online play and accounts still need the server). In the browser, starting a match on a phone switches to full screen and landscape where the browser allows it; holding the phone upright shows a "turn your phone sideways" prompt.
+
 ## Online play
 
 Up to 10 fighters. One player hosts and gets a 4-letter code; the others press **Online**, type the code and join. The host's mode, map, bot skill and fighter count from the main menu are used, and bots fill any empty places. If a player leaves mid-match, a bot takes over their fighter. Players who join during a match wait in the lobby for the next one.
