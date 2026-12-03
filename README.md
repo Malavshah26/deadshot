@@ -1,0 +1,134 @@
+# Deadshot
+
+A 2D jetpack arena shooter that runs in the browser, on desktop and on phones. No installs, no downloads, no image or sound files: everything is drawn and synthesised in code.
+
+## Play
+
+- **Easiest:** double-click `index.html` (or the single-file build `dist/deadshot.html`).
+- **Dev server:** `node serve.mjs` then open http://localhost:5180
+- **With friends:** see *Online play* below.
+
+## Online play
+
+Up to 10 fighters. One player hosts and gets a 4-letter code; the others press **Online**, type the code and join. The host's mode, map, bot skill and fighter count from the main menu are used, and bots fill any empty places. If a player leaves mid-match, a bot takes over their fighter. Players who join during a match wait in the lobby for the next one.
+
+There are two ways to connect, picked on the Online screen:
+
+| Connection | How | Good for |
+|---|---|---|
+| **Game server** | Run `node server.mjs` (needs Node 18+, no installs). Everyone opens the address it prints, e.g. `http://192.168.1.20:8080`. | Same Wi-Fi / home network. Or put `server.mjs` with the game files on any Node host (Render, Railway, Fly.io, a VPS); it reads `PORT` from the environment. |
+| **Peer-to-peer** | Works from the plain `index.html` or `dist/deadshot.html`. Browsers connect directly; the free public PeerJS service only introduces them. | Friends on different networks, without running a server. Needs internet access. A few strict networks (some offices, mobile carriers) block direct connections; use the game server then. |
+
+Notes:
+- The first time you run `server.mjs` on Windows, allow it through the firewall so other devices can reach it.
+- The host's computer runs the match, so the host should have the best connection. Keep the host's tab open; switching tabs is fine.
+- How it works: the host runs the full simulation (bots, damage, pickups, scoring) and sends 30 snapshots a second. Each player moves their own fighter locally, so controls feel instant, and other fighters are shown about 0.1 s in the past so their movement stays smooth.
+
+## Host it online with accounts (Render + Supabase)
+
+Put the game on a public address where players make accounts, keep career stats and climb a leaderboard. Both services have free plans. Allow about 20 minutes.
+
+**What players get**
+- Sign up with email and password (and Google, if you turn it on). Each account has a callsign, armour colour and favourite weapon that follow them to any device.
+- A profile page with an online record (matches, wins, kills, deaths, K/D) and a record of every match, bots included (accuracy, best streak), plus recent matches.
+- A leaderboard ranked by wins, then kills, then K/D.
+- Guests can still play everything without an account.
+
+**What counts on the leaderboard:** only matches played through the game server with at least 2 signed-in people, lasting at least 45 seconds. The server times the match and saves the results itself, so players can't post fake scores from the browser. Matches against bots are saved to the player's own profile but never reach the leaderboard. Peer-to-peer matches aren't recorded.
+
+### 1. Supabase: the accounts database
+
+1. Create a free account at [supabase.com](https://supabase.com) and a **New project**. Note the database password somewhere safe; the game doesn't need it.
+2. Open **SQL Editor → New query**, paste all of [supabase/schema.sql](supabase/schema.sql) and press **Run**. It creates the profiles and match results tables, the stats views and the security rules. Running it again is safe.
+3. Open **Project Settings → API** and copy three values:
+   - **Project URL** → `SUPABASE_URL`
+   - **anon public** key → `SUPABASE_ANON_KEY` (safe to show in the page; the security rules protect the data)
+   - **service_role** key → `SUPABASE_SERVICE_ROLE_KEY` (secret: only ever put it in Render, never in the game files or a commit)
+
+### 2. GitHub: where Render gets the code
+
+1. Create a free account at [github.com](https://github.com) and a **new repository**, for example `deadshot`.
+2. Upload this whole folder (`index.html`, `style.css`, `server.mjs`, `package.json`, `render.yaml`, the `js`, `dist` and `supabase` folders). On the website use **Add file → Upload files**, or from a terminal in this folder:
+
+   ```
+   git init
+   git add .
+   git commit -m "Deadshot"
+   git branch -M main
+   git remote add origin https://github.com/YOUR-NAME/deadshot.git
+   git push -u origin main
+   ```
+
+### 3. Render: the game server
+
+1. Create a free account at [render.com](https://render.com) and connect your GitHub.
+2. Choose **New → Blueprint**, pick the repository. Render reads `render.yaml`.
+3. When asked, paste the three Supabase values. Press **Apply**. After a minute or two the game is live at an address like `https://deadshot-xxxx.onrender.com`.
+4. Open that address. The Render log should say `Deadshot server running with accounts`.
+
+(Without the blueprint: **New → Web Service**, pick the repo, Runtime *Node*, Build command blank, Start command `node server.mjs`, then add the three values under **Environment**.)
+
+### 4. Point Supabase sign-in at your address
+
+In Supabase open **Authentication → URL Configuration**:
+- **Site URL**: your Render address, e.g. `https://deadshot-xxxx.onrender.com`
+- **Redirect URLs**: add the same address.
+
+This makes the confirmation and password-reset emails link back to your game. By default Supabase asks new players to confirm their email; you can switch that off under **Authentication → Providers → Email** for testing. Supabase's built-in email sender is limited to a few emails an hour; for a real launch add your own SMTP under **Authentication → Emails**.
+
+### 5. Optional: Sign in with Google
+
+1. In [Google Cloud Console](https://console.cloud.google.com) create an **OAuth client ID** (type *Web application*). Add the **Callback URL** that Supabase shows under **Authentication → Providers → Google** as an authorised redirect URI.
+2. Paste Google's client ID and secret into that Supabase Google provider and enable it.
+3. In Render set `AUTH_GOOGLE` to `1`. The sign-in screen then shows **Continue with Google**.
+
+### Good to know
+- **Free Render servers sleep** after 15 minutes without visitors. The first visit after that takes 30–60 seconds to load. A paid instance (about $7/month) stays awake.
+- Everyone online plays through your Render server, so pick a Render region near your players.
+- Updating the game: push to GitHub and Render redeploys on its own.
+- The match host's browser runs the simulation. The server checks results (time played, kills per second, one row per account), but a determined cheater who hosts could still bend their own numbers. Remove a bad row in Supabase's **Table Editor → match_results**.
+- To run it locally with accounts: set the same three variables, then `node server.mjs`. In PowerShell: `$env:SUPABASE_URL="..."; $env:SUPABASE_ANON_KEY="..."; $env:SUPABASE_SERVICE_ROLE_KEY="..."; node server.mjs`.
+
+## Modes and maps
+
+| Mode | Rules |
+|---|---|
+| Free-for-all | First to 15 kills, 5 minutes |
+| Team Clash | Blue vs Orange, first team to 30 kills, 6 minutes |
+| Last Standing | Drop in with a pistol, 18 s to loot before weapons unlock, one life, shrinking storm |
+
+Maps: **Ember Canyon** (sunset mesas and mine tunnels), **Glacier Rift** (hollow ice peak under the aurora), **Verdant Works** (overgrown factory with multi-floor buildings).
+
+Weapons: Kestrel pistol, Hornet SMG, Warden rifle, Breaker shotgun, Longbow sniper, Goliath rotary gun, Comet launcher, Arclight charge beam, plus frag grenades and melee.
+
+## Controls
+
+| Desktop | Phone |
+|---|---|
+| A / D run, W or Space jetpack, S crouch / drop through grating | Left stick: move, push up to fly |
+| Mouse aim, left click fire, right click scope | Right stick: aim, push to the edge to fire |
+| R reload, Q / 1 / 2 / wheel swap, E take weapon | LOAD, SWAP, TAKE buttons |
+| G hold-and-release grenade, F melee, Tab scores, Esc pause | NADE, HIT, SCOPE, II (pause) |
+
+## Code map
+
+| File | What it does |
+|---|---|
+| `js/maps.js` | Map layouts (built from islands, carved tunnels, metal and platforms) and their art themes |
+| `js/world.js` | Collision mask, distance field, bot navigation grid, and pre-rendered scenery |
+| `js/weapons.js` | Every weapon's numbers and its vector art |
+| `js/player.js` | Movement, jetpack, shooting, recoil, the animated fighter, ragdolls |
+| `js/bot.js` | Bot brains: perception, goals, pathfinding, human-like aim |
+| `js/game.js` | Match rules, bullets, rockets, grenades, damage, pickups, storm, camera |
+| `js/render.js` | Scene drawing, dynamic lighting, WebGL post-processing (bloom, shockwaves, grading) |
+| `js/net.js` | Online play: host snapshots, client prediction and interpolation, WebSocket and peer-to-peer transports |
+| `js/hud.js`, `js/input.js`, `js/audio.js`, `js/main.js` | HUD, keyboard/mouse/touch, synthesised sound, menus, lobby and main loop |
+| `server.mjs` | Serves the game and relays online matches (dependency-free WebSocket server) |
+
+To tune a weapon, change its numbers in `js/weapons.js`. To change a map, edit its `build` function in `js/maps.js`; spawns and pickup pads are placed automatically.
+
+`node build.mjs` writes the single-file version to `dist/deadshot.html`.
+
+## Performance
+
+The game picks a graphics level automatically and steps down if the frame rate stays under about 48 fps. On a slow machine, choose **Low** under Graphics in the menu.

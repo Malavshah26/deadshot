@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#0e111c">
+<title>Deadshot</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="view"></canvas>
+<canvas id="hud"></canvas>
+
+<section id="loading" class="screen center"><p id="loadText">Loading</p><div class="spin"></div></section>
+
+<section id="menu" class="screen" hidden>
+  <div class="panel">
+    <header><h1>Deadshot</h1><p class="tag">Jetpack gunfights on broken worlds</p>
+      <div id="acct" class="acct" hidden><button id="acctMain" class="who" type="button"><i id="acctDot"></i><b id="acctName">Guest</b><span id="acctHint">Sign in</span></button><button id="acctBoard" class="ghost small" type="button">Leaderboard</button></div>
+    </header>
+    <div class="scroll">
+      <fieldset><legend>Mode</legend><div id="mModes" class="row"></div><p id="bMode" class="blurb"></p></fieldset>
+      <fieldset><legend>Map</legend><div id="mMaps" class="row"></div><p id="bMap" class="blurb"></p></fieldset>
+      <fieldset><legend>Primary weapon</legend><div id="mGun" class="row guns"></div><p id="bGun" class="blurb"></p></fieldset>
+      <div class="two">
+        <fieldset><legend>Bots</legend><div id="mSkill" class="row"></div></fieldset>
+        <fieldset><legend>Fighters</legend><div id="mCount" class="row"></div></fieldset>
+      </div>
+      <div class="two">
+        <fieldset><legend><label for="mName">Callsign</label></legend><input id="mName" maxlength="14" autocomplete="off" spellcheck="false"></fieldset>
+        <fieldset><legend>Armour</legend><div id="mColor" class="row swatches"></div></fieldset>
+      </div>
+      <div class="two">
+        <fieldset><legend>Graphics</legend><div id="mQual" class="row"></div></fieldset>
+        <fieldset><legend><label for="mVol">Sound</label></legend><input id="mVol" type="range" min="0" max="1" step="0.05"></fieldset>
+      </div>
+    </div>
+    <footer><button id="play" class="go" type="button">Play</button><button id="onlineBtn" class="ghost" type="button">Online</button><button id="howBtn" class="ghost" type="button">Controls</button></footer>
+  </div>
+</section>
+
+<section id="online" class="screen center" hidden>
+  <div class="card"><h2>Play online</h2>
+    <p class="blurb">One player hosts and shares the code. Everyone else joins with it. The host's mode, map, bots and fighter count from the main menu are used, and bots fill any empty places.</p>
+    <fieldset><legend>Connection</legend><div id="oKind" class="row"></div><p id="bKind" class="blurb"></p></fieldset>
+    <button id="oHost" class="go" type="button">Host a game</button>
+    <fieldset><legend><label for="oCode">Join with a code</label></legend><div class="row"><input id="oCode" class="codein" maxlength="4" autocomplete="off" spellcheck="false" placeholder="ABCD" aria-describedby="oStatus"><button id="oJoin" class="ghost" type="button">Join</button></div></fieldset>
+    <p id="oStatus" class="blurb status" role="status"></p>
+    <button id="oBack" class="ghost" type="button">Back</button>
+  </div>
+</section>
+
+<section id="lobby" class="screen center" hidden>
+  <div class="card"><h2>Lobby</h2>
+    <div class="codebox"><span>Game code</span><b id="lCode"></b><button id="lCopy" class="ghost small" type="button">Copy</button></div>
+    <p id="lInfo" class="blurb"></p>
+    <ul id="lList" class="plist"></ul>
+    <p id="lStatus" class="blurb status" role="status"></p>
+    <button id="lStart" class="go" type="button">Start match</button><button id="lLeave" class="ghost" type="button">Leave</button>
+  </div>
+</section>
+
+<section id="auth" class="screen center" hidden>
+  <form id="authForm" class="card" novalidate>
+    <h2 id="aTitle">Sign in</h2>
+    <div id="aTabs" class="row"><button type="button" class="seg" data-m="in">Sign in</button><button type="button" class="seg" data-m="up">Create account</button></div>
+    <label id="fCall" class="fld"><span>Callsign</span><input id="aCall" maxlength="14" autocomplete="nickname" spellcheck="false"></label>
+    <label id="fEmail" class="fld"><span>Email</span><input id="aEmail" type="email" autocomplete="email" spellcheck="false"></label>
+    <label id="fPass" class="fld"><span>Password</span><input id="aPass" type="password" autocomplete="current-password"></label>
+    <p id="aStatus" class="blurb status" role="status"></p>
+    <button id="aGo" class="go" type="submit">Sign in</button>
+    <button id="aGoogle" class="ghost" type="button" hidden>Continue with Google</button>
+    <button id="aForgot" class="linkish" type="button">Forgot password?</button>
+    <button id="aBack" class="ghost" type="button">Back</button>
+  </form>
+</section>
+
+<section id="profile" class="screen center" hidden>
+  <div class="card wide"><h2 id="pfName"></h2><p id="pfEmail" class="blurb"></p>
+    <div class="two"><label class="fld"><span>Callsign</span><input id="pfCall" maxlength="14" spellcheck="false"></label><div class="fld"><span>Armour</span><div id="pfColor" class="row swatches"></div></div></div>
+    <p id="pfStatus" class="blurb status" role="status"></p>
+    <h3>Online record</h3><div id="pfOnline" class="stats"></div>
+    <h3>All matches, bots included</h3><div id="pfAll" class="stats"></div>
+    <h3>Recent matches</h3><div class="tbl"><table><thead><tr><th>Match</th><th>Result</th><th>Kills</th><th>Deaths</th><th>When</th></tr></thead><tbody id="pfRecent"></tbody></table></div>
+    <div class="btns"><button id="pfSave" class="go" type="button">Save</button><button id="pfBack" class="ghost" type="button">Back</button><button id="pfOut" class="ghost" type="button">Sign out</button></div>
+  </div>
+</section>
+
+<section id="board" class="screen center" hidden>
+  <div class="card wide"><h2>Leaderboard</h2><p class="blurb">Online matches between players on the game server. Matches against bots don't count here.</p>
+    <div class="tbl"><table><thead><tr><th>Fighter</th><th>Wins</th><th>Kills</th><th>K/D</th><th>Matches</th></tr></thead><tbody id="lbBody"></tbody></table></div>
+    <p id="lbStatus" class="blurb status" role="status"></p>
+    <div class="btns"><button id="lbBack" class="go" type="button">Back</button></div>
+  </div>
+</section>
+
+<section id="pause" class="screen center" hidden>
+  <div class="card"><h2>Paused</h2><button id="pResume" class="go" type="button">Resume</button><button id="pRestart" class="ghost" type="button">Restart match</button><button id="pHow" class="ghost" type="button">Controls</button><button id="pQuit" class="ghost" type="button">Leave match</button></div>
+</section>
+
+<section id="help" class="screen center" hidden>
+  <div class="card wide"><h2>Controls</h2>
+    <div class="cols">
+      <dl><dt>A D</dt><dd>Run</dd><dt>W or Space</dt><dd>Jump, hold for jetpack</dd><dt>S</dt><dd>Crouch, drop through grating</dd><dt>Mouse</dt><dd>Aim</dd><dt>Left click</dt><dd>Fire</dd><dt>Right click</dt><dd>Scope in</dd><dt>R</dt><dd>Reload</dd><dt>Q, 1, 2, wheel</dt><dd>Swap weapon</dd></dl>
+      <dl><dt>E</dt><dd>Take weapon</dd><dt>G</dt><dd>Hold to aim grenade, release to throw</dd><dt>F</dt><dd>Melee</dd><dt>Tab</dt><dd>Scoreboard</dd><dt>Esc</dt><dd>Pause</dd><dt>Touch, left stick</dt><dd>Move, push up to fly</dd><dt>Touch, right stick</dt><dd>Aim, push to the edge to fire</dd></dl>
+    </div>
+    <p class="blurb">Headshots hurt most. Standing still, crouching and scoping tighten your aim; flying and holding the trigger loosen it. Jet fuel refills fastest on the ground. Red barrels explode.</p>
+    <button id="helpBack" class="go" type="button">Back</button></div>
+</section>
+
+<section id="result" class="screen center" hidden>
+  <div class="card wide"><h2 id="rTitle"></h2><p id="rSub" class="blurb"></p><div id="rStats" class="stats"></div><p id="rSaved" class="blurb"></p>
+    <div class="tbl"><table><thead><tr><th>Fighter</th><th>Kills</th><th>Deaths</th><th>Damage</th></tr></thead><tbody id="rBoard"></tbody></table></div>
+    <div class="btns"><button id="rAgain" class="go" type="button">Play again</button><button id="rMenu" class="ghost" type="button">Menu</button></div></div>
+</section>
+
+<script src="config.js"></script>
+<script src="js/util.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/weapons.js"></script>
+<script src="js/maps.js"></script>
+<script src="js/world.js"></script>
+<script src="js/fx.js"></script>
+<script src="js/player.js"></script>
+<script src="js/bot.js"></script>
+<script src="js/game.js"></script>
+<script src="js/render.js"></script>
+<script src="js/input.js"></script>
+<script src="js/hud.js"></script>
+<script src="js/account.js"></script>
+<script src="js/net.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
