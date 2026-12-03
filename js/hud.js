@@ -250,7 +250,7 @@ class Hud {
     c.globalAlpha = 1;
   }
   dead(g, me, w, h, u) {
-    const y = h * .7;
+    const y = h * (this.lift ? (h < 520 ? .36 : .46) : .7); // higher while the loadout panel is open below it
     if (me.out) { this.cap(`You placed ${ord(g.place || g.players.length)}`, w / 2, y, 18, HC.white, 'center', 700, 3); this.cap('Spectating' + (g.spec ? ' ' + g.spec.name : '') + (Input.touch ? ' · tap II to leave' : ' · Esc to leave'), w / 2, y + 22 * u, 10, HC.dim, 'center'); return; }
     const kr = me.killer; this.box(w / 2 - 150 * u, y - 30 * u, 300 * u, 66 * u, 'rgba(0,0,0,.5)', null);
     this.cap(kr ? 'Eliminated by' : 'You went down', w / 2, y - 12 * u, 9.5, HC.dim, 'center');

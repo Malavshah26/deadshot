@@ -142,6 +142,8 @@ Pick a class in the Loadout panel. Weapons of your own class do **20% more damag
 
 Bots pick classes too and use their ultimates.
 
+**Changing loadout mid-match:** while you wait to respawn, a Loadout panel opens at the bottom of the screen. Pick a class and one of its weapons; you come back with them (press **B** to hide or show the panel). This works online too, and the host checks the choice. It is not shown in Gun Game or Last Squad Standing, where the mode decides your gun.
+
 Weapons (30), the first 24 also on the poster [art/deadshot-arsenal-poster.jpg](art/deadshot-arsenal-poster.jpg):
 
 | Type | Weapons |
@@ -162,13 +164,15 @@ Plus frag grenades and melee. Pick your primary in the lobby's Loadout panel (23
 
 Every loadout weapon (the 23 in the Loadout panel, melee weapons included) comes in five rarities. Melee weapons get the damage upgrade only. Open **Armory** in the lobby.
 
-| Rarity | Upgrade over the plain gun |
-|---|---|
-| Common | The plain gun |
-| Uncommon | +4% damage, 5% faster reload |
-| Rare | +8% damage, 10% faster reload, +10% magazine, 5% tighter spread |
-| Epic | +12% damage, 15% faster reload, +20% magazine, 10% tighter spread |
-| Legendary | +16% damage, 20% faster reload, +30% magazine, 20% tighter spread, gold glow |
+| Rarity | Upgrade over the plain gun | Look |
+|---|---|---|
+| Common | The plain gun | Plain |
+| Uncommon | +4% damage, 5% faster reload | Green finish, engraved trim and runes |
+| Rare | +8% damage, 10% faster reload, +10% magazine, 5% tighter spread | Blue finish, crystal shards, glowing runes |
+| Epic | +12% damage, 15% faster reload, +20% magazine, 10% tighter spread | Purple finish, crystal cluster, energy core, filigree, crystals orbiting the gun |
+| Legendary | +16% damage, 20% faster reload, +30% magazine, 20% tighter spread | Gold plating, a large crystal crown, a crystal on the stock, a bright core, more orbiting crystals |
+
+The Armory shows the whole ladder for the chosen weapon; click a rarity to preview it.
 
 - **Draw:** pick a weapon and draw ×1, ×10 or ×100 copies of it (1 token each). Each draw is Common 90%, Uncommon 9%, Rare 0.9%, Epic 0.09%, Legendary 0.009% (odds 10000 : 1000 : 100 : 10 : 1).
 - **Fuse:** 10 copies of a rarity make 1 of the next, so 10000 Common = 1000 Uncommon = 100 Rare = 10 Epic = 1 Legendary. **Fuse all** does every fuse it can.

@@ -317,7 +317,15 @@ function bakeGuns() {
 function drawGun(ctx, w, s = 1) { ctx.drawImage(w.sprite, -GUN_OX * s, -GUN_OY * s, GUN_W * s, GUN_H * s); }
 function drawSil(ctx, w, s = 1) { ctx.drawImage(w.sil, -GUN_OX * s, -GUN_OY * s, GUN_W * s, GUN_H * s); }
 
-// ----- rarities (js/arsenal.js): Common is the plain gun; higher tiers are upgraded copies with a coloured finish -----
+// ----- rarities (js/arsenal.js): every tier rebuilds the gun a little more -----
+// Common: the plain gun. Uncommon: engraved trim and runes. Rare: crystal shards and glowing runes.
+// Epic: filigree, a crystal cluster, an energy core, floating motes. Legendary: gold plating, a crystal crown,
+// a crystal on the stock, a blazing core and shards orbiting the gun.
+const TIER_FX = [null,
+  { tint: .2, trim: 1, runes: 1 },
+  { tint: .26, trim: 1, runes: 1, glowRunes: 1, crystals: 2 },
+  { tint: .34, trim: 2, runes: 1, glowRunes: 1, crystals: 3, core: 1, filigree: 1, motes: 2 },
+  { gold: 1, trim: 2, runes: 1, glowRunes: 1, crystals: 3, big: 1, core: 1, filigree: 1, stock: 1, motes: 4 }];
 const TIER_GUNS = {};
 function tierGun(id, t) {
   const base = WEAPONS[id]; t = t | 0;
@@ -326,21 +334,97 @@ function tierGun(id, t) {
   const B = ARS.BOOST[t], w = Object.create(base); // everything else (id, art, sounds) comes from the plain gun
   w.tier = t; w.dmg = base.dmg * B.dmg; w.mag = Math.round(base.mag * B.mag); w.reload = base.reload * B.reload; w.spread = base.spread * B.spread;
   if (base.reserve !== Infinity) w.reserve = Math.round(base.reserve * B.mag);
-  let sp = null; Object.defineProperty(w, 'sprite', { get() { return sp || (base.sprite ? (sp = paintTier(base.sprite, t)) : undefined); } });
+  let art = null; const make = () => art || (base.sprite ? (art = paintTier(base, t)) : null);
+  Object.defineProperty(w, 'sprite', { get() { const a = make(); return a ? a.sprite : undefined; } });
+  Object.defineProperty(w, 'glowSprite', { get() { const a = make(); return a ? a.glow : base.glowSprite; } });
+  Object.defineProperty(w, 'tierShape', { get() { const a = make(); return a ? a.shape : null; } });
   return TIER_GUNS[k] = w;
 }
-// the plain sprite with the tier's colour worked into the finish; Epic and Legendary also glow
-function paintTier(src, t) {
-  const col = ARS.TIERS[t].color, c = mkCanvas(src.width, src.height), x = c.getContext('2d');
-  if (t >= 3) { x.shadowColor = col; x.shadowBlur = t === 4 ? 26 : 16; x.drawImage(src, 0, 0); x.shadowBlur = 0; }
-  x.drawImage(src, 0, 0);
-  x.globalCompositeOperation = 'source-atop';
-  x.globalAlpha = [0, .2, .26, .32, .36][t]; x.fillStyle = col; x.fillRect(0, 0, c.width, c.height); x.globalAlpha = 1;
-  if (t >= 2) { // a bright sheen across the body
-    const g = x.createLinearGradient(0, 0, c.width, c.height * .6);
-    g.addColorStop(.25, 'rgba(255,255,255,0)'); g.addColorStop(.42, 'rgba(255,255,255,' + (t === 4 ? .45 : .25) + ')'); g.addColorStop(.5, 'rgba(255,255,255,0)');
-    x.fillStyle = g; x.fillRect(0, 0, c.width, c.height);
+// the silhouette's top and bottom edge in every column of a baked sprite
+function gunShape(src) {
+  if (src._shape) return src._shape;
+  const W = src.width, H = src.height, d = src.getContext('2d').getImageData(0, 0, W, H).data, top = new Int16Array(W).fill(-1), bot = new Int16Array(W).fill(-1), rT = new Int16Array(W).fill(-1), rB = new Int16Array(W).fill(-1);
+  let x0 = W, x1 = -1;
+  for (let x = 0; x < W; x++) {
+    for (let y = 0; y < H; y++) if (d[(y * W + x) * 4 + 3] > 140) { top[x] = y; break; }
+    if (top[x] < 0) continue; for (let y = H - 1; y >= 0; y--) if (d[(y * W + x) * 4 + 3] > 140) { bot[x] = y; break; }
+    x0 = Math.min(x0, x); x1 = x;
+    // the longest solid run in the column (so a scythe's blade and shaft are not one thick body)
+    let best = 0, run = 0, st = 0; for (let y = top[x]; y <= bot[x] + 1; y++) { if (y <= bot[x] && d[(y * W + x) * 4 + 3] > 140) { if (!run) st = y; run++; } else { if (run > best) { best = run; rT[x] = st; rB[x] = st + run - 1; } run = 0; } }
   }
-  return c;
+  return src._shape = { top, bot, rT, rB, x0, x1 };
+}
+// a crystal shard from (cx, cy) pointing at angle a
+function crystal(x, cx, cy, len, wd, a, col, flat) {
+  const ca = Math.cos(a), sa = Math.sin(a), P = (u, v) => [cx + ca * u - sa * v, cy + sa * u + ca * v], S = GUN_SCALE;
+  const pts = [P(0, -wd * .5), P(len * .68, -wd * .55), P(len, 0), P(len * .68, wd * .55), P(0, wd * .5)];
+  const poly = q => { x.beginPath(); q.forEach((p, i) => i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1])); x.closePath(); };
+  poly(pts);
+  if (flat) { x.fillStyle = col; x.fill(); return; }
+  x.lineWidth = 1.3 * S; x.strokeStyle = '#10131c'; x.stroke();
+  const g = x.createLinearGradient(...P(0, 0), ...P(len, 0)); g.addColorStop(0, mix(col, '#0b0d16', .25)); g.addColorStop(.55, mix(col, '#ffffff', .4)); g.addColorStop(1, '#ffffff'); x.fillStyle = g; x.fill();
+  poly([P(0, 0), P(len * .68, -wd * .55), P(len, 0)]); x.fillStyle = 'rgba(255,255,255,.38)'; x.fill();
+  x.strokeStyle = 'rgba(255,255,255,.7)'; x.lineWidth = .5 * S; x.beginPath(); x.moveTo(...P(len * .1, 0)); x.lineTo(...P(len * .95, 0)); x.stroke();
+}
+function paintTier(base, t) {
+  const src = base.sprite, F = TIER_FX[t], col = ARS.TIERS[t].color, S = GUN_SCALE, W = src.width, H = src.height, sh = gunShape(src);
+  const c = mkCanvas(W, H), x = c.getContext('2d'), gl = mkCanvas(W, H), y = gl.getContext('2d');
+  const L = sh.x1 - sh.x0, mid = k => (sh.rT[k] + sh.rB[k]) / 2, thick = k => sh.rT[k] < 0 ? 0 : sh.rB[k] - sh.rT[k];
+  const colAt = f => clamp(Math.round(sh.x0 + L * f), sh.x0, sh.x1);
+  // 1: recolour the finish (gold for Legendary), keeping the gun's own shading
+  x.drawImage(src, 0, 0);
+  const tint = mkCanvas(W, H), tx = tint.getContext('2d'); tx.drawImage(src, 0, 0); tx.globalCompositeOperation = 'color';
+  tx.globalAlpha = F.gold ? .72 : F.tint; tx.fillStyle = F.gold ? '#f2b632' : col; tx.fillRect(0, 0, W, H);
+  if (F.gold) { tx.globalCompositeOperation = 'soft-light'; tx.globalAlpha = .3; tx.fillStyle = '#fff1b8'; tx.fillRect(0, 0, W, H); }
+  tx.globalCompositeOperation = 'destination-in'; tx.globalAlpha = 1; tx.drawImage(src, 0, 0); x.drawImage(tint, 0, 0);
+  // 2: trim along the top (and bottom) edge, runes along the body, filigree swirls; all clipped to the gun
+  const trimCol = F.gold ? '#fff0b0' : mix(col, '#ffffff', .35);
+  x.globalCompositeOperation = 'source-atop';
+  const edge = (arr, off) => { x.beginPath(); let on = false; for (let k = sh.x0 + 2 * S; k < sh.x1 - 2 * S; k += 2) { const v = arr[k]; if (v < 0) { on = false; continue; } const yy = v + off; if (on && Math.abs(arr[k] - arr[k - 2]) < 1.5 * S) x.lineTo(k, yy); else x.moveTo(k, yy); on = true; } x.stroke(); };
+  x.lineWidth = .9 * S; x.strokeStyle = trimCol; edge(sh.top, 1.4 * S); if (F.trim > 1) { x.strokeStyle = rgba(trimCol, .8); edge(sh.bot, -1.4 * S); }
+  const runes = []; for (let k = sh.x0 + 8 * S; k < sh.x1 - 10 * S; k += 11 * S) if (thick(k) > 7 * S) runes.push([k, mid(k)]);
+  const rune = (q, cl, r) => { for (const [rx, ry] of runes) { q.strokeStyle = cl; q.lineWidth = .55 * S; q.beginPath(); q.moveTo(rx, ry - r); q.lineTo(rx + r * .8, ry); q.lineTo(rx, ry + r); q.lineTo(rx - r * .8, ry); q.closePath(); q.moveTo(rx - r * 1.4, ry); q.lineTo(rx + r * 1.4, ry); q.stroke(); } };
+  if (F.runes) rune(x, F.glowRunes ? mix(col, '#ffffff', .55) : 'rgba(10,12,20,.55)', 1.6 * S);
+  if (F.filigree) { x.strokeStyle = rgba(trimCol, .75); x.lineWidth = .6 * S; for (const f of [.3, .5, .7]) { const k = colAt(f); if (thick(k) < 5 * S) continue; const cy = mid(k); for (const d of [-1, 1]) { x.beginPath(); for (let a = 0; a < 4.2; a += .2) { const r = (.6 + a * .55) * S; x.lineTo(k + d * Math.cos(a) * r * 1.6, cy + Math.sin(a) * r); } x.stroke(); } } }
+  // a sheen across the body
+  const g = x.createLinearGradient(0, 0, W, H * .6); g.addColorStop(.25, 'rgba(255,255,255,0)'); g.addColorStop(.42, 'rgba(255,255,255,' + (F.gold ? .42 : .14 + t * .05) + ')'); g.addColorStop(.5, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  x.globalCompositeOperation = 'source-over';
+  // 3: the glow layer starts as the plain gun's emissive parts plus the runes
+  y.drawImage(base.glowSprite, 0, 0);
+  if (F.glowRunes) { y.globalAlpha = .9; rune(y, mix(col, '#ffffff', .3), 1.8 * S); y.globalAlpha = 1; }
+  // 4: an energy core in the thickest part of the body
+  let core = null;
+  if (F.core) {
+    let bk = colAt(.4); for (let k = colAt(.25); k < colAt(.6); k += 2) if (thick(k) > thick(bk)) bk = k;
+    const r = Math.min(thick(bk) * .28, 4 * S), cy = mid(bk); core = [bk, cy, r];
+    x.fillStyle = '#10131c'; x.beginPath(); x.arc(bk, cy, r + .9 * S, 0, TAU); x.fill();
+    const rg = x.createRadialGradient(bk, cy, 0, bk, cy, r); rg.addColorStop(0, '#ffffff'); rg.addColorStop(.45, mix(col, '#ffffff', .5)); rg.addColorStop(1, col); x.fillStyle = rg; x.beginPath(); x.arc(bk, cy, r, 0, TAU); x.fill();
+    x.strokeStyle = trimCol; x.lineWidth = .6 * S; x.beginPath(); x.arc(bk, cy, r + .4 * S, 0, TAU); x.stroke();
+    y.globalAlpha = .55; y.fillStyle = col; y.beginPath(); y.arc(bk, cy, r * 1.15, 0, TAU); y.fill(); y.globalAlpha = .8; y.fillStyle = '#ffffff'; y.beginPath(); y.arc(bk, cy, r * .4, 0, TAU); y.fill(); y.globalAlpha = 1;
+  }
+  // 5: crystals on the highest point of the body (and on the stock for Legendary)
+  if (F.crystals) {
+    const big = F.big ? 1.45 : 1, cc = F.gold ? '#9fe8ff' : col, room = 10.5 * big * S; // the crystals must fit above the gun
+    let hk = -1; for (let k = colAt(.22); k < colAt(.62); k += 2) if (sh.top[k] >= room && thick(k) > 4 * S && (hk < 0 || sh.top[k] < sh.top[hk])) hk = k;
+    if (hk < 0) hk = colAt(.4);
+    const by = sh.top[hk] + 1.6 * S;
+    const set = [[0, 10 * big, 3.6 * big], [-.55, 6.5 * big, 2.8 * big], [.5, 6 * big, 2.6 * big]].slice(0, F.crystals);
+    for (const q of [y, x]) for (let i = set.length - 1; i >= 0; i--) { const [da, l, wd] = set[i], a = -Math.PI / 2 - .32 + da; if (q === y) { y.globalAlpha = .75; crystalOn(y, hk + da * 4 * S, by, l * S * 1.08, wd * S * 1.3, a, cc, true); y.globalAlpha = 1; } else crystalOn(x, hk + da * 4 * S, by, l * S, wd * S, a, cc); }
+    if (F.stock) { const k = sh.x0 + 6 * S, ty = sh.top[k] + 1.2 * S; if (sh.top[k] > 7 * S) { crystalOn(y, k, ty, 8 * S, 3.6 * S, -Math.PI * .78, cc, true); crystalOn(x, k, ty, 7 * S, 3 * S, -Math.PI * .78, cc); } }
+  }
+  return { sprite: c, glow: gl, shape: { cx: (sh.x0 + sh.x1) / 2 / S - GUN_OX, cy: (core ? core[1] : (mid(colAt(.4)))) / S - GUN_OY, rx: L / 2 / S * .78, top: (sh.top[colAt(.4)]) / S - GUN_OY } };
+}
+function crystalOn(ctx, cx, cy, len, wd, a, col, flat) { crystal(ctx, cx, cy, len, wd, a, col, flat); }
+// Epic and Legendary: crystal motes orbiting the gun. Drawn in the gun's own frame, in the additive glow pass
+function drawTierFx(c, w, time) {
+  const t = tierOf(w), F = TIER_FX[t]; if (!F || !F.motes) return; const sh = w.tierShape; if (!sh) return;
+  const col = ARS.TIERS[t].color, n = F.motes, a0 = c.globalAlpha;
+  for (let i = 0; i < n; i++) {
+    const a = time * (1.3 + i * .07) + i * TAU / n, x = sh.cx + Math.cos(a) * sh.rx, y = sh.cy - 4 + Math.sin(a) * 9 - 3, front = Math.sin(a) > 0, s = (F.gold ? 2.4 : 1.8) * (front ? 1.1 : .8);
+    c.globalAlpha = a0 * (front ? .95 : .55); c.drawImage(glowSprite(col), x - s * 3, y - s * 3, s * 6, s * 6);
+    c.save(); c.translate(x, y); c.rotate(a * 2); c.fillStyle = mix(col, '#ffffff', .6); c.beginPath(); c.moveTo(0, -s * 1.6); c.lineTo(s * .7, 0); c.lineTo(0, s * 1.6); c.lineTo(-s * .7, 0); c.closePath(); c.fill(); c.restore();
+  }
+  if (F.gold) { const k = (time * 2.2) % 1, sx = sh.cx + (k - .5) * sh.rx * 2; c.globalAlpha = a0 * Math.sin(k * Math.PI) * .9; c.drawImage(glowSprite('#fff4c0', 1), sx - 6, sh.top - 6, 12, 12); }
+  c.globalAlpha = a0;
 }
 function tierOf(w) { return (w && w.tier) | 0; }

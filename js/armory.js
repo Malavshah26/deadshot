@@ -66,8 +66,24 @@ function tierThumb(id, t, wd = 128, ht = 50, s = 1.05) { const c = mkCanvas(wd, 
 
 function openArmory(from) {
   arBack = from || 'menu'; if (!ARS.GUNS.includes(arGun)) arGun = ARS.GUNS.includes(opt.primary) ? opt.primary : ARS.GUNS[0];
-  $('arPull').innerHTML = ''; $('arPull').className = 'arpull'; show('armory'); drawArmory();
+  $('arPull').innerHTML = ''; $('arPull').className = 'arpull'; arPeek = -1; show('armory'); drawArmory();
   if (Arsenal.serverSide()) Arsenal.sync();
+}
+let arPeek = -1, arPeekOf = '', arShowGun = null, arRaf = 0;
+// the big preview: the gun, its glow and (Epic and up) the crystals orbiting it, animated while the Armory is open
+function arPaint(now) {
+  const cv = $('arShow'), x = cv.getContext('2d'), w = arShowGun; if (!w) return;
+  const t = (now || performance.now()) / 1000, T = ARS.TIERS[tierOf(w)], k = tierOf(w);
+  x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, cv.width, cv.height);
+  x.save(); x.translate(300, 100); x.scale(1, .33); const gr = x.createRadialGradient(0, 0, 8, 0, 0, 290); gr.addColorStop(0, rgba(T.color, k ? .22 + k * .05 : .14)); gr.addColorStop(1, rgba(T.color, 0)); x.fillStyle = gr; x.fillRect(-300, -300, 600, 600); x.restore();
+  const s = 4, bob = k ? Math.sin(t * 1.6) * 1.2 : 0; x.translate(300 - 12 * s, 104 + bob);
+  drawGun(x, w, s);
+  if (k) { x.save(); x.globalCompositeOperation = 'lighter'; x.scale(s, s); x.globalAlpha = .35 + k * .08 + Math.sin(t * 2.4) * .08; x.drawImage(w.glowSprite, -GUN_OX, -GUN_OY, GUN_W, GUN_H); x.globalAlpha = 1; if (k > 2) drawTierFx(x, w, t); x.restore(); }
+}
+function arAnim() {
+  if (arRaf || !arShowGun || tierOf(arShowGun) < 1) return;
+  const step = now => { arRaf = 0; if ($('armory').hidden || !arShowGun || tierOf(arShowGun) < 1) return; arPaint(now); arRaf = requestAnimationFrame(step); };
+  arRaf = requestAnimationFrame(step);
 }
 function drawArmory() {
   if ($('armory').hidden) return;
@@ -78,21 +94,22 @@ function drawArmory() {
   for (const g of ARS.GUNS) {
     const t = ARS.tier(a, g), b = document.createElement('button'); b.type = 'button'; b.className = 'seg argun'; b.setAttribute('aria-pressed', g === arGun); b.style.setProperty('--t', ARS.TIERS[t].color);
     const nm = document.createElement('span'), tg = document.createElement('small'); nm.textContent = WEAPONS[g].name; tg.textContent = ARS.TIERS[t].name;
-    b.append(tierThumb(g, t), nm, tg); b.onclick = () => { Sfx.init(); Sfx.ui(); arGun = g; $('arPull').innerHTML = ''; drawArmory(); }; list.append(b);
+    b.append(tierThumb(g, t), nm, tg); b.onclick = () => { Sfx.init(); Sfx.ui(); arGun = g; arPeek = -1; $('arPull').innerHTML = ''; drawArmory(); }; list.append(b);
   }
-  // the chosen gun, large, in its rarity's light
-  $('arName').textContent = WEAPONS[arGun].name; $('arTier').textContent = T.name; $('arTier').style.color = T.color;
-  $('armory').style.setProperty('--t', T.color);
-  const cv = $('arShow'), x = cv.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, cv.width, cv.height);
-  x.save(); x.translate(300, 100); x.scale(1, .33); const gr = x.createRadialGradient(0, 0, 8, 0, 0, 290); gr.addColorStop(0, rgba(T.color, tier ? .34 : .14)); gr.addColorStop(1, rgba(T.color, 0)); x.fillStyle = gr; x.fillRect(-300, -300, 600, 600); x.restore();
-  const s = 4; x.translate(300 - 12 * s, 104); drawGun(x, w, s);
+  // the chosen gun, large, in its rarity's light (click a tier below to preview it)
+  if (arPeekOf !== arGun + ':' + tier || arPeek < 0 || arPeek >= ARS.TIERS.length) { if (arPeekOf !== arGun + ':' + tier) arPeek = tier; arPeekOf = arGun + ':' + tier; if (arPeek < 0) arPeek = tier; }
+  const PT = ARS.TIERS[arPeek];
+  $('arName').textContent = WEAPONS[arGun].name; $('arTier').textContent = PT.name + (arPeek === tier ? '' : ' · preview'); $('arTier').style.color = PT.color;
+  $('armory').style.setProperty('--t', PT.color);
+  arShowGun = tierGun(arGun, arPeek); arPaint(); arAnim();
   // tiers: copies owned, what each does, fusing
   const host = $('arTiers'); host.innerHTML = '';
   ARS.TIERS.forEach((tt, t) => {
-    const row = document.createElement('div'); row.className = 'artier' + (t === tier ? ' on' : ''); row.style.setProperty('--t', tt.color);
+    const row = document.createElement('div'); row.className = 'artier' + (t === tier ? ' on' : '') + (t === arPeek ? ' peek' : ''); row.style.setProperty('--t', tt.color);
+    row.title = 'Preview ' + tt.name; row.onclick = e => { if (e.target.closest('button')) return; Sfx.init(); Sfx.ui(); arPeek = t; drawArmory(); };
     const nm = document.createElement('b'), cnt = document.createElement('span'), bo = document.createElement('small');
     nm.textContent = tt.name; cnt.className = 'cnt'; cnt.textContent = '×' + c[t]; bo.textContent = (t === tier ? 'In use · ' : '') + TIER_BOOST_TEXT(t, WEAPONS[arGun].melee);
-    row.append(nm, cnt, bo);
+    row.append(tierThumb(arGun, t, 100, 40, .84), nm, cnt, bo);
     if (t < ARS.TIERS.length - 1) {
       const f = document.createElement('button'); f.type = 'button'; f.className = 'ghost small'; f.textContent = 'Fuse ' + ARS.FUSE + ' → 1 ' + ARS.TIERS[t + 1].name;
       f.disabled = arBusy || c[t] < ARS.FUSE; f.onclick = () => arFuse(t, false); row.append(f);

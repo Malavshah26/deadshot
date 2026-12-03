@@ -308,7 +308,7 @@ class Player {
   drawGlow(c) { // emissive parts, after lighting
     const q = this._gw; if (!q) return; const w = this.g.w, f = this.face, t = this.game.time, H = HEROES[this.helm] || HEROES[0];
     c.save(); c.translate(this.x, this.y); c.scale(f, 1);
-    c.save(); c.translate(q.sh[0], q.sh[1]); c.rotate(q.wa); c.translate(q.bx, q.by); c.globalAlpha = .8; c.drawImage(w.glowSprite, -GUN_OX, -GUN_OY, GUN_W, GUN_H); c.restore();
+    c.save(); c.translate(q.sh[0], q.sh[1]); c.rotate(q.wa); c.translate(q.bx, q.by); c.globalAlpha = .8; c.drawImage(w.glowSprite, -GUN_OX, -GUN_OY, GUN_W, GUN_H); if (w.tier > 2 && this.alive) drawTierFx(c, w, t); c.restore();
     if (H.glow && this.alive) { const [gx, gy, gw, gh, gc] = H.glow, col = gc[0] === '#' ? gc : heroPal(this.color, H)[gc]; c.save(); c.translate(q.head[0], q.head[1] - 2); c.rotate(clamp(q.a, -.7, .7) * .32 + q.lean * .4); c.scale(1.02, 1.02); c.globalAlpha = .55; c.drawImage(glowSprite(col), gx, gy, gw, gh); c.restore(); }
     if (H.wings === 'fire' && this.jetLvl > .05) { c.save(); c.translate(q.ch[0], q.ch[1]); c.rotate(q.lean); c.globalAlpha = .5 * this.jetLvl; c.drawImage(glowSprite('#ff9a3c'), -46, -36, 46, 44); c.restore(); }
     if (this.jetLvl > .05) {

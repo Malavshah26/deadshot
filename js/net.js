@@ -136,6 +136,10 @@ const Net = {
       case 'g': if (p.alive && p.nades > 0) { p.nades--; g.throwNade(p, +m.x, +m.y, clamp(+m.vx, -1500, 1500), clamp(+m.vy, -1500, 1500)); Sfx.throwIt(p.x, p.y); } break;
       case 'k': if (p.alive) { p.meleeCd = 0; p.melee(); } break;
       case 'u': g.useFor(p); break;
+      case 'K': { // a new class / primary for the next life, chosen while dead
+        if (!CLASSES[m.cls] || !ARS.GUNS.includes(m.primary) || (p.alive && g.time - (p.deathT || -99) > 5)) return;
+        p.cls = peer.cls = m.cls; p.primary = peer.primary = m.primary; this.event(['k', p.idx, m.cls]); break;
+      }
     }
   },
 
@@ -213,6 +217,7 @@ const Net = {
       case 'f': { const p = P(e[1]); if (p && p !== g.me && p.alive) g.remoteFire(p, e[2], e[3], e[4], e[5], e[6]); break; }
       case 'u': { const p = P(e[1]); if (p && p !== g.me) g.ultFx(p, e[2], e[3], e[4], e[5]); break; }
       case 'b': g.fx.boom(e[1], e[2], e[3]); break;
+      case 'k': { const p = P(e[1]); if (p && p !== g.me && CLASSES[e[2]]) p.cls = e[2]; break; }
       case 'x': { const p = P(e[1]); if (!p) return; p.alive = true; g.kill(p, P(e[2]), { w: e[3] >= 0 ? WEAPONS[WIDS[e[3]]] : null, how: e[4], head: !!e[5], ang: e[6], blast: !!e[7] }); break; }
       case 'a': g.say(e[1], e[2], false, !!e[3]); if (e[4]) Sfx.horn(); break;
       case 't': { const col = { med: '#7dff9a', shield: '#6cc8ff', nade: '#ffb45c', gun: '#ffffff' }[e[3]] || '#fff'; g.fx.ring(e[1], e[2] - 20, 46, col, .35, 4); g.fx.spark(e[1], e[2] - 20, -Math.PI / 2, 1.2, 12, col, 240, .5, 100); break; }

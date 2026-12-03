@@ -140,6 +140,31 @@ function pace(raw) {
   else if (renderer.dyn > .65) renderer.setScale(renderer.dyn - .1);
   else if (inMatch && renderer.q !== QUALITY.low) renderer.setQuality(renderer.q === QUALITY.high ? 'medium' : 'low'); // for this match only; the saved choice stays
 }
+// while you wait to respawn: change class and primary weapon for your next life (B hides or shows the panel)
+let loKey = '', loHide = false, loNote = '';
+function loadoutPanel() {
+  const me = game && game.me, el = $('loadout'), k = Input.take('KeyB');
+  const on = !!(inMatch && !paused && !resultShown && me && !me.alive && !me.out && game.state === 'play' && game.modeId !== 'gun' && game.modeId !== 'lss');
+  if (k && on) loHide = !loHide;
+  const vis = on && !loHide; if (el.hidden === vis) el.hidden = !vis; hud.lift = vis;
+  if (!vis) { loKey = ''; return; }
+  const key = me.cls + ':' + me.primary; if (key !== loKey) { loKey = key; buildLoadout(me); }
+  const n = 'Takes effect when you respawn · back in ' + Math.max(1, Math.ceil(me.respawnT)) + (Input.touch ? '' : ' · B to hide'); if (n !== loNote) $('loNote').textContent = loNote = n;
+}
+function buildLoadout(me) {
+  const thumb = id => tierThumb(id, me.tiers ? me.tiers[id] | 0 : 0, 96, 36, .78);
+  seg($('loCls'), CLASS_IDS.map(k => { const e = thumb(CLASSES[k].icon); e.classList.add('clsicon'); return { k, t: CLASSES[k].name, el: e }; }), () => me.cls, k => setLoadout(k, CLASS_OF[me.primary] === k ? me.primary : CLASSES[k].guns.find(g => PRIMARIES.includes(g)) || me.primary));
+  [...$('loCls').children].forEach((b, i) => b.style.setProperty('--c', CLASSES[CLASS_IDS[i]].color));
+  const list = PRIMARIES.filter(k => CLASS_OF[k] === me.cls);
+  seg($('loGun'), list.map(k => ({ k, t: WEAPONS[k].name, el: thumb(k) })), () => me.primary, k => setLoadout(me.cls, k));
+  [...$('loGun').children].forEach((b, i) => { const t = me.tiers ? me.tiers[list[i]] | 0 : 0; if (t) { b.style.setProperty('--t', ARS.TIERS[t].color); b.classList.add('tiered'); b.title = ARS.TIERS[t].name; } });
+}
+function setLoadout(cls, primary) {
+  const me = game && game.me; if (!me || !CLASSES[cls] || !PRIMARIES.includes(primary)) return;
+  me.cls = opt.cls = cls; me.primary = opt.primary = primary; saveOpt();
+  if (Net.role && game === Net.game) { if (Net.role === 'client') Net.send({ t: 'K', cls, primary }); else Net.event(['k', me.idx, cls]); }
+  if (Account.profile) Account.saveProfile({ primary_weapon: primary }).catch(() => { });
+}
 function tick(dt) {
   if (!game) return;
   if (Input.take('Escape') || Input.take('KeyP') || Input.take('t_pause')) { if (inMatch) setPause(!paused); }
@@ -148,6 +173,7 @@ function tick(dt) {
   if (paused && live && game.me) { const c = game.me.ctl; c.mx = 0; c.jet = c.fire = c.nade = c.melee = c.down = c.ads = false; }
   if (live) { game.update(dt); Net.tick(game, dt); }
   if (!$('menu').hidden) heroShow(dt);
+  loadoutPanel();
   renderer.draw(game, live ? dt : 0);
   hud.draw(game, inMatch && !resultShown ? renderer.v : null, dt, inMatch && Input.keys.has('Tab'));
   if (Net.role && inMatch && !resultShown && game === Net.game) { const u = clamp(Math.min(innerWidth / 1280, innerHeight / 720), .62, 1.25); hud.f(12 * u); hud.txt(Net.role === 'host' ? 'Hosting · code ' + Net.code + ' · ' + Net.peers.size + ' joined' : 'Online · ping ' + Net.ping + ' ms', 16 * u, 136 * u, '#aab3c5'); }

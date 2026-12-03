@@ -163,12 +163,14 @@ tr.me td { background: rgba(242, 194, 48, .12); }
 @keyframes deal { from { opacity: 0; transform: translateY(10px) scale(.9); } }
 @keyframes pop { from { opacity: 0; transform: scale(1.4); } }
 .artiers { display: grid; gap: 4px; }
-.artier { display: grid; grid-template-columns: 110px 64px 1fr auto; align-items: center; gap: 10px; padding: 6px 10px; background: rgba(255, 255, 255, .035); border-left: 3px solid var(--t); }
+.artier { display: grid; grid-template-columns: 100px 96px 56px 1fr auto; cursor: pointer; align-items: center; gap: 10px; padding: 6px 10px; background: rgba(255, 255, 255, .035); border-left: 3px solid var(--t); }
 .artier b { color: var(--t); text-transform: uppercase; letter-spacing: .12em; font-size: 13px; }
 .artier .cnt { font-variant-numeric: tabular-nums; font-weight: 700; }
 .artier small { color: var(--dim); font-size: 12px; }
 .artier.on { background: color-mix(in srgb, var(--t) 14%, transparent); }
 .artier.on small { color: var(--text); }
+.artier.peek { outline: 2px solid var(--t); outline-offset: -2px; }
+.artier .gun { width: 100px; height: 40px; }
 .artier .ghost.small { min-height: 30px; padding: 2px 10px; font-size: 11px; letter-spacing: .08em; }
 .ghost:disabled { opacity: .4; cursor: not-allowed; border-color: var(--line); }
 .guns .seg.tiered { border-left: 3px solid var(--t); }
@@ -234,6 +236,17 @@ input[type=range] { box-shadow: none; accent-color: #ffd23f; }
 .classes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
 .classes .seg { display: grid; justify-items: center; gap: 2px; padding: 4px 3px 5px; min-height: 0; font-family: var(--hfont); font-weight: 900; font-size: 11px; letter-spacing: .04em; text-transform: uppercase; box-shadow: inset 0 -4px 0 var(--c), inset 0 2px 0 rgba(255, 255, 255, .14), 0 3px 0 rgba(0, 0, 0, .35); }
 .classes .clsicon { width: 100%; max-width: 70px; height: auto; }
+.loadout { position: fixed; left: 50%; bottom: max(14px, 3vh); transform: translateX(-50%); z-index: 5; width: min(620px, 94vw); padding: 10px 12px 12px; background: rgba(10, 13, 24, .84); border: 2px solid var(--edge); border-radius: 16px; box-shadow: 0 8px 24px rgba(0, 0, 0, .5); display: grid; gap: 7px; }
+.loadout[hidden] { display: none; }
+.lohead { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.lohead b { font-family: var(--hfont); text-transform: uppercase; letter-spacing: .1em; font-size: 13px; color: var(--acc); }
+.lohead small { color: var(--dim); font-size: 12px; }
+.locls .seg { font-size: 10px; }
+.locls .clsicon { max-width: 64px; }
+.loguns { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 4px; }
+.loguns .seg { display: grid; justify-items: center; gap: 0; padding: 3px 4px 4px; min-height: 0; font-size: 11px; }
+.loguns .seg canvas { width: 84px; height: auto; }
+.loguns .seg.tiered span { color: var(--t); }
 .classes .seg[aria-pressed=true] { background: linear-gradient(180deg, color-mix(in srgb, var(--c) 70%, #fff), var(--c)); }
 .guns .seg.mine { box-shadow: inset 0 0 0 2px var(--c), inset 0 -4px 0 rgba(0, 0, 0, .28), 0 3px 0 rgba(0, 0, 0, .35); }
 .guns .seg.mine span::after { content: " ★"; color: var(--c); }
@@ -295,7 +308,8 @@ tr.me td { background: rgba(255, 210, 63, .16); }
   .armorybody { grid-template-columns: 1fr; grid-auto-rows: max-content; overflow-y: auto; gap: 10px; }
   .arlist { grid-template-columns: repeat(2, 1fr); }
   #arShow { max-height: 110px; object-fit: contain; }
-  .artier { grid-template-columns: 90px 50px 1fr; }
+  .artier { grid-template-columns: 76px 76px 44px 1fr; }
+  .artier .gun { width: 76px; height: 30px; }
   .artier .ghost.small { grid-column: 1 / -1; }
 }
 @media (max-width: 620px) { .two, .cols { grid-template-columns: 1fr; gap: 0; } .cols dl + dl { margin-top: 6px; } .stats { grid-template-columns: repeat(3, 1fr); } .card { padding: 18px; } .tag { display: none; } .wstats { gap: 6px 14px; } }
@@ -309,11 +323,13 @@ tr.me td { background: rgba(255, 210, 63, .16); }
 }
 @keyframes tilt { 0%, 30% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
 @media (prefers-reduced-motion: reduce) { .spin::after { animation: none; width: 100%; } }
+@media (max-height: 520px) { .loadout { padding: 6px 8px 8px; gap: 4px; bottom: 6px; } .locls .clsicon { display: none; } .locls .seg { min-height: 28px; } .loguns { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); } .loguns .seg canvas { width: 58px; } }
 </style>
 </head>
 <body>
 <canvas id="view"></canvas>
 <canvas id="hud"></canvas>
+<div id="loadout" class="loadout" hidden><div class="lohead"><b>Loadout</b><small id="loNote"></small></div><div id="loCls" class="row classes locls"></div><div id="loGun" class="row loguns"></div></div>
 
 <div id="rotate" aria-live="polite"><div><i></i><p>Turn your phone sideways</p></div></div>
 <section id="install" class="screen center" hidden>
@@ -1022,7 +1038,15 @@ function bakeGuns() {
 function drawGun(ctx, w, s = 1) { ctx.drawImage(w.sprite, -GUN_OX * s, -GUN_OY * s, GUN_W * s, GUN_H * s); }
 function drawSil(ctx, w, s = 1) { ctx.drawImage(w.sil, -GUN_OX * s, -GUN_OY * s, GUN_W * s, GUN_H * s); }
 
-// ----- rarities (js/arsenal.js): Common is the plain gun; higher tiers are upgraded copies with a coloured finish -----
+// ----- rarities (js/arsenal.js): every tier rebuilds the gun a little more -----
+// Common: the plain gun. Uncommon: engraved trim and runes. Rare: crystal shards and glowing runes.
+// Epic: filigree, a crystal cluster, an energy core, floating motes. Legendary: gold plating, a crystal crown,
+// a crystal on the stock, a blazing core and shards orbiting the gun.
+const TIER_FX = [null,
+  { tint: .2, trim: 1, runes: 1 },
+  { tint: .26, trim: 1, runes: 1, glowRunes: 1, crystals: 2 },
+  { tint: .34, trim: 2, runes: 1, glowRunes: 1, crystals: 3, core: 1, filigree: 1, motes: 2 },
+  { gold: 1, trim: 2, runes: 1, glowRunes: 1, crystals: 3, big: 1, core: 1, filigree: 1, stock: 1, motes: 4 }];
 const TIER_GUNS = {};
 function tierGun(id, t) {
   const base = WEAPONS[id]; t = t | 0;
@@ -1031,22 +1055,98 @@ function tierGun(id, t) {
   const B = ARS.BOOST[t], w = Object.create(base); // everything else (id, art, sounds) comes from the plain gun
   w.tier = t; w.dmg = base.dmg * B.dmg; w.mag = Math.round(base.mag * B.mag); w.reload = base.reload * B.reload; w.spread = base.spread * B.spread;
   if (base.reserve !== Infinity) w.reserve = Math.round(base.reserve * B.mag);
-  let sp = null; Object.defineProperty(w, 'sprite', { get() { return sp || (base.sprite ? (sp = paintTier(base.sprite, t)) : undefined); } });
+  let art = null; const make = () => art || (base.sprite ? (art = paintTier(base, t)) : null);
+  Object.defineProperty(w, 'sprite', { get() { const a = make(); return a ? a.sprite : undefined; } });
+  Object.defineProperty(w, 'glowSprite', { get() { const a = make(); return a ? a.glow : base.glowSprite; } });
+  Object.defineProperty(w, 'tierShape', { get() { const a = make(); return a ? a.shape : null; } });
   return TIER_GUNS[k] = w;
 }
-// the plain sprite with the tier's colour worked into the finish; Epic and Legendary also glow
-function paintTier(src, t) {
-  const col = ARS.TIERS[t].color, c = mkCanvas(src.width, src.height), x = c.getContext('2d');
-  if (t >= 3) { x.shadowColor = col; x.shadowBlur = t === 4 ? 26 : 16; x.drawImage(src, 0, 0); x.shadowBlur = 0; }
-  x.drawImage(src, 0, 0);
-  x.globalCompositeOperation = 'source-atop';
-  x.globalAlpha = [0, .2, .26, .32, .36][t]; x.fillStyle = col; x.fillRect(0, 0, c.width, c.height); x.globalAlpha = 1;
-  if (t >= 2) { // a bright sheen across the body
-    const g = x.createLinearGradient(0, 0, c.width, c.height * .6);
-    g.addColorStop(.25, 'rgba(255,255,255,0)'); g.addColorStop(.42, 'rgba(255,255,255,' + (t === 4 ? .45 : .25) + ')'); g.addColorStop(.5, 'rgba(255,255,255,0)');
-    x.fillStyle = g; x.fillRect(0, 0, c.width, c.height);
+// the silhouette's top and bottom edge in every column of a baked sprite
+function gunShape(src) {
+  if (src._shape) return src._shape;
+  const W = src.width, H = src.height, d = src.getContext('2d').getImageData(0, 0, W, H).data, top = new Int16Array(W).fill(-1), bot = new Int16Array(W).fill(-1), rT = new Int16Array(W).fill(-1), rB = new Int16Array(W).fill(-1);
+  let x0 = W, x1 = -1;
+  for (let x = 0; x < W; x++) {
+    for (let y = 0; y < H; y++) if (d[(y * W + x) * 4 + 3] > 140) { top[x] = y; break; }
+    if (top[x] < 0) continue; for (let y = H - 1; y >= 0; y--) if (d[(y * W + x) * 4 + 3] > 140) { bot[x] = y; break; }
+    x0 = Math.min(x0, x); x1 = x;
+    // the longest solid run in the column (so a scythe's blade and shaft are not one thick body)
+    let best = 0, run = 0, st = 0; for (let y = top[x]; y <= bot[x] + 1; y++) { if (y <= bot[x] && d[(y * W + x) * 4 + 3] > 140) { if (!run) st = y; run++; } else { if (run > best) { best = run; rT[x] = st; rB[x] = st + run - 1; } run = 0; } }
   }
-  return c;
+  return src._shape = { top, bot, rT, rB, x0, x1 };
+}
+// a crystal shard from (cx, cy) pointing at angle a
+function crystal(x, cx, cy, len, wd, a, col, flat) {
+  const ca = Math.cos(a), sa = Math.sin(a), P = (u, v) => [cx + ca * u - sa * v, cy + sa * u + ca * v], S = GUN_SCALE;
+  const pts = [P(0, -wd * .5), P(len * .68, -wd * .55), P(len, 0), P(len * .68, wd * .55), P(0, wd * .5)];
+  const poly = q => { x.beginPath(); q.forEach((p, i) => i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1])); x.closePath(); };
+  poly(pts);
+  if (flat) { x.fillStyle = col; x.fill(); return; }
+  x.lineWidth = 1.3 * S; x.strokeStyle = '#10131c'; x.stroke();
+  const g = x.createLinearGradient(...P(0, 0), ...P(len, 0)); g.addColorStop(0, mix(col, '#0b0d16', .25)); g.addColorStop(.55, mix(col, '#ffffff', .4)); g.addColorStop(1, '#ffffff'); x.fillStyle = g; x.fill();
+  poly([P(0, 0), P(len * .68, -wd * .55), P(len, 0)]); x.fillStyle = 'rgba(255,255,255,.38)'; x.fill();
+  x.strokeStyle = 'rgba(255,255,255,.7)'; x.lineWidth = .5 * S; x.beginPath(); x.moveTo(...P(len * .1, 0)); x.lineTo(...P(len * .95, 0)); x.stroke();
+}
+function paintTier(base, t) {
+  const src = base.sprite, F = TIER_FX[t], col = ARS.TIERS[t].color, S = GUN_SCALE, W = src.width, H = src.height, sh = gunShape(src);
+  const c = mkCanvas(W, H), x = c.getContext('2d'), gl = mkCanvas(W, H), y = gl.getContext('2d');
+  const L = sh.x1 - sh.x0, mid = k => (sh.rT[k] + sh.rB[k]) / 2, thick = k => sh.rT[k] < 0 ? 0 : sh.rB[k] - sh.rT[k];
+  const colAt = f => clamp(Math.round(sh.x0 + L * f), sh.x0, sh.x1);
+  // 1: recolour the finish (gold for Legendary), keeping the gun's own shading
+  x.drawImage(src, 0, 0);
+  const tint = mkCanvas(W, H), tx = tint.getContext('2d'); tx.drawImage(src, 0, 0); tx.globalCompositeOperation = 'color';
+  tx.globalAlpha = F.gold ? .72 : F.tint; tx.fillStyle = F.gold ? '#f2b632' : col; tx.fillRect(0, 0, W, H);
+  if (F.gold) { tx.globalCompositeOperation = 'soft-light'; tx.globalAlpha = .3; tx.fillStyle = '#fff1b8'; tx.fillRect(0, 0, W, H); }
+  tx.globalCompositeOperation = 'destination-in'; tx.globalAlpha = 1; tx.drawImage(src, 0, 0); x.drawImage(tint, 0, 0);
+  // 2: trim along the top (and bottom) edge, runes along the body, filigree swirls; all clipped to the gun
+  const trimCol = F.gold ? '#fff0b0' : mix(col, '#ffffff', .35);
+  x.globalCompositeOperation = 'source-atop';
+  const edge = (arr, off) => { x.beginPath(); let on = false; for (let k = sh.x0 + 2 * S; k < sh.x1 - 2 * S; k += 2) { const v = arr[k]; if (v < 0) { on = false; continue; } const yy = v + off; if (on && Math.abs(arr[k] - arr[k - 2]) < 1.5 * S) x.lineTo(k, yy); else x.moveTo(k, yy); on = true; } x.stroke(); };
+  x.lineWidth = .9 * S; x.strokeStyle = trimCol; edge(sh.top, 1.4 * S); if (F.trim > 1) { x.strokeStyle = rgba(trimCol, .8); edge(sh.bot, -1.4 * S); }
+  const runes = []; for (let k = sh.x0 + 8 * S; k < sh.x1 - 10 * S; k += 11 * S) if (thick(k) > 7 * S) runes.push([k, mid(k)]);
+  const rune = (q, cl, r) => { for (const [rx, ry] of runes) { q.strokeStyle = cl; q.lineWidth = .55 * S; q.beginPath(); q.moveTo(rx, ry - r); q.lineTo(rx + r * .8, ry); q.lineTo(rx, ry + r); q.lineTo(rx - r * .8, ry); q.closePath(); q.moveTo(rx - r * 1.4, ry); q.lineTo(rx + r * 1.4, ry); q.stroke(); } };
+  if (F.runes) rune(x, F.glowRunes ? mix(col, '#ffffff', .55) : 'rgba(10,12,20,.55)', 1.6 * S);
+  if (F.filigree) { x.strokeStyle = rgba(trimCol, .75); x.lineWidth = .6 * S; for (const f of [.3, .5, .7]) { const k = colAt(f); if (thick(k) < 5 * S) continue; const cy = mid(k); for (const d of [-1, 1]) { x.beginPath(); for (let a = 0; a < 4.2; a += .2) { const r = (.6 + a * .55) * S; x.lineTo(k + d * Math.cos(a) * r * 1.6, cy + Math.sin(a) * r); } x.stroke(); } } }
+  // a sheen across the body
+  const g = x.createLinearGradient(0, 0, W, H * .6); g.addColorStop(.25, 'rgba(255,255,255,0)'); g.addColorStop(.42, 'rgba(255,255,255,' + (F.gold ? .42 : .14 + t * .05) + ')'); g.addColorStop(.5, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  x.globalCompositeOperation = 'source-over';
+  // 3: the glow layer starts as the plain gun's emissive parts plus the runes
+  y.drawImage(base.glowSprite, 0, 0);
+  if (F.glowRunes) { y.globalAlpha = .9; rune(y, mix(col, '#ffffff', .3), 1.8 * S); y.globalAlpha = 1; }
+  // 4: an energy core in the thickest part of the body
+  let core = null;
+  if (F.core) {
+    let bk = colAt(.4); for (let k = colAt(.25); k < colAt(.6); k += 2) if (thick(k) > thick(bk)) bk = k;
+    const r = Math.min(thick(bk) * .28, 4 * S), cy = mid(bk); core = [bk, cy, r];
+    x.fillStyle = '#10131c'; x.beginPath(); x.arc(bk, cy, r + .9 * S, 0, TAU); x.fill();
+    const rg = x.createRadialGradient(bk, cy, 0, bk, cy, r); rg.addColorStop(0, '#ffffff'); rg.addColorStop(.45, mix(col, '#ffffff', .5)); rg.addColorStop(1, col); x.fillStyle = rg; x.beginPath(); x.arc(bk, cy, r, 0, TAU); x.fill();
+    x.strokeStyle = trimCol; x.lineWidth = .6 * S; x.beginPath(); x.arc(bk, cy, r + .4 * S, 0, TAU); x.stroke();
+    y.globalAlpha = .55; y.fillStyle = col; y.beginPath(); y.arc(bk, cy, r * 1.15, 0, TAU); y.fill(); y.globalAlpha = .8; y.fillStyle = '#ffffff'; y.beginPath(); y.arc(bk, cy, r * .4, 0, TAU); y.fill(); y.globalAlpha = 1;
+  }
+  // 5: crystals on the highest point of the body (and on the stock for Legendary)
+  if (F.crystals) {
+    const big = F.big ? 1.45 : 1, cc = F.gold ? '#9fe8ff' : col, room = 10.5 * big * S; // the crystals must fit above the gun
+    let hk = -1; for (let k = colAt(.22); k < colAt(.62); k += 2) if (sh.top[k] >= room && thick(k) > 4 * S && (hk < 0 || sh.top[k] < sh.top[hk])) hk = k;
+    if (hk < 0) hk = colAt(.4);
+    const by = sh.top[hk] + 1.6 * S;
+    const set = [[0, 10 * big, 3.6 * big], [-.55, 6.5 * big, 2.8 * big], [.5, 6 * big, 2.6 * big]].slice(0, F.crystals);
+    for (const q of [y, x]) for (let i = set.length - 1; i >= 0; i--) { const [da, l, wd] = set[i], a = -Math.PI / 2 - .32 + da; if (q === y) { y.globalAlpha = .75; crystalOn(y, hk + da * 4 * S, by, l * S * 1.08, wd * S * 1.3, a, cc, true); y.globalAlpha = 1; } else crystalOn(x, hk + da * 4 * S, by, l * S, wd * S, a, cc); }
+    if (F.stock) { const k = sh.x0 + 6 * S, ty = sh.top[k] + 1.2 * S; if (sh.top[k] > 7 * S) { crystalOn(y, k, ty, 8 * S, 3.6 * S, -Math.PI * .78, cc, true); crystalOn(x, k, ty, 7 * S, 3 * S, -Math.PI * .78, cc); } }
+  }
+  return { sprite: c, glow: gl, shape: { cx: (sh.x0 + sh.x1) / 2 / S - GUN_OX, cy: (core ? core[1] : (mid(colAt(.4)))) / S - GUN_OY, rx: L / 2 / S * .78, top: (sh.top[colAt(.4)]) / S - GUN_OY } };
+}
+function crystalOn(ctx, cx, cy, len, wd, a, col, flat) { crystal(ctx, cx, cy, len, wd, a, col, flat); }
+// Epic and Legendary: crystal motes orbiting the gun. Drawn in the gun's own frame, in the additive glow pass
+function drawTierFx(c, w, time) {
+  const t = tierOf(w), F = TIER_FX[t]; if (!F || !F.motes) return; const sh = w.tierShape; if (!sh) return;
+  const col = ARS.TIERS[t].color, n = F.motes, a0 = c.globalAlpha;
+  for (let i = 0; i < n; i++) {
+    const a = time * (1.3 + i * .07) + i * TAU / n, x = sh.cx + Math.cos(a) * sh.rx, y = sh.cy - 4 + Math.sin(a) * 9 - 3, front = Math.sin(a) > 0, s = (F.gold ? 2.4 : 1.8) * (front ? 1.1 : .8);
+    c.globalAlpha = a0 * (front ? .95 : .55); c.drawImage(glowSprite(col), x - s * 3, y - s * 3, s * 6, s * 6);
+    c.save(); c.translate(x, y); c.rotate(a * 2); c.fillStyle = mix(col, '#ffffff', .6); c.beginPath(); c.moveTo(0, -s * 1.6); c.lineTo(s * .7, 0); c.lineTo(0, s * 1.6); c.lineTo(-s * .7, 0); c.closePath(); c.fill(); c.restore();
+  }
+  if (F.gold) { const k = (time * 2.2) % 1, sx = sh.cx + (k - .5) * sh.rx * 2; c.globalAlpha = a0 * Math.sin(k * Math.PI) * .9; c.drawImage(glowSprite('#fff4c0', 1), sx - 6, sh.top - 6, 12, 12); }
+  c.globalAlpha = a0;
 }
 function tierOf(w) { return (w && w.tier) | 0; }
 
@@ -2421,7 +2521,7 @@ class Player {
   drawGlow(c) { // emissive parts, after lighting
     const q = this._gw; if (!q) return; const w = this.g.w, f = this.face, t = this.game.time, H = HEROES[this.helm] || HEROES[0];
     c.save(); c.translate(this.x, this.y); c.scale(f, 1);
-    c.save(); c.translate(q.sh[0], q.sh[1]); c.rotate(q.wa); c.translate(q.bx, q.by); c.globalAlpha = .8; c.drawImage(w.glowSprite, -GUN_OX, -GUN_OY, GUN_W, GUN_H); c.restore();
+    c.save(); c.translate(q.sh[0], q.sh[1]); c.rotate(q.wa); c.translate(q.bx, q.by); c.globalAlpha = .8; c.drawImage(w.glowSprite, -GUN_OX, -GUN_OY, GUN_W, GUN_H); if (w.tier > 2 && this.alive) drawTierFx(c, w, t); c.restore();
     if (H.glow && this.alive) { const [gx, gy, gw, gh, gc] = H.glow, col = gc[0] === '#' ? gc : heroPal(this.color, H)[gc]; c.save(); c.translate(q.head[0], q.head[1] - 2); c.rotate(clamp(q.a, -.7, .7) * .32 + q.lean * .4); c.scale(1.02, 1.02); c.globalAlpha = .55; c.drawImage(glowSprite(col), gx, gy, gw, gh); c.restore(); }
     if (H.wings === 'fire' && this.jetLvl > .05) { c.save(); c.translate(q.ch[0], q.ch[1]); c.rotate(q.lean); c.globalAlpha = .5 * this.jetLvl; c.drawImage(glowSprite('#ff9a3c'), -46, -36, 46, 44); c.restore(); }
     if (this.jetLvl > .05) {
@@ -4296,7 +4396,7 @@ class Hud {
     c.globalAlpha = 1;
   }
   dead(g, me, w, h, u) {
-    const y = h * .7;
+    const y = h * (this.lift ? (h < 520 ? .36 : .46) : .7); // higher while the loadout panel is open below it
     if (me.out) { this.cap(`You placed ${ord(g.place || g.players.length)}`, w / 2, y, 18, HC.white, 'center', 700, 3); this.cap('Spectating' + (g.spec ? ' ' + g.spec.name : '') + (Input.touch ? ' · tap II to leave' : ' · Esc to leave'), w / 2, y + 22 * u, 10, HC.dim, 'center'); return; }
     const kr = me.killer; this.box(w / 2 - 150 * u, y - 30 * u, 300 * u, 66 * u, 'rgba(0,0,0,.5)', null);
     this.cap(kr ? 'Eliminated by' : 'You went down', w / 2, y - 12 * u, 9.5, HC.dim, 'center');
@@ -4543,6 +4643,10 @@ const Net = {
       case 'g': if (p.alive && p.nades > 0) { p.nades--; g.throwNade(p, +m.x, +m.y, clamp(+m.vx, -1500, 1500), clamp(+m.vy, -1500, 1500)); Sfx.throwIt(p.x, p.y); } break;
       case 'k': if (p.alive) { p.meleeCd = 0; p.melee(); } break;
       case 'u': g.useFor(p); break;
+      case 'K': { // a new class / primary for the next life, chosen while dead
+        if (!CLASSES[m.cls] || !ARS.GUNS.includes(m.primary) || (p.alive && g.time - (p.deathT || -99) > 5)) return;
+        p.cls = peer.cls = m.cls; p.primary = peer.primary = m.primary; this.event(['k', p.idx, m.cls]); break;
+      }
     }
   },
 
@@ -4620,6 +4724,7 @@ const Net = {
       case 'f': { const p = P(e[1]); if (p && p !== g.me && p.alive) g.remoteFire(p, e[2], e[3], e[4], e[5], e[6]); break; }
       case 'u': { const p = P(e[1]); if (p && p !== g.me) g.ultFx(p, e[2], e[3], e[4], e[5]); break; }
       case 'b': g.fx.boom(e[1], e[2], e[3]); break;
+      case 'k': { const p = P(e[1]); if (p && p !== g.me && CLASSES[e[2]]) p.cls = e[2]; break; }
       case 'x': { const p = P(e[1]); if (!p) return; p.alive = true; g.kill(p, P(e[2]), { w: e[3] >= 0 ? WEAPONS[WIDS[e[3]]] : null, how: e[4], head: !!e[5], ang: e[6], blast: !!e[7] }); break; }
       case 'a': g.say(e[1], e[2], false, !!e[3]); if (e[4]) Sfx.horn(); break;
       case 't': { const col = { med: '#7dff9a', shield: '#6cc8ff', nade: '#ffb45c', gun: '#ffffff' }[e[3]] || '#fff'; g.fx.ring(e[1], e[2] - 20, 46, col, .35, 4); g.fx.spark(e[1], e[2] - 20, -Math.PI / 2, 1.2, 12, col, 240, .5, 100); break; }
@@ -4785,8 +4890,24 @@ function tierThumb(id, t, wd = 128, ht = 50, s = 1.05) { const c = mkCanvas(wd, 
 
 function openArmory(from) {
   arBack = from || 'menu'; if (!ARS.GUNS.includes(arGun)) arGun = ARS.GUNS.includes(opt.primary) ? opt.primary : ARS.GUNS[0];
-  $('arPull').innerHTML = ''; $('arPull').className = 'arpull'; show('armory'); drawArmory();
+  $('arPull').innerHTML = ''; $('arPull').className = 'arpull'; arPeek = -1; show('armory'); drawArmory();
   if (Arsenal.serverSide()) Arsenal.sync();
+}
+let arPeek = -1, arPeekOf = '', arShowGun = null, arRaf = 0;
+// the big preview: the gun, its glow and (Epic and up) the crystals orbiting it, animated while the Armory is open
+function arPaint(now) {
+  const cv = $('arShow'), x = cv.getContext('2d'), w = arShowGun; if (!w) return;
+  const t = (now || performance.now()) / 1000, T = ARS.TIERS[tierOf(w)], k = tierOf(w);
+  x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, cv.width, cv.height);
+  x.save(); x.translate(300, 100); x.scale(1, .33); const gr = x.createRadialGradient(0, 0, 8, 0, 0, 290); gr.addColorStop(0, rgba(T.color, k ? .22 + k * .05 : .14)); gr.addColorStop(1, rgba(T.color, 0)); x.fillStyle = gr; x.fillRect(-300, -300, 600, 600); x.restore();
+  const s = 4, bob = k ? Math.sin(t * 1.6) * 1.2 : 0; x.translate(300 - 12 * s, 104 + bob);
+  drawGun(x, w, s);
+  if (k) { x.save(); x.globalCompositeOperation = 'lighter'; x.scale(s, s); x.globalAlpha = .35 + k * .08 + Math.sin(t * 2.4) * .08; x.drawImage(w.glowSprite, -GUN_OX, -GUN_OY, GUN_W, GUN_H); x.globalAlpha = 1; if (k > 2) drawTierFx(x, w, t); x.restore(); }
+}
+function arAnim() {
+  if (arRaf || !arShowGun || tierOf(arShowGun) < 1) return;
+  const step = now => { arRaf = 0; if ($('armory').hidden || !arShowGun || tierOf(arShowGun) < 1) return; arPaint(now); arRaf = requestAnimationFrame(step); };
+  arRaf = requestAnimationFrame(step);
 }
 function drawArmory() {
   if ($('armory').hidden) return;
@@ -4797,21 +4918,22 @@ function drawArmory() {
   for (const g of ARS.GUNS) {
     const t = ARS.tier(a, g), b = document.createElement('button'); b.type = 'button'; b.className = 'seg argun'; b.setAttribute('aria-pressed', g === arGun); b.style.setProperty('--t', ARS.TIERS[t].color);
     const nm = document.createElement('span'), tg = document.createElement('small'); nm.textContent = WEAPONS[g].name; tg.textContent = ARS.TIERS[t].name;
-    b.append(tierThumb(g, t), nm, tg); b.onclick = () => { Sfx.init(); Sfx.ui(); arGun = g; $('arPull').innerHTML = ''; drawArmory(); }; list.append(b);
+    b.append(tierThumb(g, t), nm, tg); b.onclick = () => { Sfx.init(); Sfx.ui(); arGun = g; arPeek = -1; $('arPull').innerHTML = ''; drawArmory(); }; list.append(b);
   }
-  // the chosen gun, large, in its rarity's light
-  $('arName').textContent = WEAPONS[arGun].name; $('arTier').textContent = T.name; $('arTier').style.color = T.color;
-  $('armory').style.setProperty('--t', T.color);
-  const cv = $('arShow'), x = cv.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, cv.width, cv.height);
-  x.save(); x.translate(300, 100); x.scale(1, .33); const gr = x.createRadialGradient(0, 0, 8, 0, 0, 290); gr.addColorStop(0, rgba(T.color, tier ? .34 : .14)); gr.addColorStop(1, rgba(T.color, 0)); x.fillStyle = gr; x.fillRect(-300, -300, 600, 600); x.restore();
-  const s = 4; x.translate(300 - 12 * s, 104); drawGun(x, w, s);
+  // the chosen gun, large, in its rarity's light (click a tier below to preview it)
+  if (arPeekOf !== arGun + ':' + tier || arPeek < 0 || arPeek >= ARS.TIERS.length) { if (arPeekOf !== arGun + ':' + tier) arPeek = tier; arPeekOf = arGun + ':' + tier; if (arPeek < 0) arPeek = tier; }
+  const PT = ARS.TIERS[arPeek];
+  $('arName').textContent = WEAPONS[arGun].name; $('arTier').textContent = PT.name + (arPeek === tier ? '' : ' · preview'); $('arTier').style.color = PT.color;
+  $('armory').style.setProperty('--t', PT.color);
+  arShowGun = tierGun(arGun, arPeek); arPaint(); arAnim();
   // tiers: copies owned, what each does, fusing
   const host = $('arTiers'); host.innerHTML = '';
   ARS.TIERS.forEach((tt, t) => {
-    const row = document.createElement('div'); row.className = 'artier' + (t === tier ? ' on' : ''); row.style.setProperty('--t', tt.color);
+    const row = document.createElement('div'); row.className = 'artier' + (t === tier ? ' on' : '') + (t === arPeek ? ' peek' : ''); row.style.setProperty('--t', tt.color);
+    row.title = 'Preview ' + tt.name; row.onclick = e => { if (e.target.closest('button')) return; Sfx.init(); Sfx.ui(); arPeek = t; drawArmory(); };
     const nm = document.createElement('b'), cnt = document.createElement('span'), bo = document.createElement('small');
     nm.textContent = tt.name; cnt.className = 'cnt'; cnt.textContent = '×' + c[t]; bo.textContent = (t === tier ? 'In use · ' : '') + TIER_BOOST_TEXT(t, WEAPONS[arGun].melee);
-    row.append(nm, cnt, bo);
+    row.append(tierThumb(arGun, t, 100, 40, .84), nm, cnt, bo);
     if (t < ARS.TIERS.length - 1) {
       const f = document.createElement('button'); f.type = 'button'; f.className = 'ghost small'; f.textContent = 'Fuse ' + ARS.FUSE + ' → 1 ' + ARS.TIERS[t + 1].name;
       f.disabled = arBusy || c[t] < ARS.FUSE; f.onclick = () => arFuse(t, false); row.append(f);
@@ -5003,6 +5125,31 @@ function pace(raw) {
   else if (renderer.dyn > .65) renderer.setScale(renderer.dyn - .1);
   else if (inMatch && renderer.q !== QUALITY.low) renderer.setQuality(renderer.q === QUALITY.high ? 'medium' : 'low'); // for this match only; the saved choice stays
 }
+// while you wait to respawn: change class and primary weapon for your next life (B hides or shows the panel)
+let loKey = '', loHide = false, loNote = '';
+function loadoutPanel() {
+  const me = game && game.me, el = $('loadout'), k = Input.take('KeyB');
+  const on = !!(inMatch && !paused && !resultShown && me && !me.alive && !me.out && game.state === 'play' && game.modeId !== 'gun' && game.modeId !== 'lss');
+  if (k && on) loHide = !loHide;
+  const vis = on && !loHide; if (el.hidden === vis) el.hidden = !vis; hud.lift = vis;
+  if (!vis) { loKey = ''; return; }
+  const key = me.cls + ':' + me.primary; if (key !== loKey) { loKey = key; buildLoadout(me); }
+  const n = 'Takes effect when you respawn · back in ' + Math.max(1, Math.ceil(me.respawnT)) + (Input.touch ? '' : ' · B to hide'); if (n !== loNote) $('loNote').textContent = loNote = n;
+}
+function buildLoadout(me) {
+  const thumb = id => tierThumb(id, me.tiers ? me.tiers[id] | 0 : 0, 96, 36, .78);
+  seg($('loCls'), CLASS_IDS.map(k => { const e = thumb(CLASSES[k].icon); e.classList.add('clsicon'); return { k, t: CLASSES[k].name, el: e }; }), () => me.cls, k => setLoadout(k, CLASS_OF[me.primary] === k ? me.primary : CLASSES[k].guns.find(g => PRIMARIES.includes(g)) || me.primary));
+  [...$('loCls').children].forEach((b, i) => b.style.setProperty('--c', CLASSES[CLASS_IDS[i]].color));
+  const list = PRIMARIES.filter(k => CLASS_OF[k] === me.cls);
+  seg($('loGun'), list.map(k => ({ k, t: WEAPONS[k].name, el: thumb(k) })), () => me.primary, k => setLoadout(me.cls, k));
+  [...$('loGun').children].forEach((b, i) => { const t = me.tiers ? me.tiers[list[i]] | 0 : 0; if (t) { b.style.setProperty('--t', ARS.TIERS[t].color); b.classList.add('tiered'); b.title = ARS.TIERS[t].name; } });
+}
+function setLoadout(cls, primary) {
+  const me = game && game.me; if (!me || !CLASSES[cls] || !PRIMARIES.includes(primary)) return;
+  me.cls = opt.cls = cls; me.primary = opt.primary = primary; saveOpt();
+  if (Net.role && game === Net.game) { if (Net.role === 'client') Net.send({ t: 'K', cls, primary }); else Net.event(['k', me.idx, cls]); }
+  if (Account.profile) Account.saveProfile({ primary_weapon: primary }).catch(() => { });
+}
 function tick(dt) {
   if (!game) return;
   if (Input.take('Escape') || Input.take('KeyP') || Input.take('t_pause')) { if (inMatch) setPause(!paused); }
@@ -5011,6 +5158,7 @@ function tick(dt) {
   if (paused && live && game.me) { const c = game.me.ctl; c.mx = 0; c.jet = c.fire = c.nade = c.melee = c.down = c.ads = false; }
   if (live) { game.update(dt); Net.tick(game, dt); }
   if (!$('menu').hidden) heroShow(dt);
+  loadoutPanel();
   renderer.draw(game, live ? dt : 0);
   hud.draw(game, inMatch && !resultShown ? renderer.v : null, dt, inMatch && Input.keys.has('Tab'));
   if (Net.role && inMatch && !resultShown && game === Net.game) { const u = clamp(Math.min(innerWidth / 1280, innerHeight / 720), .62, 1.25); hud.f(12 * u); hud.txt(Net.role === 'host' ? 'Hosting · code ' + Net.code + ' · ' + Net.peers.size + ' joined' : 'Online · ping ' + Net.ping + ' ms', 16 * u, 136 * u, '#aab3c5'); }
