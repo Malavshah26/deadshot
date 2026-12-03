@@ -1,7 +1,9 @@
 # Render blueprint: New + > Blueprint, pick this repo. Fill in the three secrets when Render asks.
 services:
   - type: web
-    name: deadshot
+    name: deadshot-sg
+    # Singapore: the closest Render region to India. Render can't move a service, so a new region means a new service
+    region: singapore
     runtime: node
     plan: free
     buildCommand: "true"

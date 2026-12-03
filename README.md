@@ -92,7 +92,7 @@ This makes the confirmation and password-reset emails link back to your game. By
 
 ### Good to know
 - **Free Render servers sleep** after 15 minutes without visitors. The first visit after that takes 30–60 seconds to load. A paid instance (about $7/month) stays awake.
-- Everyone online plays through your Render server, so pick a Render region near your players.
+- Everyone online plays through your Render server, and every message crosses it twice (player → server → host → server → player), so the server's region matters most for lag. `render.yaml` uses **Singapore** (closest to India); change `region:` to `oregon`, `ohio`, `virginia` or `frankfurt` for players elsewhere. Render can't move a running service, so changing the region (and the `name:`) makes a new service with a new address.
 - Updating the game: push to GitHub and Render redeploys on its own.
 - The match host's browser runs the simulation. The server checks results (time played, kills per second, one row per account), but a determined cheater who hosts could still bend their own numbers. Remove a bad row in Supabase's **Table Editor → match_results**.
 - **Updating an existing database:** if you ran `schema.sql` before Gun Game was added, also run [supabase/002_gun_game.sql](supabase/002_gun_game.sql) once in the SQL Editor. Without it, Gun Game results and the new primary weapons can't be saved. If you ran it before the Armory was added, run [supabase/003_armory.sql](supabase/003_armory.sql) once too; until then signed-in players see "The Armory table is missing". And run [supabase/004_more_weapons.sql](supabase/004_more_weapons.sql) so signed-in players can save the newer weapons (crossbow, flamethrower, blades and so on) as their primary.
