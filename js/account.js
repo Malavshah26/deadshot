@@ -71,7 +71,7 @@ const Account = {
 function resultRow(g, p) {
   return {
     mode: g.modeId, map: g.o.map, kills: p.kills, deaths: p.deaths, damage: Math.round(p.dmgDone), shots: p.shots, hits: p.hits, headshots: p.heads,
-    best_streak: p.best, won: g.modeId === 'tdm' ? g.score[p.team] > g.score[1 - p.team] : g.modeId === 'lss' ? g.winner === p : g.ranked()[0] === p,
-    place: g.modeId === 'tdm' ? null : g.ranked().indexOf(p) + 1, players: g.players.length, humans: g.players.filter(q => q.human).length,
+    best_streak: p.best, won: g.teams ? g.score[p.team] > g.score[1 - p.team] : g.modeId === 'lss' ? g.winner === p : g.ranked()[0] === p,
+    place: g.teams ? null : g.ranked().indexOf(p) + 1, players: g.players.length, humans: g.players.filter(q => q.human).length,
   };
 }

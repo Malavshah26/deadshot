@@ -6,7 +6,7 @@ function assistCfg() { return typeof opt !== 'undefined' ? ASSIST[opt.assist] ||
 function assistTarget(g, p, x, y, a, cone, range) {
   let best = null, bd = cone;
   for (const q of g.players) {
-    if (q === p || !q.alive || !g.hostile(p, q) || q.prot > 0) continue; const dx = q.sx - x, dy = q.sy - y, r = Math.hypot(dx, dy); if (r > range || r < 20) continue;
+    if (q === p || !q.alive || !g.hostile(p, q) || q.prot > 0 || g.hidden(p, q)) continue; const dx = q.sx - x, dy = q.sy - y, r = Math.hypot(dx, dy); if (r > range || r < 20) continue;
     const ta = Math.atan2(dy, dx), d = angDiff(a, ta), k = Math.abs(d) * (.6 + r / range * .4); // nearer targets win ties
     if (k < bd && g.world.los(x, y, q.sx, q.sy)) { bd = k; best = { q, d, a: ta }; }
   }
@@ -40,6 +40,7 @@ const Input = {
     const add = (id, label, x, y, k = 1) => b.push({ id, label, x, y, r: r * k });
     add('nade', 'NADE', w - r * 7.4, h - r * 1.7); add('reload', 'LOAD', w - r * 7.8, h - r * 4.2, .9); add('swap', 'SWAP', w - r * 5.9, h - r * 6.1, .9); add('ads', 'SCOPE', w - r * 3.3, h - r * 7.1, .9); add('melee', 'HIT', w - r * 1.4, h - r * 7.6, .85);
     if (near) add('use', 'TAKE', w / 2, h - r * 3.2, 1.15);
+    add('ult', 'ULT', w - r * 9.6, h - r * 6.4, 1.05);
     add('pause', 'II', w - r * 1.3, r * 1.3, .7);
     this.btns = b; this.stickR = r * 2.1; this.homeL = { x: r * 3.4, y: h - r * 3.4 }; this.homeR = { x: w - r * 3.5, y: h - r * 3.4 };
   },
@@ -74,7 +75,7 @@ const Input = {
       } else this.lockOn = null;
       const reach = 180 + Math.min(1, mag) * 260; c.aimX = p.sx + Math.cos(a) * reach; c.aimY = p.sy + Math.sin(a) * reach;
       c.fire = mag > .62; c.ads = this.adsToggle; c.nade = Object.values(this.hold).includes('nade');
-      if (this.take('t_reload')) c.reload = true; if (this.take('t_swap')) c.swap = true; if (this.take('t_melee')) c.melee = true; if (this.take('t_use')) c.use = true;
+      if (this.take('t_reload')) c.reload = true; if (this.take('t_ult')) c.ult = true; if (this.take('t_swap')) c.swap = true; if (this.take('t_melee')) c.melee = true; if (this.take('t_use')) c.use = true;
       if (this.take('t_slot0') && p.cur !== 0) c.swap = true; if (this.take('t_slot1') && p.cur !== 1) c.swap = true;
       return;
     }
@@ -82,7 +83,7 @@ const Input = {
     c.jet = K.has('KeyW') || K.has('Space') || K.has('ArrowUp'); c.down = K.has('KeyS') || K.has('ArrowDown');
     if (v) { const s = v.h / innerHeight; c.aimX = v.l + this.mx * s; c.aimY = v.t + this.my * s; }
     c.fire = this.lmb; c.ads = this.rmb; c.nade = K.has('KeyG');
-    if (this.take('KeyR')) c.reload = true; if (this.take('KeyQ')) c.swap = true; if (this.take('KeyF')) c.melee = true; if (this.take('KeyE')) c.use = true;
+    if (this.take('KeyR')) c.reload = true; if (this.take('KeyX')) c.ult = true; if (this.take('KeyQ')) c.swap = true; if (this.take('KeyF')) c.melee = true; if (this.take('KeyE')) c.use = true;
     if (this.take('Digit1') && p.cur !== 0) c.swap = true; if (this.take('Digit2') && p.cur !== 1) c.swap = true;
   },
 };

@@ -113,7 +113,7 @@ const WEAPONS = {
   blade: {
     name: 'Combat knife', kind: 'Knife', melee: true, dmg: 120, head: 1, rpm: 110, auto: true, mag: 1, reserve: 0, reload: 1,
     speed: 0, spread: 0, bloom: 0, bloomMax: 0, recover: 10, kick: 0, push: 0, shake: 0, fall: [0, 1, 1],
-    tracer: '#ffffff', adsZoom: 1.0, adsSpread: 1, move: 1.1, hold: 12, muz: [31, -1], fore: [0, 1],
+    tracer: '#ffffff', adsZoom: 1.0, adsSpread: 1, move: 1.2, hold: 12, muz: [31, -1], fore: [0, 1], lunge: 170, slash: '#e8f2ff',
     snd: { f: 900, d: .1, v: .3, thump: 0 },
     art(g) { g.box(-8, -2.5, 3, 5, STEEL, 1); g.box(-5, -3, 11, 6, DARK, 2); g.box(-3, -3, 1, 6, POLY); g.box(1, -3, 1, 6, POLY); g.box(5, -6, 2.5, 12, STEEL, 1); g.poly([[7, -3], [26, -3], [32, 0], [7, 2.5]], '#c7ced8'); g.box(9, -1.6, 14, 1, '#8e98a8'); },
   },
@@ -122,23 +122,23 @@ const WEAPONS = {
     name: 'Ion Saber', kind: 'Energy blade', melee: true, dmg: 105, head: 1, rpm: 110, auto: true, mag: 1, reserve: 0, reload: 1,
     reach: 92, arc: 1.2, cd: .55, windup: .1, lunge: 230, swing: 1.5, slash: '#6ff2ff', push: 220,
     speed: 0, spread: 0, bloom: 0, bloomMax: 0, recover: 10, kick: 0, shake: 0, fall: [0, 1, 1],
-    tracer: '#6ff2ff', adsZoom: 1.0, adsSpread: 1, move: 1.06, hold: 10, muz: [66, 0], fore: [-4, 1],
+    tracer: '#6ff2ff', adsZoom: 1.0, adsSpread: 1, move: 1.16, hold: 10, muz: [66, 0], fore: [-4, 1],
     snd: { f: 300, d: .2, v: .4, thump: 0, zap: true },
     art(g) { g.box(-9, -2.6, 4, 5.2, DARK, 1); g.box(-6, -3, 14, 6, '#cfd6df', 2); g.box(-3, -3.4, 2, 6.8, DARK); g.box(1, -3.4, 2, 6.8, DARK); g.box(7, -4.8, 5, 9.6, '#3a4256', 1); g.box(9, -3.4, 2, 6.8, '#1b1f2a'); g.glow(12, -2.4, 56, 4.8, '#6ff2ff'); g.glow(13, -1, 54, 2, '#eaffff'); },
   },
   cleaver: {
     name: 'Ironclad', kind: 'Greatsword', melee: true, dmg: 130, head: 1, rpm: 60, auto: true, mag: 1, reserve: 0, reload: 1,
-    reach: 112, arc: 1.6, cd: .95, windup: .14, swing: 2.1, slash: '#ffc58a', push: 420, heavy: true,
+    reach: 112, arc: 1.6, cd: .95, windup: .14, swing: 2.1, slash: '#ffc58a', push: 420, heavy: true, lunge: 190,
     speed: 0, spread: 0, bloom: 0, bloomMax: 0, recover: 10, kick: 0, shake: 3, fall: [0, 1, 1],
-    tracer: '#ffffff', adsZoom: 1.0, adsSpread: 1, move: .86, hold: 8, muz: [68, 0], fore: [-7, 1],
+    tracer: '#ffffff', adsZoom: 1.0, adsSpread: 1, move: 1.0, hold: 8, muz: [68, 0], fore: [-7, 1],
     snd: { f: 200, d: .2, v: .4, thump: 0 },
     art(g) { g.box(-13, -2.8, 5, 5.6, '#c9a46a', 2); g.box(-9, -2.4, 15, 4.8, '#4a3426', 1); g.box(-6, -2.8, 1.4, 5.6, '#2a1e16'); g.box(-1, -2.8, 1.4, 5.6, '#2a1e16'); g.box(5, -10, 5, 20, '#3b4456', 1); g.poly([[10, -7.5], [58, -8.5], [70, -2.5], [66, 5.5], [10, 6.5]], '#aeb8c6'); g.box(12, -6.2, 46, 2, '#e4eaf1'); g.box(14, 2.6, 42, 2, '#7d8797'); g.box(42, -3, 8, 4.5, '#1b1f2a', 1); g.box(16, -2.2, 12, 3.2, '#e8552f', 1); },
   },
   sledge: {
     name: 'Sledge', kind: 'War hammer', melee: true, dmg: 85, head: 1, rpm: 60, auto: true, mag: 1, reserve: 0, reload: 1,
-    reach: 88, arc: 1.3, cd: .85, windup: .15, swing: 2.3, slash: '#f2c230', push: 520, smash: 130, smashDmg: 40, heavy: true,
+    reach: 88, arc: 1.3, cd: .85, windup: .15, swing: 2.3, slash: '#f2c230', push: 520, smash: 130, smashDmg: 40, heavy: true, lunge: 160,
     speed: 0, spread: 0, bloom: 0, bloomMax: 0, recover: 10, kick: 0, shake: 4, fall: [0, 1, 1],
-    tracer: '#ffffff', adsZoom: 1.0, adsSpread: 1, move: .9, hold: 4, muz: [68, 0], fore: [-9, 1],
+    tracer: '#ffffff', adsZoom: 1.0, adsSpread: 1, move: 1.02, hold: 4, muz: [68, 0], fore: [-9, 1],
     snd: { f: 200, d: .2, v: .4, thump: 0 },
     art(g) { g.box(-15, -2.4, 66, 4.8, WOOD, 2); g.box(-11, -2.9, 3, 5.8, DARK); g.box(-5, -2.9, 3, 5.8, DARK); g.box(45, -4.5, 6, 9, STEEL, 1); g.box(50, -15, 20, 29, '#4a5263', 3); g.box(52, -13, 16, 4, '#6b7486', 1); g.box(50, -3, 20, 5, '#f2c230'); g.box(53, -3, 3, 5, '#1b1f2a'); g.box(59, -3, 3, 5, '#1b1f2a'); g.box(65, -3, 3, 5, '#1b1f2a'); },
   },
@@ -178,39 +178,138 @@ const WEAPONS = {
     snd: { f: 140, d: .07, v: .28, thump: 0 },
     art(g) { g.poly([[-24, -5], [-8, -8], [-7, 0], [-24, 4]], DARK); g.poly([[-4, -1], [3, -1], [0, 8], [-6, 8]], DARK); g.box(-14, 2, 30, 9, '#c23a2a', 4); g.box(-12, 4, 26, 2, '#e8735f'); g.box(-8, -9, 30, 9, STEEL, 2); g.box(22, -8, 18, 5, DARK, 1); g.box(38, -10, 6, 9, '#3b4456', 2); g.glow(43, -7, 3, 3, '#4fb6ff'); g.box(4, -11, 8, 3, '#f2c230', 1); },
   },
+  // ----- newer weapons -----
+  katana: {
+    name: 'Katana', kind: 'Samurai sword', melee: true, dmg: 95, head: 1, rpm: 150, auto: true, mag: 1, reserve: 0, reload: 1,
+    reach: 98, arc: 1.25, cd: .38, windup: .06, lunge: 240, swing: 1.7, slash: '#ff4d6d', push: 200,
+    speed: 0, spread: 0, bloom: 0, bloomMax: 0, recover: 10, kick: 0, shake: 1, fall: [0, 1, 1],
+    tracer: '#ff4d6d', adsZoom: 1.0, adsSpread: 1, move: 1.18, hold: 10, muz: [64, 0], fore: [-4, 1],
+    snd: { f: 260, d: .16, v: .4, thump: 0 },
+    art(g) { g.box(-13, -2.4, 4, 4.8, '#c9a46a', 1); g.box(-10, -2.7, 18, 5.4, '#2a2230', 2); for (let i = 0; i < 4; i++) g.poly([[-8 + i * 4, -2.7], [-6 + i * 4, 0], [-8 + i * 4, 2.7], [-10 + i * 4, 0]], '#b33a4a'); g.box(8, -6.5, 3.6, 13, '#c9a46a', 1.6); g.poly([[11.6, -2.6], [50, -3.6], [65, -1.4], [62, 1.8], [11.6, 2.4]], '#dfe6ee'); g.box(13, -3, 46, 1.2, '#ffffff'); g.box(13, .6, 44, 1, '#9aa4b4'); g.glow(14, -2.4, 48, 3, '#ff4d6d'); },
+  },
+  scythe: {
+    name: 'Reaper', kind: 'War scythe', melee: true, dmg: 115, head: 1, rpm: 60, auto: true, mag: 1, reserve: 0, reload: 1,
+    reach: 128, arc: 1.9, cd: .9, windup: .16, swing: 2.4, slash: '#b06bff', push: 380, heavy: true, lunge: 170,
+    speed: 0, spread: 0, bloom: 0, bloomMax: 0, recover: 10, kick: 0, shake: 3, fall: [0, 1, 1],
+    tracer: '#b06bff', adsZoom: 1.0, adsSpread: 1, move: 1.0, hold: 4, muz: [74, 0], fore: [-12, 1],
+    snd: { f: 220, d: .22, v: .4, thump: 0, zap: true },
+    art(g) { g.box(-22, -2.2, 86, 4.4, '#4a3426', 2); g.box(-14, -2.7, 8, 5.4, '#2a1e16', 1); g.box(6, -2.7, 8, 5.4, '#2a1e16', 1); g.box(58, -5, 8, 10, '#3b4456', 1.5); g.poly([[62, -4], [67, -13], [61, -23], [45, -29], [26, -27], [41, -20], [53, -14], [58, -6]], '#c8ccd8'); g.poly([[44, -27], [28, -26.5], [41, -21.5], [52, -16]], '#f2f4fa'); g.glow(28, -28, 34, 4, '#b06bff'); },
+  },
+  thunder: {
+    name: 'Thunderbolt', kind: 'Anti-materiel rifle', dmg: 115, head: 1.6, rpm: 34, auto: false, mag: 4, reserve: 12, reload: 2.8,
+    speed: 5000, spread: 3, bloom: 5, bloomMax: 7, recover: 6, kick: 10, push: 70, shake: 9, fall: [5000, 6000, 1],
+    tracer: '#ffe36a', big: true, adsZoom: 1.6, adsSpread: .01, move: .86, hold: 8, muz: [67, -5], fore: [30, 1],
+    snd: { f: 520, d: .6, v: 1, thump: 45 },
+    art(g) { g.poly([[-28, -10], [-8, -9], [-7, -1], [-16, 1], [-22, 6], [-28, 6]], '#3a3f48'); g.poly([[-3, -1], [4, -1], [1, 10], [-5, 10]], DARK); g.box(-8, -11, 34, 11, '#5a6270', 2); g.box(25, -8, 34, 5, DARK, 1); g.box(57, -10.5, 10, 9, STEEL, 1.5); g.box(59, -10, 2, 8, '#0d0f18'); g.box(63, -10, 2, 8, '#0d0f18'); g.box(-4, -21, 30, 7, DARK, 2.5); g.box(22, -22.5, 8, 10, DARK, 2); g.glow(27, -21, 2, 7, '#ffe36a'); g.box(0, -14, 3, 4, DARK); g.box(15, -14, 3, 4, DARK); g.box(8, 0, 8, 10, DARK, 1); g.poly([[44, -4], [46, -4], [52, 10], [50, 10]], DARK); g.poly([[44, -4], [46, -4], [40, 10], [38, 10]], DARK); g.box(-6, -8, 10, 3, '#ffe36a', 1); },
+  },
+  striker: {
+    name: 'Striker', kind: 'Carbine', dmg: 14, head: 1.6, rpm: 780, auto: true, mag: 32, reserve: 128, reload: 1.5,
+    speed: 2600, spread: 1.3, bloom: .5, bloomMax: 6, recover: 15, kick: 1.1, push: 11, shake: 1.6, fall: [500, 1100, .6],
+    tracer: '#9ff0ff', adsZoom: 1.12, adsSpread: .4, move: 1.0, hold: 11, muz: [40, -5], fore: [21, 1],
+    snd: { f: 1200, d: .11, v: .48, thump: 130 },
+    art(g) { g.box(-20, -7, 13, 4, DARK, 1); g.box(-21, -8, 4, 11, DARK, 1); g.poly([[-3, -1], [3, -1], [1, 9], [-5, 9]], DARK); g.box(-8, -10, 30, 10, '#2f8f8a', 2); g.box(-8, -4, 30, 4, POLY, 1); g.box(21, -9, 12, 7, '#24363f', 1.5); g.box(32, -7, 8, 4, STEEL, 1); g.poly([[7, 0], [13, 0], [15, 13], [9, 13]], DARK); g.box(0, -14, 10, 4, DARK, 1); g.glow(4, -13, 3, 2, '#9ff0ff'); g.glow(-4, -8, 10, 1.5, '#9ff0ff'); },
+  },
+  thumper: {
+    name: 'Thumper', kind: 'Grenade launcher', dmg: 72, head: 1, rpm: 90, auto: false, mag: 4, reserve: 16, reload: 2.4, rocket: true, lob: true, grav: 900, radius: 125,
+    speed: 980, spread: 1, bloom: 1, bloomMax: 2, recover: 8, kick: 4, push: 30, shake: 4, fall: [4000, 5000, 1],
+    tracer: '#ffcf5c', adsZoom: 1.05, adsSpread: .5, move: .92, hold: 6, muz: [39, -6], fore: [16, 1], low: -1,
+    snd: { f: 300, d: .25, v: .7, thump: 70 },
+    art(g) { const oct = (x, y, r) => [...Array(8)].map((_, i) => [x + Math.cos(i * Math.PI / 4 + .39) * r, y + Math.sin(i * Math.PI / 4 + .39) * r]); g.poly([[-24, -6], [-8, -9], [-7, 0], [-24, 4]], POLY); g.poly([[-4, -1], [3, -1], [0, 9], [-6, 9]], DARK); g.box(-8, -11, 22, 12, '#7a5a2e', 3); g.poly(oct(8, 3, 8.5), '#4a5263'); g.box(12, -12, 24, 10, '#5a4a30', 3); g.box(33, -13, 6, 12, DARK, 2); g.box(14, -9, 18, 2, '#c9a46a'); g.box(0, -16, 8, 4, DARK, 1); g.glow(3, -15, 2, 2, '#ffcf5c'); },
+  },
+  hailstorm: {
+    name: 'Hailstorm', kind: 'Auto shotgun', dmg: 8, pellets: 7, head: 1.2, rpm: 240, auto: true, mag: 12, reserve: 36, reload: 2.4,
+    speed: 1800, spread: 5, bloom: 1.5, bloomMax: 4, recover: 9, kick: 4, push: 22, shake: 4, fall: [200, 480, .3],
+    tracer: '#ffb070', adsZoom: 1.0, adsSpread: .75, move: .95, hold: 8, muz: [43, -5], fore: [22, 1],
+    snd: { f: 560, d: .2, v: .75, thump: 80 },
+    art(g) { const oct = (x, y, r) => [...Array(8)].map((_, i) => [x + Math.cos(i * Math.PI / 4 + .39) * r, y + Math.sin(i * Math.PI / 4 + .39) * r]); g.poly([[-25, -6], [-8, -9], [-7, -1], [-15, 1], [-25, 5]], DARK); g.poly([[-4, -1], [3, -1], [0, 8], [-6, 8]], DARK); g.box(-8, -11, 26, 11, '#8c3b2e', 2); g.box(17, -10, 24, 5, DARK, 1); g.box(17, -4, 20, 4, STEEL, 1); g.poly(oct(6, 5, 7.5), '#2b3242'); g.box(39, -11, 4, 7, STEEL, 1); g.box(-4, -14, 12, 3, DARK, 1); g.box(-6, -8, 8, 2.5, '#ffb070', 1); },
+  },
 };
 for (const id in WEAPONS) WEAPONS[id].id = id;
-const LOOT = ['hornet', 'warden', 'breaker', 'longbow', 'goliath', 'comet', 'arclight', 'vandal', 'tempest', 'ranger', 'mauler', 'judge', 'ripper', 'viper', 'saber', 'cleaver', 'sledge', 'quarrel', 'buzz', 'swarm', 'nova', 'scorcher'];
+const LOOT = ['hornet', 'warden', 'breaker', 'longbow', 'goliath', 'comet', 'arclight', 'vandal', 'tempest', 'ranger', 'mauler', 'judge', 'ripper', 'viper', 'saber', 'cleaver', 'sledge', 'quarrel', 'buzz', 'swarm', 'nova', 'scorcher', 'katana', 'scythe', 'thunder', 'striker', 'thumper', 'hailstorm'];
 // Gun Game: every kill moves you one step down this list; a knife kill on the last step wins
-const GUN_LADDER = ['warden', 'vandal', 'goliath', 'hornet', 'breaker', 'tempest', 'mauler', 'arclight', 'ranger', 'ripper', 'longbow', 'viper', 'judge', 'kestrel', 'blade'];
+const GUN_LADDER = ['warden', 'striker', 'vandal', 'goliath', 'hornet', 'breaker', 'hailstorm', 'tempest', 'mauler', 'arclight', 'ranger', 'ripper', 'longbow', 'viper', 'judge', 'kestrel', 'blade'];
 
+// ----- extra detail per gun: rails, vents, bolts, stripes. Coordinates are the same as in each gun's art -----
+const GUN_DETAIL = {
+  kestrel(g) { g.vent(-3, -8.2, 7, 5, 4, true); g.box(-5, -11, 3, 2, DARK); g.box(17, -11, 2.4, 2, DARK); g.box(5, -8, 6, 2.6, '#1b1f2a', 1); g.bolt(9, -3.5); },
+  hornet(g) { g.rail(-6, -12.5, 22); g.vent(10, -8, 10, 3.6, 4, true); g.vent(9, 2, 4, 12, 4); g.bolt(-5, -6); g.bolt(19, -6); g.stripe(-7, -4, 6, 4); },
+  warden(g) { g.vent(20.5, -7.6, 10, 3, 4, true); g.box(2, -8.6, 7, 3, '#1b1f2a', 1); g.vent(9.5, 2, 6, 9, 3); g.bolt(-5, -5); g.bolt(16, -5); g.box(-20, -6, 8, 2, 'rgba(0,0,0,.25)'); },
+  breaker(g) { for (let i = 0; i < 3; i++) g.box(-7 + i * 3.6, -4.4, 2.6, 4.6, '#e8552f', .8); g.box(39, -12, 2, 2, '#ffd23e'); g.bolt(12, -6); g.vent(17, -9, 18, 3, 6, true); },
+  longbow(g) { g.vent(25, -7.6, 22, 2.6, 7, true); g.circle(4, -1.5, 2.6, STEEL); g.box(4, -2.6, 7, 2, STEEL, 1); g.box(30, -3, 16, 2, DARK, 1); g.bolt(-4, -5); g.bolt(17, -5); g.circle(-1, -16, 1.6, '#7fe9ff'); },
+  goliath(g) { g.box(28, -6, 2.4, 15, DARK, .8); g.box(44, -6, 2.4, 15, DARK, .8); g.bolt(-11, 4); g.bolt(14, 4); for (let i = 0; i < 4; i++) g.box(-8 + i * 3.2, 4.5, 2, 4, '#e8c060', .6); g.vent(-6, -6, 14, 3, 5, true); },
+  comet(g) { g.stripe(22, -13.6, 8, 12.4); g.bolt(-24, -8); g.bolt(-12, -4); g.vent(-6, -13, 16, 3, 6, true); g.circle(33.5, -7.5, 2.2, '#0d0f18'); },
+  arclight(g) { for (let i = 0; i < 4; i++) g.box(21 + i * 6, -13.5, 2.2, 15, DARK, .8); g.bolt(-4, -3); g.bolt(12, -3); g.vent(-22, -8, 10, 3, 3, true); },
+  vandal(g) { g.vent(23, -8, 11, 3, 4, true); g.bolt(-5, -5); g.bolt(17, -5); g.box(3, -9, 7, 2.6, '#1b1f2a', 1); g.vent(10, 3, 4, 9, 3); g.stripe(-22, -5, 6, 4); },
+  tempest(g) { g.vent(-22, -7, 14, 4, 5, true); g.bolt(-2, -3); g.bolt(14, -8); g.rail(-12, -15.5, 22); g.box(21, -9, 3, 7, DARK, .8); },
+  ranger(g) { g.vent(23, -8, 14, 3, 5, true); g.box(4, -9, 6, 2.6, '#1b1f2a', 1); g.bolt(-4, -5); g.bolt(15, -5); g.circle(-1, -15.5, 1.5, '#9fe8ff'); g.vent(7, 1, 5, 7, 3); },
+  mauler(g) { g.vent(3, 3, 13, 8, 4); g.bolt(-5, -7); g.bolt(20, -7); g.box(-24, -6, 10, 2, 'rgba(0,0,0,.25)'); g.rail(2, -19, 16); },
+  judge(g) { g.box(-6, -14, 3, 4, DARK, 1); g.circle(6, -5.5, 1.4, DARK); g.bolt(-2, -5); g.box(28, -11, 3, 2.2, '#ffd23e'); },
+  ripper(g) { g.box(24, -9.6, 2.2, 8.4, '#c9a46a', .6); g.box(32, -9.6, 2.2, 8.4, '#c9a46a', .6); g.bolt(-3, -5); g.box(-1, -1, 2, 4, '#ffd23e'); g.vent(-22, -3, 10, 2, 4, true); },
+  viper(g) { g.vent(-3, -9, 14, 3, 5, true); g.bolt(-4, -2); g.bolt(12, -2); g.vent(-3, 10, 3, 8, 3); },
+  blade(g) { for (let i = 0; i < 4; i++) g.poly([[10 + i * 3.6, -3], [11.8 + i * 3.6, -4.8], [13.6 + i * 3.6, -3]], '#aab3c0'); g.bolt(-3.5, 0); },
+  saber(g) { g.box(-1, -3.8, 1.6, 7.6, '#ffd23e'); g.box(4, -3.8, 1.6, 7.6, '#ffd23e'); g.circle(9.5, 0, 1.6, '#6ff2ff'); },
+  cleaver(g) { g.bolt(7.5, -7); g.bolt(7.5, 7); g.box(-12, -1, 3, 2, '#ffd23e'); g.box(30, -3, 10, 1.4, 'rgba(255,255,255,.5)'); },
+  sledge(g) { g.bolt(54, -10); g.bolt(66, -10); g.bolt(54, 9); g.bolt(66, 9); g.stripe(51, 4, 18, 6); g.box(-2, -2.9, 3, 5.8, DARK); },
+  quarrel(g) { g.vent(0, -6, 20, 3, 6, true); g.bolt(-4, -4); g.bolt(24, -4); g.box(18, -11.8, 3, 3, '#e8552f'); },
+  buzz(g) { g.vent(-4, -8, 18, 3, 5, true); g.bolt(26, -5); g.circle(10, -15, 1.4, '#ffd23e'); g.stripe(-7, -4.5, 7, 4); },
+  swarm(g) { g.vent(-4, -4, 20, 3, 6, true); g.bolt(-6, -8); g.bolt(22, -8); g.rail(-4, -12, 22); },
+  nova(g) { g.bolt(-8, -16); g.bolt(30, -16); g.bolt(-8, 1); g.vent(18, -16, 12, 12, 4); g.stripe(33, 2, 10, 3); },
+  katana(g) { g.box(-1, -3, 1.4, 6, '#ffd23e'); g.circle(9.8, 0, 1.4, '#ff4d6d'); },
+  scythe(g) { g.bolt(62, 0); g.box(-2, -2.7, 2, 5.4, '#c9a46a'); g.box(30, -26, 12, 1.2, 'rgba(255,255,255,.5)'); },
+  thunder(g) { g.vent(28, -7.6, 26, 2.6, 8, true); g.bolt(-4, -5); g.bolt(20, -5); g.rail(-2, -17, 22); g.stripe(-26, -1, 8, 5); },
+  striker(g) { g.vent(22, -7.6, 9, 3, 3, true); g.bolt(-5, -6); g.bolt(18, -6); g.stripe(-7, -4, 6, 4); g.rail(-6, -12.5, 22); },
+  thumper(g) { g.bolt(-6, -7); g.bolt(10, -7); g.circle(8, 3, 2.4, '#151826'); g.stripe(33.5, -12, 5, 10); },
+  hailstorm(g) { g.vent(18, -9, 20, 3, 6, true); g.bolt(-5, -6); g.circle(6, 5, 2, '#151826'); g.stripe(-22, -4, 7, 4); },
+  scorcher(g) { g.bolt(-11, 6.5); g.bolt(12, 6.5); g.vent(-6, -8, 22, 3, 7, true); g.stripe(-12, 8, 24, 2.4); g.box(42, -9, 2, 7, '#ffd23e'); },
+};
 // ----- bake each gun into a sprite (4x so it stays crisp when the camera zooms) -----
 const GUN_SCALE = 4, GUN_OX = 44, GUN_OY = 30, GUN_W = 116, GUN_H = 62;
 function bakeGuns() {
   for (const id in WEAPONS) {
     const w = WEAPONS[id], c = mkCanvas(GUN_W * GUN_SCALE, GUN_H * GUN_SCALE), x = c.getContext('2d');
     const gl = mkCanvas(c.width, c.height), y = gl.getContext('2d');
-    for (const q of [x, y]) { q.scale(GUN_SCALE, GUN_SCALE); q.translate(GUN_OX, GUN_OY); q.lineJoin = 'round'; }
+    for (const q of [x, y]) { q.scale(GUN_SCALE, GUN_SCALE); q.translate(GUN_OX, GUN_OY); q.lineJoin = 'round'; q.lineCap = 'round'; }
     const rr = (q, a, b, ww, h, r) => { q.beginPath(); q.roundRect ? q.roundRect(a, b, ww, h, r) : q.rect(a, b, ww, h); };
-    const prims = [];
+    const isHex = col => typeof col === 'string' && col[0] === '#' && col.length === 7;
+    const shade = (col, top, bot) => { if (!isHex(col)) return col; const g = x.createLinearGradient(0, top, 0, bot); g.addColorStop(0, mix(col, '#ffffff', .22)); g.addColorStop(.45, col); g.addColorStop(1, mix(col, '#0b0d16', .32)); return g; };
+    const prims = [], details = [];
+    let into = prims;
     const pen = {
-      box(a, b, ww, h, col, r = 0) { prims.push({ p: () => rr(x, a, b, ww, h, r), col, hl: [a + .8, b + 1, ww - 1.6] }); },
-      poly(pts, col) { prims.push({ p: () => { x.beginPath(); pts.forEach((q, i) => i ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1])); x.closePath(); }, col }); },
-      glow(a, b, ww, h, col) { prims.push({ glow: [a, b, ww, h, col] }); },
+      box(a, b, ww, h, col, r = 0) { into.push({ p: () => rr(x, a, b, ww, h, r), col, top: b, bot: b + h, hl: ww > 3 && h > 2.5 ? [a + .8, b + .8, ww - 1.6] : null, bolts: into === prims && ww >= 18 && h >= 7 && isHex(col) && col !== '#c7ced8' ? [[a + 2.6, b + h / 2], [a + ww - 2.6, b + h / 2]] : null }); },
+      poly(pts, col) { const ys = pts.map(q => q[1]); into.push({ p: () => { x.beginPath(); pts.forEach((q, i) => i ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1])); x.closePath(); }, col, top: Math.min(...ys), bot: Math.max(...ys) }); },
+      glow(a, b, ww, h, col) { into.push({ glow: [a, b, ww, h, col] }); },
+      // details: no thick outline
+      circle(cx, cy, r, col) { details.push({ f: () => { x.fillStyle = '#10131c'; x.beginPath(); x.arc(cx, cy, r + .7, 0, TAU); x.fill(); x.fillStyle = col; x.beginPath(); x.arc(cx, cy, r, 0, TAU); x.fill(); x.fillStyle = 'rgba(255,255,255,.4)'; x.beginPath(); x.arc(cx - r * .3, cy - r * .35, r * .35, 0, TAU); x.fill(); } }); },
+      bolt(cx, cy) { details.push({ f: () => { x.fillStyle = 'rgba(10,12,20,.7)'; x.beginPath(); x.arc(cx, cy, 1.25, 0, TAU); x.fill(); x.fillStyle = 'rgba(255,255,255,.55)'; x.beginPath(); x.arc(cx - .3, cy - .35, .55, 0, TAU); x.fill(); } }); },
+      vent(a, b, ww, h, n, horiz) { details.push({ f: () => { x.fillStyle = 'rgba(8,10,18,.62)'; for (let i = 0; i < n; i++) { if (horiz) { const sw = ww / n; x.fillRect(a + i * sw + sw * .2, b, sw * .5, h); } else { const sh = h / n; x.fillRect(a, b + i * sh + sh * .25, ww, sh * .45); } } x.fillStyle = 'rgba(255,255,255,.14)'; for (let i = 0; i < n; i++) { if (horiz) { const sw = ww / n; x.fillRect(a + i * sw + sw * .7, b, sw * .12, h); } } } }); },
+      rail(a, b, ww) { details.push({ f: () => { x.fillStyle = '#10131c'; x.fillRect(a - .4, b - .4, ww + .8, 3.2); x.fillStyle = '#3b4456'; x.fillRect(a, b, ww, 2.4); x.fillStyle = '#10131c'; for (let k = a + 1.2; k < a + ww - 1; k += 2.6) x.fillRect(k, b, 1.1, 1.4); } }); },
+      stripe(a, b, ww, h) { details.push({ f: () => { x.save(); x.beginPath(); x.rect(a, b, ww, h); x.clip(); x.fillStyle = '#ffc93a'; x.fillRect(a, b, ww, h); x.fillStyle = '#14161f'; for (let k = a - h; k < a + ww + h; k += 4) { x.beginPath(); x.moveTo(k, b + h); x.lineTo(k + h, b); x.lineTo(k + h + 2, b); x.lineTo(k + 2, b + h); x.fill(); } x.restore(); } }); },
     };
     w.art(pen);
-    x.lineWidth = 2.6; x.strokeStyle = '#10131c';
+    if (GUN_DETAIL[id]) { into = []; GUN_DETAIL[id](pen); for (const q of into) details.push(q.glow ? { glow: q.glow } : { prim: q }); into = prims; }
+    // 1: one chunky outline under everything
+    x.lineWidth = 3.4; x.strokeStyle = '#10131c';
     for (const p of prims) if (p.p) { p.p(); x.stroke(); }
+    // 2: shaded fills, top highlights, bolts
     for (const p of prims) {
-      if (p.glow) { const [a, b, ww, h, col] = p.glow; x.fillStyle = col; x.fillRect(a, b, ww, h); y.fillStyle = col; y.fillRect(a, b, ww, h); continue; }
-      p.p(); x.fillStyle = p.col; x.fill();
-      x.lineWidth = .7; x.strokeStyle = 'rgba(12,14,22,.75)'; x.stroke();
-      if (p.hl) { x.fillStyle = 'rgba(255,255,255,.28)'; x.fillRect(p.hl[0], p.hl[1], p.hl[2], .9); }
+      if (p.glow) { const [a, b, ww, h, col] = p.glow; x.fillStyle = col; x.fillRect(a, b, ww, h); y.fillStyle = col; y.fillRect(a, b, ww, h); x.fillStyle = 'rgba(255,255,255,.55)'; x.fillRect(a, b, ww, Math.min(h, .9)); continue; }
+      p.p(); x.fillStyle = shade(p.col, p.top, p.bot); x.fill();
+      x.lineWidth = .8; x.strokeStyle = 'rgba(12,14,22,.8)'; x.stroke();
+      if (p.hl) { x.fillStyle = 'rgba(255,255,255,.34)'; x.fillRect(p.hl[0], p.hl[1], p.hl[2], .9); }
+      if (p.bolts) for (const [bx, by] of p.bolts) { x.fillStyle = 'rgba(10,12,20,.55)'; x.beginPath(); x.arc(bx, by, 1.1, 0, TAU); x.fill(); x.fillStyle = 'rgba(255,255,255,.45)'; x.beginPath(); x.arc(bx - .3, by - .3, .45, 0, TAU); x.fill(); }
     }
+    // 3: hand-placed details on top
+    for (const d of details) {
+      if (d.f) d.f();
+      else if (d.glow) { const [a, b, ww, h, col] = d.glow; x.fillStyle = col; x.fillRect(a, b, ww, h); y.fillStyle = col; y.fillRect(a, b, ww, h); }
+      else if (d.prim) { const p = d.prim; p.p(); x.lineWidth = 1.4; x.strokeStyle = '#10131c'; x.stroke(); x.fillStyle = shade(p.col, p.top, p.bot); x.fill(); }
+    }
+    // 4: a soft top light and a darker underside over the whole gun
     x.globalCompositeOperation = 'source-atop';
     const gr = x.createLinearGradient(0, -20, 0, 18);
-    gr.addColorStop(0, 'rgba(255,240,215,.25)'); gr.addColorStop(.5, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(5,8,20,.5)');
+    gr.addColorStop(0, 'rgba(255,240,215,.22)'); gr.addColorStop(.5, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(5,8,20,.42)');
     x.fillStyle = gr; x.fillRect(-GUN_OX, -GUN_OY, GUN_W, GUN_H);
+    x.globalCompositeOperation = 'source-over';
     w.sprite = c; w.glowSprite = gl;
     const sil = mkCanvas(c.width, c.height), z = sil.getContext('2d'); z.drawImage(c, 0, 0); z.globalCompositeOperation = 'source-in'; z.fillStyle = '#fff'; z.fillRect(0, 0, c.width, c.height); w.sil = sil; // flat white, for the HUD
   }

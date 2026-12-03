@@ -25,7 +25,7 @@
     <p class="blurb">On Android: open the browser menu and choose <b>Install app</b> or <b>Add to Home screen</b>.</p>
     <button id="installBack" class="go" type="button">Got it</button></div>
 </section>
-<section id="loading" class="screen center"><p id="loadText">Loading</p><div class="spin"></div></section>
+<section id="loading" class="screen center"><div class="loadlogo">Deadshot</div><p id="loadText">Loading</p><div class="spin"><i></i><i></i><i></i></div></section>
 
 <section id="menu" class="screen lobby" hidden>
   <header class="topbar">
@@ -38,22 +38,25 @@
       <h3 class="sect">Match</h3>
       <fieldset><legend>Mode</legend><div id="mModes" class="row modes"></div><p id="bMode" class="blurb"></p></fieldset>
       <fieldset><legend>Map</legend><div id="mMaps" class="row"></div><p id="bMap" class="blurb"></p></fieldset>
-      <fieldset><legend>Bots</legend><div id="mSkill" class="row"></div></fieldset>
-      <fieldset><legend>Fighters</legend><div id="mCount" class="row"></div></fieldset>
+      <fieldset><legend>Bot difficulty</legend><div id="mSkill" class="row"></div></fieldset>
+      <fieldset><legend><label for="mBots">Bots</label> <b id="mBotsN" class="count"></b></legend><input id="mBots" type="range" min="0" max="8" step="1"></fieldset>
     </aside>
-    <div class="stage" aria-label="Selected weapon">
+    <div class="stage" aria-label="Your fighter">
       <div class="show">
+        <div class="herotag"><b id="sHero"></b><i id="sClass" class="clschip"></i><small id="sHeroB"></small></div>
+        <canvas id="mShow" width="640" height="400" aria-hidden="true"></canvas>
         <div class="showhead"><b id="sName"></b><span id="sKind"></span></div>
-        <canvas id="mShow" width="600" height="230" aria-hidden="true"></canvas>
         <div id="mStats" class="wstats"></div>
         <p id="bGun" class="blurb"></p>
       </div>
     </div>
     <aside class="col" aria-label="Loadout">
       <h3 class="sect">Loadout</h3>
+      <fieldset><legend>Class</legend><div id="mClass" class="row classes"></div><p id="bClass" class="blurb"></p></fieldset>
+      <fieldset><legend>Fighter</legend><div id="mHero" class="row heroes"></div></fieldset>
+      <fieldset><legend>Colour</legend><div id="mColor" class="row swatches"></div></fieldset>
       <fieldset><legend>Primary weapon</legend><div id="mGun" class="row guns"></div></fieldset>
       <fieldset><legend><label for="mName">Callsign</label></legend><input id="mName" maxlength="14" autocomplete="off" spellcheck="false"></fieldset>
-      <fieldset><legend>Armour</legend><div id="mColor" class="row swatches"></div></fieldset>
       <h3 class="sect">Settings</h3>
       <fieldset><legend>Graphics</legend><div id="mQual" class="row"></div></fieldset>
       <fieldset><legend>Aim assist</legend><div id="mAssist" class="row"></div></fieldset>
@@ -126,7 +129,7 @@
 
 <section id="profile" class="screen center" hidden>
   <div class="card wide"><h2 id="pfName"></h2><p id="pfEmail" class="blurb"></p>
-    <div class="two"><label class="fld"><span>Callsign</span><input id="pfCall" maxlength="14" spellcheck="false"></label><div class="fld"><span>Armour</span><div id="pfColor" class="row swatches"></div></div></div>
+    <div class="two"><label class="fld"><span>Callsign</span><input id="pfCall" maxlength="14" spellcheck="false"></label><div class="fld"><span>Colour</span><div id="pfColor" class="row swatches"></div></div></div>
     <p id="pfStatus" class="blurb status" role="status"></p>
     <h3>Online record</h3><div id="pfOnline" class="stats"></div>
     <h3>All matches, bots included</h3><div id="pfAll" class="stats"></div>
@@ -169,6 +172,7 @@
 <script src="js/audio.js"></script>
 <script src="js/weapons.js"></script>
 <script src="js/arsenal.js"></script>
+<script src="js/classes.js"></script>
 <script src="js/maps.js"></script>
 <script src="js/world.js"></script>
 <script src="js/fx.js"></script>

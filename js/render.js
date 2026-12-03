@@ -15,9 +15,12 @@ class Renderer {
     if (!this.post) { if (gl) { const n = out.cloneNode(); out.replaceWith(n); this.out = out = n; } this.flat = out.getContext('2d'); } // plain 2D fallback
     this.resize();
   }
-  setQuality(k) { this.q = QUALITY[k] || QUALITY.high; this.resize(); }
+  setQuality(k) { this.q = QUALITY[k] || QUALITY.high; this.dyn = 1; this.resize(); }
+  // dyn: dynamic resolution (lowered when frames run late); menuK: the scene behind menus is drawn smaller, it is mostly covered
+  setScale(d) { d = clamp(d, .5, 1); if (Math.abs(d - this.dyn) > .01) { this.dyn = d; this.resize(); } }
+  setMenu(on) { const k = on ? .7 : 1; if (k !== this.menuK) { this.menuK = k; this.resize(); } }
   resize() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2), w = Math.max(2, innerWidth), h = Math.max(2, innerHeight), s = Math.min(dpr, this.q.maxH / h);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2), w = Math.max(2, innerWidth), h = Math.max(2, innerHeight), s = Math.min(dpr, this.q.maxH / h) * (this.dyn || 1) * (this.menuK || 1);
     this.w = Math.round(w * s); this.h = Math.round(h * s);
     this.out.width = this.scene.width = this.w; this.out.height = this.scene.height = this.h;
     this.lm.width = Math.ceil(this.w / 5); this.lm.height = Math.ceil(this.h / 5);
@@ -46,23 +49,34 @@ class Renderer {
     // ---- props ----
     for (const k of g.pickups) this.pickup(c, k, t, g);
     for (const b of g.barrels) this.barrel(c, b);
-    for (const r of g.ragdolls) r.draw(c);
-    const seen = p => p.alive && p.x > v.l - 80 && p.x < v.r + 80 && p.y > v.t - 40 && p.y < v.b + 100;
-    for (const p of g.players) if (seen(p) && p !== g.me) p.draw(c);
-    if (g.me && seen(g.me)) g.me.draw(c);
+    const me = g.me, seen = p => p.alive && p.x > v.l - 80 && p.x < v.r + 80 && p.y > v.t - 40 && p.y < v.b + 100 && !g.hidden(me, p);
     for (const n of g.grenades) { c.save(); c.translate(n.x, n.y); c.rotate(n.r); c.fillStyle = '#10131c'; c.beginPath(); c.arc(0, 0, 6.5, 0, TAU); c.fill(); c.fillStyle = '#5c6b4e'; c.beginPath(); c.arc(0, 0, 5, 0, TAU); c.fill(); c.fillStyle = '#2b3242'; c.fillRect(-2, -9, 4, 4); c.restore(); }
-    for (const r of g.rockets) { if (r.w && r.w.orb) { const t = g.time * 9, R = 13 + Math.sin(t) * 1.5; c.save(); c.translate(r.x, r.y); c.fillStyle = rgba(r.w.tracer, .35); c.beginPath(); c.arc(0, 0, R + 6, 0, TAU); c.fill(); c.fillStyle = r.w.tracer; c.beginPath(); c.arc(0, 0, R, 0, TAU); c.fill(); c.fillStyle = '#f4ffe9'; c.beginPath(); c.arc(0, 0, R * .5, 0, TAU); c.fill(); c.restore(); continue; } c.save(); c.translate(r.x, r.y); c.rotate(r.a); c.fillStyle = '#10131c'; c.fillRect(-11, -4.5, 22, 9); c.fillStyle = '#d4c7b0'; c.fillRect(-9, -3, 14, 6); c.fillStyle = '#e8552f'; path(c, [[5, -3.5], [13, 0], [5, 3.5]]); c.fill(); c.fillRect(-11, -6, 4, 12); c.restore(); }
+    for (const r of g.rockets) { if (r.wait > 0) continue; if (r.w && r.w.lob) { c.save(); c.translate(r.x, r.y); c.rotate(r.a); c.fillStyle = '#10131c'; c.beginPath(); c.ellipse(0, 0, 8, 6, 0, 0, TAU); c.fill(); c.fillStyle = '#7a8a5a'; c.beginPath(); c.ellipse(0, 0, 6.2, 4.4, 0, 0, TAU); c.fill(); c.fillStyle = '#ffcf5c'; c.fillRect(-1, -4.4, 2, 8.8); c.restore(); continue; } if (r.w && r.w.orb) { const t = g.time * 9, R = 13 + Math.sin(t) * 1.5; c.save(); c.translate(r.x, r.y); c.fillStyle = rgba(r.w.tracer, .35); c.beginPath(); c.arc(0, 0, R + 6, 0, TAU); c.fill(); c.fillStyle = r.w.tracer; c.beginPath(); c.arc(0, 0, R, 0, TAU); c.fill(); c.fillStyle = '#f4ffe9'; c.beginPath(); c.arc(0, 0, R * .5, 0, TAU); c.fill(); c.restore(); continue; } c.save(); c.translate(r.x, r.y); c.rotate(r.a); c.fillStyle = '#10131c'; c.fillRect(-11, -4.5, 22, 9); c.fillStyle = '#d4c7b0'; c.fillRect(-9, -3, 14, 6); c.fillStyle = '#e8552f'; path(c, [[5, -3.5], [13, 0], [5, 3.5]]); c.fill(); c.fillRect(-11, -6, 4, 12); c.restore(); }
     // ---- terrain in front ----
     W.drawTiles(c, v.l, v.t, v.r, v.b);
     c.fillStyle = th.deep; if (v.b > W.H) c.fillRect(v.l, W.H - 1, vw, v.b - W.H + 2); if (v.l < 0) c.fillRect(v.l, v.t, -v.l, vh); if (v.r > W.W) c.fillRect(W.W, v.t, v.r - W.W, vh);
     g.fx.drawSolid(c, v);
     // ---- light map ----
     this.lights(g, v, th);
+    // ---- fighters, pads and bushes: drawn after the light map so their colours stay bright ----
+    c.setTransform(z, 0, 0, z, -v.l * z, -v.t * z);
+    for (const pd of W.pads || []) if (pd.x > v.l - 60 && pd.x < v.r + 60) this.pad(c, pd, th);
+    if (g.flags) for (const f of g.flags) this.flag(c, f, t, g);
+    for (const r of g.ragdolls) r.draw(c);
+    for (const p of g.players) p.ring = !me || g.attract ? null : p === me ? RING.me : g.hostile(me, p) ? RING.foe : RING.ally;
+    for (const p of g.players) if (seen(p) && p !== me) this.fighter(c, p, v, z);
+    if (me && seen(me)) this.fighter(c, me, v, z);
+    c.setTransform(z, 0, 0, z, -v.l * z, -v.t * z);
+    for (const b of W.bushes || []) this.bush(c, b, t, v, me && me.alive && me.bush === b);
     // ---- emissive ----
     c.setTransform(z, 0, 0, z, -v.l * z, -v.t * z); c.globalCompositeOperation = 'lighter';
-    for (const l of W.lamps) if (l.x > v.l - 90 && l.x < v.r + 90) { c.globalAlpha = .5 + Math.sin(t * 3 + l.x) * .05; c.drawImage(glowSprite(th.lamp), l.x - 46, l.y - 40, 92, 92); c.globalAlpha = .9; c.drawImage(glowSprite('#ffffff', 1), l.x - 11, l.y - 5, 22, 16); }
+    for (const l of W.lamps) if (l.x > v.l - 90 && l.x < v.r + 90) {
+      if (th.torch) { const fl = Math.sin(t * 13 + l.x) * .5 + Math.sin(t * 7.3 + l.y) * .5; c.globalAlpha = .55 + fl * .12; c.drawImage(glowSprite(th.lamp), l.x - 60, l.y - 70, 120, 120); c.globalAlpha = .95; c.drawImage(glowSprite('#ff7a2a', 1), l.x - 8, l.y - 22 - fl * 3, 16, 26 + fl * 4); c.drawImage(glowSprite('#fff0b0', 1), l.x - 4, l.y - 12 - fl * 2, 8, 14); continue; }
+      c.globalAlpha = .5 + Math.sin(t * 3 + l.x) * .05; c.drawImage(glowSprite(th.lamp), l.x - 46, l.y - 40, 92, 92); c.globalAlpha = .9; c.drawImage(glowSprite('#ffffff', 1), l.x - 11, l.y - 5, 22, 16); }
     c.globalAlpha = 1;
     for (const p of g.players) if (seen(p)) p.drawGlow(c);
+    for (const pd of W.pads || []) if (pd.x > v.l - 60 && pd.x < v.r + 60) for (let i = 0; i < 3; i++) { const ph = (t * 1.3 + i / 3) % 1, y = pd.y - 26 - ph * 46 - (pd.t > 0 ? 20 : 0); c.globalAlpha = Math.sin(ph * Math.PI) * (pd.t > 0 ? 1 : .55); c.strokeStyle = th.trim; c.lineWidth = 3.4; c.lineCap = c.lineJoin = 'round'; c.beginPath(); c.moveTo(pd.x - 11, y + 7); c.lineTo(pd.x, y); c.lineTo(pd.x + 11, y + 7); c.stroke(); }
+    c.globalAlpha = 1;
     for (const n of g.grenades) { const bl2 = Math.sin(n.t * n.t * 14) > 0 ? 1 : .25; c.globalAlpha = bl2; c.drawImage(glowSprite('#ff5a3c', 1), n.x - 10, n.y - 10, 20, 20); }
     c.globalAlpha = 1;
     for (const k of g.pickups) if (k.on) { const col = k.kind === 'gun' ? '#ffd9a0' : k.kind === 'med' ? '#7dff9a' : k.kind === 'shield' ? '#6cc8ff' : '#ffb45c'; c.globalAlpha = .3 + Math.sin(t * 3 + k.x) * .08; c.drawImage(glowSprite(col), k.x - 34, k.y - 54, 68, 68); }
@@ -85,8 +99,8 @@ class Renderer {
     const put = (x, y, r, col, a) => { if (x + r < v.l || x - r > v.r || y + r < v.t || y - r > v.b) return; l.globalAlpha = Math.min(1, a); l.drawImage(glowSprite(col), x - r, y - r, r * 2, r * 2); };
     for (const q of g.world.lamps) put(q.x, q.y + 20, q.r, th.lamp, .55);
     for (const q of g.fx.lights) put(q.x, q.y, q.r, q.color, q.a * q.t / q.life);
-    for (const p of g.players) if (p.alive) { put(p.x, p.y - 30, 110, p === g.me ? '#ffffff' : p.color, p === g.me ? .5 : .4); if (p.jetLvl > .05) put(p.x - p.face * 10, p.y - 8, 150, '#ff9a4d', .6 * p.jetLvl); }
-    for (const r of g.rockets) put(r.x, r.y, r.w && r.w.orb ? 300 : 190, r.w && r.w.orb ? r.w.tracer : '#ff9a4d', .9);
+    for (const p of g.players) if (p.alive && !g.hidden(g.me, p)) { put(p.x, p.y - 30, 110, p === g.me ? '#ffffff' : p.color, p === g.me ? .5 : .4); if (p.jetLvl > .05) put(p.x - p.face * 10, p.y - 8, 150, '#ff9a4d', .6 * p.jetLvl); }
+    for (const r of g.rockets) if (!(r.wait > 0)) put(r.x, r.y, r.w && r.w.orb ? 300 : 190, r.w && r.w.orb ? r.w.tracer : '#ff9a4d', .9);
     for (const b of g.bullets) put(b.x, b.y, 46, b.w.tracer, .4);
     const c = this.c; c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'multiply'; c.imageSmoothingEnabled = true; c.drawImage(this.lm, 0, 0, this.w, this.h); c.globalCompositeOperation = 'source-over';
   }
@@ -105,6 +119,38 @@ class Renderer {
     else if (k.kind === 'shield') { path(c, [[0, -8], [7, -5], [6, 3], [0, 8], [-6, 3], [-7, -5]]); c.stroke(); }
     else { c.beginPath(); c.arc(0, 1.5, 5.5, 0, TAU); c.fill(); c.fillRect(-2, -8, 4, 4); }
     c.restore();
+  }
+  // a fighter: shadow on the map, then the outlined, shaded sprite
+  fighter(c, p, v, z) {
+    c.setTransform(z, 0, 0, z, -v.l * z, -v.t * z); p.drawShadow(c);
+    const L = 125, T = 138, col = p.ring || (p.game.attract ? '#151826' : RING.foe);
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    outlineSprite(c, Math.floor((p.x - L - v.l) * z), Math.floor((p.y - T - v.t) * z), 250 * z, 182 * z, a => { a.setTransform(z, 0, 0, z, (L - p.x) * z + ((p.x - L - v.l) * z - Math.floor((p.x - L - v.l) * z)), (T - p.y) * z + ((p.y - T - v.t) * z - Math.floor((p.y - T - v.t) * z))); p.draw(a, true); }, col, Math.max(1.6, 1.7 * z), this.q.k);
+  }
+  // a team flag: base plate at home, a waving cloth on a pole (on the carrier's back when taken)
+  flag(c, f, t, g) {
+    const col = TEAM_COL[f.team], v = this.v; if (f.hx > v.l - 80 && f.hx < v.r + 80) { // the base
+      c.fillStyle = '#10131c'; c.beginPath(); c.ellipse(f.hx, f.hy - 2, 40, 9, 0, 0, TAU); c.fill(); c.fillStyle = mix(col, '#10131c', .45); c.beginPath(); c.ellipse(f.hx, f.hy - 4, 36, 7, 0, 0, TAU); c.fill();
+      c.strokeStyle = col; c.lineWidth = 3; c.globalAlpha = f.home ? .9 : .4 + Math.sin(t * 8) * .3; c.beginPath(); c.ellipse(f.hx, f.hy - 4, 30 + Math.sin(t * 3) * 2, 5.5, 0, 0, TAU); c.stroke(); c.globalAlpha = 1;
+    }
+    if (f.x < v.l - 80 || f.x > v.r + 80) return;
+    const x = f.x, y = f.y - (f.carrier ? 0 : 2), H = f.carrier ? 46 : 64;
+    c.fillStyle = '#10131c'; c.fillRect(x - 2.6, y - H - 2, 5.2, H + 2); c.fillStyle = '#d9dde6'; c.fillRect(x - 1.2, y - H, 2.4, H); circ(c, x, y - H - 2, 3.6, '#10131c'); circ(c, x, y - H - 2, 2.4, '#ffd23e');
+    const L = f.carrier ? 26 : 36, Hh = f.carrier ? 17 : 22, dir = f.carrier ? -f.carrier.face : 1; c.beginPath();
+    c.moveTo(x, y - H); for (let i = 0; i <= 8; i++) { const k = i / 8; c.lineTo(x + dir * L * k, y - H + Math.sin(f.wave * 7 - k * 4) * 3 * k); } for (let i = 8; i >= 0; i--) { const k = i / 8; c.lineTo(x + dir * L * k, y - H + Hh + Math.sin(f.wave * 7 - k * 4) * 3 * k); } c.closePath();
+    c.lineWidth = 3; c.strokeStyle = '#10131c'; c.stroke(); c.fillStyle = col; c.fill(); c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(x + (dir > 0 ? 3 : -L + 3), y - H + 3, L * .5, 3);
+  }
+  pad(c, pd, th) { // a jump pad: a sprung plate in the map's trim colour
+    const k = pd.t > 0 ? Math.sin(pd.t / .4 * Math.PI) : 0, x = pd.x, y = pd.y, top = y - 15 - k * 9;
+    rr(c, x - 27, y - 9, 54, 11, 5.5, INK); rr(c, x - 25, y - 7.4, 50, 7, 3.5, '#3c4459'); c.fillStyle = 'rgba(255,255,255,.2)'; c.fillRect(x - 22, y - 6.8, 44, 1.6);
+    for (const [lw, col] of [[5, INK], [2.4, '#aab4c6']]) { c.strokeStyle = col; c.lineWidth = lw; c.lineJoin = 'round'; c.beginPath(); c.moveTo(x - 12, y - 7); for (let i = 1; i <= 4; i++) c.lineTo(x + (i % 2 ? 12 : -12), lerp(y - 7, top + 2, i / 4)); c.stroke(); }
+    rr(c, x - 22, top - 5, 44, 8.5, 4.2, INK); rr(c, x - 20.4, top - 3.6, 40.8, 5.6, 2.8, th.trim); c.fillStyle = 'rgba(255,255,255,.45)'; c.fillRect(x - 17, top - 3, 26, 1.4);
+  }
+  bush(c, b, t, v, see) {
+    if (b.x + b.w < v.l || b.x - b.w > v.r || b.y - 120 > v.b || b.y + 30 < v.t) return;
+    const sw = Math.sin(t * 1.7 + b.ph) * .025 + (b.rus > 0 ? Math.sin(t * 40) * b.rus * .14 : 0);
+    c.save(); c.translate(b.x, b.y - 6); c.transform(1, 0, sw, 1, 0, 0); c.globalAlpha = see ? .45 : 1;
+    c.drawImage(b.c, -b.w / 2 - b.ox, -b.h - b.oy, b.c.width / 2, b.c.height / 2); c.restore(); c.globalAlpha = 1;
   }
   barrel(c, b) {
     b.t = Math.max(0, (b.t || 0) - .016); c.save(); c.translate(b.x + (b.t > 0 ? rand(-1.5, 1.5) : 0), b.y);

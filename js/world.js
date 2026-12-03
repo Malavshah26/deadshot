@@ -57,6 +57,8 @@ class World {
         put(self.ops, fx => ({ t: 'carve', pts: pts.map(p => [fx(p[0]), p[1]]), w }));
         put(self.paths, fx => ({ pts: pts.map(p => [fx(p[0]), p[1]]), w }));
       },
+      room(x, y, w, h) { put(self.ops, (fx, m) => ({ t: 'rect', ...rectOf(x, y, w, h)(fx, m) })); put(self.backs, (fx, m) => ({ room: 1, ...rectOf(x, y, w, h)(fx, m) })); },
+      fill() { self.ops.push({ t: 'poly', pts: [[-20, -20], [W + 20, -20], [W + 20, self.H + 20], [-20, self.H + 20]] }); }, // solid rock everywhere: carve the level out of it
       hole(x, y, rx, ry) { put(self.ops, fx => ({ t: 'hole', x: fx(x), y, rx, ry })); put(self.backs, fx => ({ hole: 1, x: fx(x), y, rx, ry })); },
       metal(x, y, w, h, kind) { put(self.metals, (fx, m) => ({ ...rectOf(x, y, w, h)(fx, m), kind })); },
       backRect(x, y, w, h) { put(self.backs, rectOf(x, y, w, h)); },
@@ -75,6 +77,7 @@ class World {
       g.beginPath();
       if (o.t === 'poly') { o.pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); g.fill(); }
       else if (o.t === 'hole') { g.ellipse(o.x, o.y, o.rx, o.ry, 0, 0, TAU); g.fill(); }
+      else if (o.t === 'rect') { g.rect(o.x, o.y, o.w, o.h); g.fill(); }
       else { this.tracePath(g, o.pts); g.lineWidth = o.w; g.stroke(); }
     }
     g.globalCompositeOperation = 'source-over';
@@ -257,6 +260,11 @@ class World {
     this.itemPads = scatter(480, this.gunPads, 14);
     this.spawns = scatter(330, [], 26);
     this.barrelSpots = scatter(520, this.gunPads.concat(this.itemPads), 12);
+    // jump pads where there is open sky above, and bushes to hide in on flat ground
+    const flat = (s, half) => [-half, -half / 2, half / 2, half].every(dx => Math.abs(this.groundBelow(s.x + dx, s.y - 30, 70) - s.y) < 8);
+    const open = s => { for (let k = 70; k < 330; k += 24) if (this.boxSolid(s.x - 18, s.y - k - 24, s.x + 18, s.y - k)) return false; return true; };
+    this.pads = scatter(560, this.gunPads.concat(this.itemPads, this.barrelSpots), 8, s => flat(s, 22) && open(s)).map(s => ({ x: s.x, y: s.y, power: 1100, t: 0 }));
+    this.bushes = scatter(360, this.pads.concat(this.gunPads), 12, s => flat(s, 56)).map(s => this.makeBush(s.x, s.y, 120 + ((this.rng() * 50) | 0)));
     // lamps hang from the ceiling along each tunnel
     for (const p of this.paths) for (let i = 0; i < p.pts.length - 1; i++) {
       const a = p.pts[i], b = p.pts[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
@@ -269,8 +277,26 @@ class World {
     }
   }
 
+  // a bush: chunky leaf blobs with an outline, pre-drawn once. Fighters inside are hidden from enemies (see Game.hidden)
+  makeBush(x, y, w) {
+    const t = this.theme, cols = t.bush || t.tuft, h = 64, pad = 22, c = mkCanvas((w + pad * 2) * 2, (h + pad + 12) * 2), g = c.getContext('2d'), r = this.rng;
+    g.scale(2, 2); g.translate(pad, pad);
+    const blobs = []; const n = Math.round(w / 22);
+    for (let i = 0; i < n; i++) { const fx = (i + .5) / n, top = Math.sin(fx * Math.PI); blobs.push({ x: fx * w + (r() - .5) * 8, y: h - 14 - top * (h - 34) + r() * 10, r: 15 + top * 9 + r() * 5 }); }
+    for (let i = 0; i < n; i++) blobs.push({ x: (i + r()) / n * w, y: h - 10 + r() * 4, r: 12 + r() * 4 });
+    const all = (fill, grow, dy = 0) => { g.fillStyle = fill; g.beginPath(); for (const b of blobs) { g.moveTo(b.x + b.r + grow, b.y + dy); g.arc(b.x, b.y + dy, b.r + grow, 0, TAU); } g.fill(); };
+    all('#151826', 3.2); all(cols[0], 0); all(cols[1] || cols[0], -3.5, -3);
+    g.fillStyle = cols[2] || cols[1] || cols[0]; for (const b of blobs) { if (r() < .55) { g.beginPath(); g.ellipse(b.x - b.r * .3, b.y - b.r * .45, b.r * .32, b.r * .18, -.4, 0, TAU); g.fill(); } }
+    g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(-4, h - 4, w + 8, 10);
+    if (t.trim && t.bushFlower) for (let i = 0; i < n; i++) { const b = blobs[i]; if (r() < .45) { g.fillStyle = t.bushFlower; g.beginPath(); g.arc(b.x + (r() - .5) * b.r, b.y - b.r * .2 + (r() - .5) * 8, 2.4, 0, TAU); g.fill(); } }
+    return { x, y, w, h, c, ox: pad, oy: pad, rus: 0, ph: r() * TAU };
+  }
+
   // ---- scenery ----
   rockTexture() {
+    if (this._tex) return this._tex;
+    if (this.theme.tex === 'brick') return this._tex = this.brickTexture();
+    if (this.theme.tex === 'strata') return this._tex = this.strataTexture();
     const S = 512, t = this.theme, n = this.noise, c = mkCanvas(S, S), g = c.getContext('2d'), im = g.createImageData(S, S);
     const cols = t.rock.map(hexRgb), K = 9, r = makeRng(this.def.seed + 5), px = [], py = [], pv = [];
     for (let i = 0; i < K * K; i++) { px.push(r()); py.push(r()); pv.push(r()); }
@@ -287,6 +313,42 @@ class World {
       let k = clamp(v * .62 + fine * .36, 0, 1), dark = edge < .06 ? .55 + edge * 7 : 1;
       const a = k < .5 ? cols[0] : cols[1], b = k < .5 ? cols[1] : cols[2], f = k < .5 ? k * 2 : k * 2 - 1, i = (y * S + x) * 4;
       for (let ch = 0; ch < 3; ch++) im.data[i + ch] = lerp(a[ch], b[ch], f) * dark * (.9 + fine * .2);
+      im.data[i + 3] = 255;
+    }
+    g.putImageData(im, 0, 0);
+    return this._tex = c;
+  }
+  // old stone blocks with mortar, chipped corners and the odd darker stone
+  brickTexture() {
+    const S = 512, t = this.theme, n = this.noise, c = mkCanvas(S, S), g = c.getContext('2d'), r = makeRng(this.def.seed + 9), cols = t.rock;
+    g.fillStyle = t.mortar || '#14100f'; g.fillRect(0, 0, S, S);
+    const bh = 32;
+    for (let row = 0; row < S / bh; row++) {
+      const off = row % 2 ? -32 : 0;
+      for (let x = off; x < S; ) {
+        const bw = 52 + ((r() * 3) | 0) * 12, y = row * bh, k = r();
+        const base = k < .45 ? cols[1] : k < .85 ? cols[2] : cols[0];
+        const gr = g.createLinearGradient(0, y, 0, y + bh); gr.addColorStop(0, mix(base, '#ffffff', .1)); gr.addColorStop(1, mix(base, '#000000', .25));
+        g.fillStyle = gr; g.beginPath(); g.roundRect(x + 2, y + 2, Math.min(bw, S - x + 64) - 4, bh - 4, 4); g.fill();
+        g.fillStyle = 'rgba(255,255,255,.07)'; g.fillRect(x + 4, y + 3, bw - 10, 2);
+        for (let i = 0; i < 5; i++) { g.fillStyle = `rgba(0,0,0,${.08 + r() * .14})`; g.beginPath(); g.arc(x + 6 + r() * (bw - 12), y + 6 + r() * (bh - 12), 1 + r() * 3, 0, TAU); g.fill(); }
+        if (r() < .2) { g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x + r() * bw, y + 3); g.lineTo(x + r() * bw, y + bh - 3); g.stroke(); }
+        x += bw;
+      }
+    }
+    // wrap the seam: copy left edge rows already overlap thanks to the row offset
+    const im = g.getImageData(0, 0, S, S), d = im.data;
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const i = (y * S + x) * 4, f = .86 + n(x / 40, y / 40, 12.8) * .28; d[i] *= f; d[i + 1] *= f; d[i + 2] *= f; }
+    g.putImageData(im, 0, 0);
+    return c;
+  }
+  // wind-cut sandstone: soft horizontal bands with grit
+  strataTexture() {
+    const S = 512, t = this.theme, n = this.noise, c = mkCanvas(S, S), g = c.getContext('2d'), im = g.createImageData(S, S), cols = t.rock.map(hexRgb);
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+      const wob = (n(x / 90, y / 90, 512 / 90) - .5) * 30, band = (Math.sin((y + wob) / 512 * TAU * 9) + 1) / 2, grit = n(x / 3, y / 3, 512 / 3) * .5 + n(x / 9, y / 9, 512 / 9) * .5;
+      const k = clamp(band * .75 + grit * .35, 0, 1), a = k < .5 ? cols[0] : cols[1], b = k < .5 ? cols[1] : cols[2], f = k < .5 ? k * 2 : k * 2 - 1, i = (y * S + x) * 4, edge = (band > .48 && band < .52) ? .82 : 1;
+      for (let ch = 0; ch < 3; ch++) im.data[i + ch] = lerp(a[ch], b[ch], f) * edge * (.92 + grit * .16);
       im.data[i + 3] = 255;
     }
     g.putImageData(im, 0, 0);
@@ -336,12 +398,15 @@ class World {
             const h = t.tuftH * (.4 + rng() * .8) * (.5 + this.noise(x / 40, 5) * .9), lean = (rng() - .5) * h * .8, bx = x + rng() * 5 - 2;
             g.fillStyle = pick(t.tuft); g.beginPath(); g.moveTo(bx - 1.6, y + 4); g.quadraticCurveTo(bx - .5, y - h * .4, bx + lean, y - h); g.quadraticCurveTo(bx + 1.2, y - h * .3, bx + 1.8, y + 4); g.fill();
           }
+          if (t.bones && rng() < .006 && slope < .3) this.skull(g, x, y + 1, .8 + rng() * .5, rng() < .5);
+          if (t.rocks && rng() < .02 && slope < .5) { const r0 = 3 + rng() * 6; g.fillStyle = '#10131c'; g.beginPath(); g.ellipse(x, y + 1, r0 + 1.5, r0 * .7 + 1.5, 0, Math.PI, 0); g.fill(); g.fillStyle = mix(t.rock[1], '#ffffff', .15); g.beginPath(); g.ellipse(x, y + 1, r0, r0 * .7, 0, Math.PI, 0); g.fill(); }
           if (rng() < .012 && t.tuftH > 8) { // small glowing bloom
             g.strokeStyle = t.tuft[0]; g.lineWidth = 1.4; g.beginPath(); g.moveTo(x, y + 2); g.quadraticCurveTo(x + 3, y - 8, x + 1, y - 17); g.stroke();
             g.fillStyle = t.trim; g.beginPath(); g.arc(x + 1, y - 18, 3, 0, TAU); g.fill(); g.fillStyle = '#fff6d8'; g.beginPath(); g.arc(x, y - 19, 1.2, 0, TAU); g.fill();
           }
         }
-        if (a === 1 && !b && rng() < (t.icicles ? .16 : t.vines ? .07 : .02)) {
+        if (a === 1 && !b && t.webs && rng() < .012) this.web(g, x, y);
+        if (a === 1 && !b && rng() < (t.icicles ? .16 : t.vines ? .07 : t.webs ? 0 : .02)) {
           if (t.icicles) { const h = 6 + rng() * 22; g.fillStyle = rgba('#cfeefa', .75); g.beginPath(); g.moveTo(x - 3, y - 2); g.lineTo(x, y + h); g.lineTo(x + 3, y - 2); g.fill(); }
           else {
             const h = 18 + rng() * 50; g.strokeStyle = t.tuft[0]; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x, y - 3); g.quadraticCurveTo(x + (rng() - .5) * 18, y + h * .5, x + (rng() - .5) * 10, y + h); g.stroke();
@@ -375,7 +440,41 @@ class World {
       for (let i = Math.max(0, Math.floor(l / T)); i <= Math.min(this.tnx - 1, Math.floor(r / T)); i++) { const q = this.tiles[j * this.tnx + i]; if (q) c.drawImage(q.c, q.x, q.y); }
   }
 
+  // a little skull (and a bone) lying on a floor
+  skull(g, x, y, s, bone) {
+    g.save(); g.translate(x, y); g.scale(s, s);
+    if (bone) { g.strokeStyle = '#151826'; g.lineWidth = 4.4; g.lineCap = 'round'; g.beginPath(); g.moveTo(6, -2); g.lineTo(20, -3); g.stroke(); g.strokeStyle = '#d9d0b8'; g.lineWidth = 2.4; g.stroke(); circ(g, 20, -3, 2.2, '#d9d0b8'); circ(g, 6, -2, 2.2, '#d9d0b8'); }
+    g.fillStyle = '#151826'; g.beginPath(); g.arc(0, -7, 7.6, Math.PI * .9, Math.PI * 2.1); g.lineTo(5, 0); g.lineTo(-5, 0); g.fill();
+    const gr = g.createLinearGradient(0, -14, 0, 0); gr.addColorStop(0, '#f2ead6'); gr.addColorStop(1, '#a99f86'); g.fillStyle = gr; g.beginPath(); g.arc(0, -7, 6, Math.PI * .9, Math.PI * 2.1); g.lineTo(3.8, -1); g.lineTo(-3.8, -1); g.fill();
+    g.fillStyle = '#151826'; g.beginPath(); g.ellipse(-2.4, -6.6, 1.8, 2, 0, 0, TAU); g.ellipse(2.4, -6.6, 1.8, 2, 0, 0, TAU); g.fill(); g.fillRect(-.6, -4, 1.2, 1.6);
+    g.restore();
+  }
+  web(g, x, y) {
+    const r = 14 + Math.random() * 16; g.save(); g.translate(x, y); g.strokeStyle = 'rgba(230,226,214,.32)'; g.lineWidth = .9;
+    for (let i = 0; i <= 4; i++) { const a = Math.PI * (.08 + i * .21); g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a) * r, Math.sin(a) * r); g.stroke(); }
+    for (let k = 1; k <= 3; k++) { const rr2 = r * k / 3.4; g.beginPath(); for (let i = 0; i <= 4; i++) { const a = Math.PI * (.08 + i * .21), px = Math.cos(a) * rr2, py = Math.sin(a) * rr2; i ? g.quadraticCurveTo(Math.cos(a - .1) * rr2 * .85, Math.sin(a - .1) * rr2 * .85, px, py) : g.moveTo(px, py); } g.stroke(); }
+    g.restore();
+  }
+  paintStone(g, m) { // a carved stone tomb or block
+    const t = this.theme, { x, y, w, h } = m;
+    g.fillStyle = '#100d0e'; g.fillRect(x - 2, y - 2, w + 4, h + 4);
+    const gr = g.createLinearGradient(0, y, 0, y + h); gr.addColorStop(0, mix(t.rock[2], '#ffffff', .18)); gr.addColorStop(1, t.rock[0]); g.fillStyle = gr; g.fillRect(x, y, w, h);
+    g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(x, y, w, 3); g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(x, y + h - 5, w, 5);
+    if (m.kind === 'tomb') { g.strokeStyle = 'rgba(0,0,0,.4)'; g.lineWidth = 3; g.strokeRect(x + 7, y + 8, w - 14, h - 16); g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(x + w / 2 - 2, y + 12, 4, h - 24); g.fillRect(x + w / 2 - 10, y + 18, 20, 4); }
+    else for (let k = 24; k < h; k += 26) { g.fillStyle = 'rgba(0,0,0,.3)'; g.fillRect(x, y + k, w, 2); }
+  }
+  paintBags(g, m) { // sandbag wall
+    const { x, y, w, h } = m, rows = Math.max(1, Math.round(h / 14)), bh = h / rows;
+    for (let r = 0; r < rows; r++) for (let bx = x + (r % 2 ? -14 : 0); bx < x + w; bx += 28) {
+      const l = Math.max(x, bx), rr2 = Math.min(x + w, bx + 28), yy = y + r * bh; if (rr2 - l < 6) continue;
+      g.fillStyle = '#151826'; g.beginPath(); g.roundRect(l - 1, yy - 1, rr2 - l + 2, bh + 2, 6); g.fill();
+      const gr = g.createLinearGradient(0, yy, 0, yy + bh); gr.addColorStop(0, '#d9c08a'); gr.addColorStop(1, '#8f7448'); g.fillStyle = gr; g.beginPath(); g.roundRect(l + .5, yy + .5, rr2 - l - 1, bh - 1, 5); g.fill();
+      g.fillStyle = 'rgba(255,255,255,.2)'; g.fillRect(l + 4, yy + 2, rr2 - l - 8, 2); g.fillStyle = 'rgba(60,40,20,.5)'; g.fillRect(l + (rr2 - l) / 2 - 1, yy + 2, 2, bh - 4);
+    }
+  }
   paintMetal(g, m) {
+    if (m.kind === 'stone' || m.kind === 'tomb') return this.paintStone(g, m);
+    if (m.kind === 'bags') return this.paintBags(g, m);
     const t = this.theme, [c1, c2] = t.metal, { x, y, w, h } = m, crate = m.kind === 'crate';
     g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip();
     const gr = g.createLinearGradient(x, y, x, y + h); gr.addColorStop(0, crate ? mix(c1, t.trim, .32) : c1); gr.addColorStop(1, crate ? mix(c2, t.trim, .14) : c2);
@@ -413,15 +512,25 @@ class World {
     const t = this.theme, c = this.back = mkCanvas(this.W / 2, this.H / 2), g = c.getContext('2d'), rng = this.rng;
     g.scale(.5, .5); g.lineCap = g.lineJoin = 'round'; g.strokeStyle = g.fillStyle = t.back;
     for (const p of this.paths) { g.beginPath(); this.tracePath(g, p.pts); g.lineWidth = p.w + 6; g.stroke(); }
-    for (const b of this.backs) if (b.hole) { g.beginPath(); g.ellipse(b.x, b.y, b.rx + 4, b.ry + 4, 0, 0, TAU); g.fill(); }
+    for (const b of this.backs) if (b.hole) { g.beginPath(); g.ellipse(b.x, b.y, b.rx + 4, b.ry + 4, 0, 0, TAU); g.fill(); } else if (b.room) g.fillRect(b.x - 4, b.y - 4, b.w + 8, b.h + 8);
     // tunnels only have a back wall where there used to be rock, so shafts end flush with the surface
     const orig = mkCanvas(this.W / 2, this.H / 2), og = orig.getContext('2d'); og.scale(.5, .5); og.fillStyle = '#000';
     for (const o of this.ops) if (o.t === 'poly') { og.beginPath(); o.pts.forEach((p, i) => i ? og.lineTo(p[0], p[1]) : og.moveTo(p[0], p[1])); og.closePath(); og.fill(); }
     g.globalCompositeOperation = 'destination-in'; g.drawImage(orig, 0, 0, this.W, this.H);
     g.globalCompositeOperation = 'source-atop';
-    g.globalAlpha = .3; g.fillStyle = g.createPattern(this.rockTexture(), 'repeat'); g.fillRect(0, 0, this.W, this.H); g.globalAlpha = 1;
+    g.globalAlpha = t.backTex || .3; g.fillStyle = g.createPattern(this.rockTexture(), 'repeat'); g.fillRect(0, 0, this.W, this.H); g.globalAlpha = 1;
+    if (t.bones) { // burial niches with skulls in the crypt walls
+      const spots = []; for (const p of this.paths) for (let i = 0; i < p.pts.length - 1; i++) { const a = p.pts[i], b2 = p.pts[i + 1], L = Math.hypot(b2[0] - a[0], b2[1] - a[1]); for (let d = 120; d < L; d += 190) spots.push([lerp(a[0], b2[0], d / L), lerp(a[1], b2[1], d / L) - 6]); }
+      for (const b of this.backs) if (b.room) for (let x = b.x + 60; x < b.x + b.w - 60; x += 130) spots.push([x, b.y + b.h * .42]);
+      for (const [x, y] of spots) {
+        if (this.solid(x, y) || this.solid(x, y + 30) || this.solid(x, y - 30)) continue;
+        g.fillStyle = 'rgba(0,0,0,.55)'; g.beginPath(); g.moveTo(x - 24, y + 18); g.lineTo(x - 24, y - 8); g.arc(x, y - 8, 24, Math.PI, 0); g.lineTo(x + 24, y + 18); g.fill();
+        g.strokeStyle = 'rgba(255,240,210,.08)'; g.lineWidth = 3; g.stroke();
+        g.globalAlpha = .75; this.skull(g, x - 7, y + 17, 1, false); this.skull(g, x + 8, y + 17, .85, false); g.globalAlpha = 1;
+      }
+    }
     // timber/steel ribs along tunnels
-    for (const p of this.paths) for (let i = 0; i < p.pts.length - 1; i++) {
+    if (!t.noRibs) for (const p of this.paths) for (let i = 0; i < p.pts.length - 1; i++) {
       const a = p.pts[i], b = p.pts[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
       for (let d = 50; d < L; d += 150) {
         const x = lerp(a[0], b[0], d / L), y = lerp(a[1], b[1], d / L);
@@ -449,6 +558,10 @@ class World {
     g.globalCompositeOperation = 'source-over';
     // lamp fittings
     for (const l of this.lamps) {
+      if (t.torch) { // a wall torch: bracket and wooden handle, the flame is drawn live
+        g.fillStyle = '#0c0e16'; g.fillRect(l.x - 7, l.y + 10, 14, 4); g.fillStyle = '#5a3a24'; g.beginPath(); g.moveTo(l.x - 4, l.y + 2); g.lineTo(l.x + 4, l.y + 2); g.lineTo(l.x + 2, l.y + 22); g.lineTo(l.x - 2, l.y + 22); g.fill();
+        g.fillStyle = '#2b2b30'; g.fillRect(l.x - 6, l.y - 2, 12, 6); continue;
+      }
       g.strokeStyle = '#0c0e16'; g.lineWidth = 3; g.beginPath(); g.moveTo(l.x, l.y - 16); g.lineTo(l.x, l.y); g.stroke();
       g.fillStyle = '#1b1f2b'; g.beginPath(); g.moveTo(l.x - 10, l.y + 2); g.lineTo(l.x - 5, l.y - 6); g.lineTo(l.x + 5, l.y - 6); g.lineTo(l.x + 10, l.y + 2); g.fill();
       g.fillStyle = t.lamp; g.fillRect(l.x - 7, l.y + 2, 14, 4);
@@ -480,11 +593,11 @@ class World {
       }
       g.globalCompositeOperation = 'source-over';
     }
-    const s = t.sun, sx = s.x * 960, sy = s.y * 540, R = s.r * .5;
+    const s = t.sun; if (s) { const sx = s.x * 960, sy = s.y * 540, R = s.r * .5;
     g.globalCompositeOperation = 'lighter'; g.globalAlpha = .6; g.drawImage(glowSprite(s.halo), sx - R * 6, sy - R * 6, R * 12, R * 12); g.globalAlpha = 1;
-    g.globalCompositeOperation = 'source-over'; g.fillStyle = s.color; g.beginPath(); g.arc(sx, sy, R, 0, TAU); g.fill();
+    g.globalCompositeOperation = 'source-over'; g.fillStyle = s.color; g.beginPath(); g.arc(sx, sy, R, 0, TAU); g.fill(); }
     // streaky clouds
-    for (let i = 0; i < 26; i++) {
+    for (let i = 0; i < (t.cave ? 0 : t.clouds || 26); i++) {
       const cx = r() * 960, cy = 90 + r() * 260, w = 80 + r() * 220, a = .04 + r() * .09;
       g.save(); g.translate(cx, cy); g.scale(1, .06 + r() * .06); g.globalAlpha = a; g.drawImage(glowSprite(t.sky[t.sky.length - 1][1], 0), -w, -w, w * 2, w * 2); g.restore();
     }
@@ -495,6 +608,7 @@ class World {
         if (L.style === 'mesa') { const s2 = Math.floor(v * 5) / 5; v = lerp(s2, v, .22) + smooth(.7, 1, (v * 5) % 1) * .2; }
         if (L.style === 'peak') v = Math.pow(1 - Math.abs(n(u, li * 7 + 2, P) * 2 - 1), 1.3) * .72 + n(u * 4, li + 9, P * 4) * .2 + n(u * 14, li + 4, P * 14) * .08;
         if (L.style === 'hill') v += Math.abs(Math.sin(x / LW * TAU * 46)) * .035 + n(u * 22, 6, P * 22) * .06;
+        if (L.style === 'dune') { const a = (u * 1.6 + n(u * .5, li, P * .5) * 2) % 1; v = n(u, li * 7 + 2, P) * .5 + Math.pow(Math.sin(a * Math.PI), 1.6) * .35; }
         return LH - L.base - v * L.amp;
       };
       if (L.style === 'tower') for (let i = 0; i < 15; i++) { // derelict rigs on the skyline
@@ -508,7 +622,7 @@ class World {
       if (L.cap) { // snow caps with a ragged lower edge
         const snow = LH - L.base - L.amp * .34, low = x => { const y = hAt(x), d = clamp(snow - y, 0, 200) * .55; return y + d * (.45 + 1.1 * n(x / LW * P * 9, 61, P * 9)); };
         q.fillStyle = rgba(L.cap, .8); q.beginPath(); for (let x = 0; x <= LW; x += 3) { const y = hAt(x % LW); x ? q.lineTo(x, y) : q.moveTo(x, y); } for (let x = LW; x >= 0; x -= 3) q.lineTo(x, low(x % LW)); q.fill();
-      } else { q.strokeStyle = rgba(t.sun.halo, .4); q.lineWidth = 2.5; q.beginPath(); for (let x = 0; x <= LW; x += 3) { const y = hAt(x % LW); x ? q.lineTo(x, y) : q.moveTo(x, y); } q.stroke(); }
+      } else if (t.sun) { q.strokeStyle = rgba(t.sun.halo, .4); q.lineWidth = 2.5; q.beginPath(); for (let x = 0; x <= LW; x += 3) { const y = hAt(x % LW); x ? q.lineTo(x, y) : q.moveTo(x, y); } q.stroke(); }
       return { c, ...L, LW, LH };
     });
   }

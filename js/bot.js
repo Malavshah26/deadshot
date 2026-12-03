@@ -1,12 +1,13 @@
 'use strict';
 // ---------- bots: perceive -> choose goal -> follow path -> aim like a person ----------
 const SKILL = {
-  rookie: { name: 'Rookie', react: .55, err: .15, turn: 5, see: 720, burst: .45, lead: .4, nade: .12, dodge: .25 },
-  veteran: { name: 'Veteran', react: .32, err: .085, turn: 8.5, see: 900, burst: .7, lead: .75, nade: .3, dodge: .55 },
-  deadeye: { name: 'Deadeye', react: .17, err: .042, turn: 13, see: 1050, burst: .9, lead: 1, nade: .5, dodge: .85 },
+  // dmg scales bot damage; rookies miss a lot, react slowly and hit softer
+  rookie: { name: 'Rookie', react: .95, err: .26, turn: 3.2, see: 560, burst: .32, lead: .15, nade: .04, dodge: .08, dmg: .55 },
+  veteran: { name: 'Veteran', react: .55, err: .15, turn: 5.2, see: 740, burst: .5, lead: .45, nade: .15, dodge: .3, dmg: .75 },
+  deadeye: { name: 'Deadeye', react: .3, err: .085, turn: 8.5, see: 900, burst: .72, lead: .8, nade: .3, dodge: .6, dmg: .95 },
 };
-const RANGE = { saber: 150, cleaver: 70, sledge: 64, quarrel: 640, buzz: 420, swarm: 380, nova: 460, scorcher: 200, kestrel: 330, hornet: 260, warden: 460, breaker: 130, longbow: 720, goliath: 380, comet: 420, arclight: 520, vandal: 520, tempest: 480, ranger: 640, mauler: 440, judge: 380, ripper: 110, viper: 230, blade: 34 };
-const WORTH = { saber: 5, cleaver: 4, sledge: 4, quarrel: 5, buzz: 5, swarm: 6, nova: 6, scorcher: 5, kestrel: 1, hornet: 4, breaker: 4, warden: 6, longbow: 5, goliath: 6, comet: 5, arclight: 6, vandal: 6, tempest: 5, ranger: 5, mauler: 6, judge: 3, ripper: 4, viper: 3, blade: 0 };
+const RANGE = { saber: 150, cleaver: 70, sledge: 64, quarrel: 640, buzz: 420, swarm: 380, nova: 460, scorcher: 200, katana: 160, scythe: 90, thunder: 760, striker: 440, thumper: 420, hailstorm: 150, kestrel: 330, hornet: 260, warden: 460, breaker: 130, longbow: 720, goliath: 380, comet: 420, arclight: 520, vandal: 520, tempest: 480, ranger: 640, mauler: 440, judge: 380, ripper: 110, viper: 230, blade: 34 };
+const WORTH = { saber: 5, cleaver: 4, sledge: 4, quarrel: 5, buzz: 5, swarm: 6, nova: 6, scorcher: 5, katana: 6, scythe: 5, thunder: 6, striker: 6, thumper: 5, hailstorm: 5, kestrel: 1, hornet: 4, breaker: 4, warden: 6, longbow: 5, goliath: 6, comet: 5, arclight: 6, vandal: 6, tempest: 5, ranger: 5, mauler: 6, judge: 3, ripper: 4, viper: 3, blade: 0 };
 
 class Bot {
   constructor(p, skill) { this.p = p; this.s = SKILL[skill]; this.reset(); this.bold = rand(.7, 1.3); }
@@ -14,7 +15,7 @@ class Bot {
 
   update(dt) {
     const p = this.p, g = p.game, c = p.ctl, W = g.world, s = this.s;
-    c.jet = c.fire = c.down = c.ads = c.use = false; c.mx = 0;
+    c.jet = c.fire = c.down = c.ads = c.use = c.ult = false; c.mx = 0;
     this.think -= dt; this.repath -= dt; this.nadeT -= dt; this.strafeT -= dt; this.goalT -= dt;
     if (this.think <= 0) { this.think = rand(.12, .22); this.perceive(); this.choose(); }
     const t = this.target && this.target.alive ? this.target : null;
@@ -53,6 +54,13 @@ class Bot {
     } else if (p.g.ammo < p.g.w.mag * .4 && this.seenT <= 0) c.reload = true;
     if (p.g.w.spin && this.seenT > s.react * .4 && this.vis) c.fire = c.fire || p.spin < 1;
     if (this.nadeHold > 0) { this.nadeHold -= dt; c.nade = true; } else c.nade = false;
+    // ultimate: use it when it will land on someone
+    if (p.ult >= 100 && p.ultT <= 0 && !g.grace && this.vis && g.state === 'play') {
+      const U = CLASSES[p.cls].ult.id, d = Math.hypot(t.x - p.x, t.y - p.y);
+      if ((U === 'overdrive' || U === 'rail') && d < 700) c.ult = true;
+      else if (U === 'storm' && d < 480) c.ult = true;
+      else if (U === 'strike' && d > 180 && d < 900) { c.aimX = t.x; c.aimY = t.y - 10; c.ult = true; }
+    }
     // swap off the sidearm whenever something better is loaded
     const o = p.slots[1 - p.cur]; if (o && WORTH[o.w.id] > WORTH[p.g.w.id] && o.ammo + (o.reserve === Infinity ? 99 : o.reserve) > 0 && p.swapT <= 0 && !(o.w.rocket && this.vis && Math.hypot(t.x - p.x, t.y - p.y) < 190)) c.swap = true;
   }
@@ -60,7 +68,7 @@ class Bot {
   perceive() {
     const p = this.p, g = p.game; let best = null, bs = 1e9;
     for (const q of g.players) {
-      if (!q.alive || !g.hostile(p, q)) continue;
+      if (!q.alive || !g.hostile(p, q) || g.hidden(p, q)) continue;
       const d = dist(p, q); if (d > this.s.see * (this.looting ? .45 : g.modeId === 'lss' ? .72 : 1)) continue;
       if (!g.world.los(p.sx, p.sy, q.sx, q.sy - 4)) continue;
       const sc = d + (q === this.target ? -140 : 0) + q.hp * 1.5 + (q === p.lastFrom && p.lastHit < 2 ? -220 : 0); if (sc < bs) { bs = sc; best = q; }
@@ -77,6 +85,7 @@ class Bot {
       this.urgent = true; if (this.goalT <= 0 || !this.zoneGoal) { const s = g.world.spots, inR = []; for (let i = 0; i < 40; i++) { const q = pick(s); if (Math.hypot(q.x - z.tx, q.y - z.ty) < Math.max(80, z.tr * .7)) inR.push(q); } this.goal = inR.length ? inR.sort((a, b) => dist(a, p) - dist(b, p))[0] : { x: z.tx, y: z.ty }; this.goalT = 3; this.zoneGoal = true; this.path = null; } return;
     }
     this.zoneGoal = false;
+    if (g.flags && this.ctf()) return;
     const near = (f, max) => { let b = null, bd = max; for (const k of g.pickups) { if (!k.on || !f(k)) continue; if (z && Math.hypot(k.x - z.x, k.y - z.y) > z.r) continue; const d = dist(p, k) * (k === this.goal ? .7 : 1); if (d < bd) { bd = d; b = k; } } return b; };
     if (p.hp < 45) { const k = near(k => k.kind === 'med', 1300); if (k) { this.goal = k; this.urgent = p.hp < 28; return; } }
     const bestW = Math.max(...p.slots.map(s => s && s.ammo + s.reserve > 0 ? WORTH[s.w.id] : 0));
@@ -96,6 +105,25 @@ class Bot {
     }
   }
 
+  // capture the flag: carriers run home, everyone chases a stolen flag, attackers go for theirs, defenders stay near home
+  ctf() {
+    const p = this.p, g = p.game, my = g.flags[p.team], en = g.flags[1 - p.team];
+    if (p.flag) { this.goal = { x: my.hx, y: my.hy }; this.urgent = true; return true; }
+    if (my.carrier) { this.goal = my.carrier; if (!this.vis) { this.target = my.carrier; this.mem = { x: my.carrier.x, y: my.carrier.sy, t: g.time }; } return true; }
+    if (!my.home) { this.goal = { x: my.x, y: my.y }; return true; }
+    const close = this.vis && this.target ? dist(p, this.target) : 1e9;
+    if ((p.idx | 0) % 3 !== 0) {
+      // attackers keep pushing (shooting on the move) and only stop to duel someone right in their face
+      if (close < 200) return false;
+      this.goal = en.carrier ? { x: en.carrier.x, y: en.carrier.y } : { x: en.x, y: en.y };
+      this.urgent = p.hp > 35 || dist(p, this.goal) < 700; return true;
+    }
+    if (close < 380) return false;
+    // guard out in front of the base (toward the middle), not on top of the flag
+    const out = my.hx < g.world.W / 2 ? 1 : -1, gx = my.hx + out * 330;
+    if (Math.abs(p.x - gx) > 420 || this.goalT <= 0) { const s = g.world.spots.filter(q => Math.abs(q.x - gx) < 260 && Math.abs(q.y - my.hy) < 420); this.goal = s.length ? pick(s) : { x: gx, y: my.hy }; this.goalT = rand(3, 6); this.path = null; }
+    return true;
+  }
   steer(tx, ty) {
     const p = this.p, c = p.ctl, dx = tx - p.x, up = p.y - ty;
     if (Math.abs(dx) > 7) c.mx = clamp(dx / 26, -1, 1);

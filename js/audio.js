@@ -99,4 +99,8 @@ const Sfx = {
   horn() { const o = this.out(null, null, .4); if (!o) return; this.tone(o, 220, 220, .5, .4, 'sawtooth'); this.tone(o, 330, 330, .5, .3, 'sawtooth'); this.tone(o, 440, 440, .7, .25, 'sawtooth', .1); },
   respawn() { const o = this.out(null, null, .3); if (o) { this.tone(o, 300, 1100, .3, .4, 'sine'); this.nz(o, 1200, .3, .3, 'bandpass', 4000, 2); } },
   ui() { const o = this.out(null, null, .18); if (o) this.tone(o, 640, 760, .05, .6, 'triangle'); },
+  pad(x, y) { const o = this.out(x, y, .45, 1000); if (!o) return; this.tone(o, 180, 900, .22, .6, 'triangle'); this.tone(o, 360, 1500, .18, .3, 'sine', .03); this.nz(o, 900, .12, .6, 'bandpass', 2400, 1); },
+  parry(x, y) { const o = this.out(x, y, .5, 1000); if (!o) return; this.tone(o, 2600, 2400, .18, .5, 'triangle'); this.tone(o, 3900, 3700, .12, .25, 'sine', .01); this.nz(o, 5000, .05, .8, 'highpass', 3000); },
+  smack(x, y, heavy) { const o = this.out(x, y, heavy ? .75 : .55, 1000); if (!o) return; this.nz(o, heavy ? 900 : 1600, heavy ? .2 : .12, 1, 'lowpass', 120); this.tone(o, heavy ? 120 : 220, 50, heavy ? .22 : .12, .9); },
+  rustle(x, y) { const o = this.out(x, y, .12, 600); if (o) this.nz(o, 3200, .18, .7, 'bandpass', 1800, .8); },
 };

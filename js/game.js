@@ -2,7 +2,8 @@
 // ---------- match rules, projectiles, pickups, camera ----------
 const MODES = {
   dm: { name: 'Free-for-all', blurb: 'Everyone for themselves. First to the kill target wins.', time: 300, goal: 15 },
-  tdm: { name: 'Team Clash', blurb: 'Blue against Orange. Team kills count.', time: 360, goal: 30 },
+  tdm: { name: 'Team Clash', blurb: 'Blue against Orange. Team kills count.', time: 360, goal: 30, teams: true },
+  ctf: { name: 'Capture the Flag', blurb: 'Grab the enemy flag and carry it to your base while your own flag is home. First to 3.', time: 480, goal: 3, teams: true },
   lss: { name: 'Last Standing', blurb: 'Drop in with a pistol, loot, outrun the storm. One life.', time: 0, goal: 0 },
   gun: { name: 'Gun Game', blurb: 'Every kill swaps your gun for the next one. Finish with a knife kill. Get knifed and you drop a level.', time: 420, goal: 15 },
 };
@@ -14,10 +15,10 @@ class Game {
     this.world = world; this.o = o; this.mode = MODES[o.mode]; this.modeId = o.mode; this.attract = !!o.attract; this.role = o.role || 'solo'; this.ids = 1;
     this.time = 0; this.clock = this.mode.time; this.acc = 0; this.scale = 1; this.state = this.attract ? 'play' : 'count'; this.count = 2.6; this.endT = 0;
     this.players = []; this.bullets = []; this.rockets = []; this.swings = []; this.grenades = []; this.ragdolls = []; this.pickups = []; this.barrels = []; this.shocks = []; this.feed = []; this.dirs = [];
-    this.score = [0, 0]; this.fx = new FX(this); this.cam = { x: world.W / 2, y: 900, z: 1, kx: 0, ky: 0, rot: 0 }; this.marker = { t: 0, head: false, kill: false }; this.ann = null; this.hurtFx = 0; this.viewH = 760; this.me = null; this.zone = null; this.grace = o.mode === 'lss' ? 18 : 0; this.firstBlood = false; this.near = null;
-    const roster = o.roster || makeRoster(o, this.attract ? [] : [{ name: o.name, color: o.color, primary: o.primary, tiers: o.tiers, me: true }]);
+    this.teams = !!this.mode.teams; this.score = [0, 0]; this.fx = new FX(this); this.cam = { x: world.W / 2, y: 900, z: 1, kx: 0, ky: 0, rot: 0 }; this.marker = { t: 0, head: false, kill: false }; this.ann = null; this.hurtFx = 0; this.viewH = 760; this.me = null; this.zone = null; this.grace = o.mode === 'lss' ? 18 : 0; this.firstBlood = false; this.near = null;
+    const roster = o.roster || makeRoster(o, this.attract ? [] : [{ name: o.name, color: o.color, helm: o.helm, cls: o.cls, primary: o.primary, tiers: o.tiers, me: true }]);
     roster.forEach((r, i) => {
-      const p = new Player(this, { name: r.name, color: r.color, team: r.team, helm: r.helm, primary: r.primary, tiers: ARS.checkTiers(r.tiers), human: r.type !== 'bot', cid: r.cid, idx: i });
+      const p = new Player(this, { name: r.name, color: r.color, team: r.team, helm: r.helm, cls: r.cls, primary: r.primary, tiers: ARS.checkTiers(r.tiers), human: r.type !== 'bot', cid: r.cid, idx: i });
       p.level = 0; if (r.type === 'me') this.me = p;
       else if (this.role === 'client' || r.type === 'remote') p.puppet = true;
       else p.bot = new Bot(p, o.skill);
@@ -31,11 +32,15 @@ class Game {
     if (G) {
       const s = pick(world.spots.filter(q => q.x > 800 && q.x < world.W - 800)); this.zone = { x: world.W / 2, y: world.H / 2, r: 2300, tx: s.x, ty: s.y - 60, tr: ZONE[0].r, i: 0, t: ZONE[0].wait, shrinking: false, sx: 0, sy: 0, sr: 0 };
     }
+    if (o.mode === 'ctf') this.setupFlags();
     if (this.role !== 'client') for (const p of this.players) this.spawnPlayer(p, true);
     const f = this.me || this.players[0]; this.cam.x = f.x; this.cam.y = f.y - 40;
   }
 
-  hostile(a, b) { return a !== b && (this.modeId !== 'tdm' || a.team !== b.team); }
+  hostile(a, b) { return a !== b && (!this.teams || a.team !== b.team); }
+  inBush(p) { for (const b of this.world.bushes || []) if (Math.abs(p.x - b.x) < b.w / 2 - 6 && p.y > b.y - 30 && p.y < b.y + 10) return b; return null; }
+  // q is hidden from viewer p: q sits in a bush, has not fired or been hit lately, and p is not right next to them (or in the same bush)
+  hidden(p, q) { return !!(p && q && q.bush && p !== q && this.hostile(p, q) && q.lastFire > 1 && q.lastHit > .8 && p.bush !== q.bush && Math.hypot(p.x - q.x, p.y - q.y) > 190); }
   kit(p) {
     if (this.modeId === 'lss') return ['kestrel'];
     if (this.modeId === 'gun') return [GUN_LADDER[Math.min(p.level || 0, GUN_LADDER.length - 1)]];
@@ -51,7 +56,7 @@ class Game {
       let best = null, bs = -1e9;
       for (const s of W.spawns) {
         let d = 1400, fr = 0; for (const q of this.players) if (q !== p && q.alive) { const k = dist(q, s); if (this.hostile(p, q)) { d = Math.min(d, k); if (k < 800 && W.los(q.sx, q.sy, s.x, s.y - 30)) d -= 500; } else fr = Math.max(fr, 500 - k * .3); }
-        const sc = Math.min(d, 1100) + fr + rand(260); if (sc > bs) { bs = sc; best = s; }
+        let sc = Math.min(d, 1100) + fr + rand(260); if (this.flags) sc -= Math.abs(s.x - this.flags[p.team].hx) * 1.4; if (sc > bs) { bs = sc; best = s; }
       }
       p.spawn(best.x, best.y, this.kit(p));
     }
@@ -65,6 +70,11 @@ class Game {
   update(dt) {
     dt = Math.min(dt, .1);
     this.scale = damp(this.scale, this.endT > 0 ? .25 : 1, 6, dt);
+    if (this.stopT > 0) { this.stopT -= dt; dt *= .06; } // hit-stop: a melee hit freezes the action for a moment (solo only)
+    for (const p of this.players) { const b = p.alive ? this.inBush(p) : null; if (b && b !== p.bush && Math.abs(p.vx) > 40) { b.rus = .5; Sfx.rustle(p.x, p.y); } if (b && Math.abs(p.vx) > 40) b.rus = Math.max(b.rus, .25); p.bush = b; }
+    for (const b of this.world.bushes || []) b.rus = Math.max(0, b.rus - dt);
+    for (const pd of this.world.pads || []) pd.t = Math.max(0, pd.t - dt);
+    if (this.flags) for (const f of this.flags) { f.wave += dt; if (f.carrier) { f.x = f.carrier.x - f.carrier.face * 10; f.y = f.carrier.y - 20; } }
     // one step per displayed frame (split only when a frame is long) so motion lines up with the screen exactly
     if (this.role === 'client') Net.sample(this, dt);
     let left = dt * this.scale;
@@ -93,7 +103,7 @@ class Game {
       } else if (!p.out && this.state !== 'end' && (p.respawnT -= dt) <= 0) this.spawnPlayer(p);
     }
     this.separate(dt);
-    this.stepBullets(dt); this.stepRockets(dt); this.stepGrenades(dt); this.stepPickups(dt); if (this.zone && play) this.stepZone(dt);
+    this.stepBullets(dt); this.stepRockets(dt); this.stepGrenades(dt); this.stepPickups(dt); if (this.zone && play) this.stepZone(dt); if (this.flags && play) this.stepFlags(dt);
     for (let i = this.barrels.length - 1; i >= 0; i--) { const b = this.barrels[i]; if (b.fuse > 0 && (b.fuse -= dt) <= 0) { this.barrels.splice(i, 1); this.explode(b.x, b.y, 165, 92, b.by, 'Barrel'); } }
     for (let i = this.ragdolls.length - 1; i >= 0; i--) { const r = this.ragdolls[i]; r.update(dt, this.world); if (r.t <= 0) this.ragdolls.splice(i, 1); }
     for (let i = this.shocks.length - 1; i >= 0; i--) if ((this.shocks[i].t += dt) > .5) this.shocks.splice(i, 1);
@@ -120,7 +130,7 @@ class Game {
 
   // ---------------- projectiles ----------------
   bodyHit(p, x0, y0, x1, y1) {
-    const cr = p.crouchT, hx = p.x + p.face * (2 + cr * 4), hy = p.y - lerp(47, 31, cr), th = segCircle(x0, y0, x1, y1, hx, hy, 10.5);
+    const cr = p.crouchT, hx = p.x + p.face * (2 + cr * 4), hy = p.y - lerp(54, 39, cr), th = segCircle(x0, y0, x1, y1, hx, hy, 13.5);
     const tb = segBox(x0, y0, x1, y1, p.x - 12, p.y - lerp(40, 25, cr), p.x + 12, p.y);
     if (th >= 0 && (tb < 0 || th <= tb + .02)) return { t: th, head: true };
     return tb >= 0 ? { t: tb, head: false } : null;
@@ -148,6 +158,7 @@ class Game {
     if (kn && hit.size && kn.shake) this.fx.addShake(kn.shake * .5, p.x, p.y);
     for (const b of this.barrels) if (dist(p, b) < reach - 10) this.hitBarrel(b, kn ? 60 : 30, p);
   }
+  parries(q, b) { const w = q.g && q.g.w; return !!(w && w.melee && q.meleeT > 0 && !b.w.flame && Math.abs(angDiff(q.aim, Math.atan2(-b.vy, -b.vx))) < 1.25); }
   // seeker rounds turn towards the closest enemy ahead of them
   steer(b, dt) {
     let best = null, bd = 700; const a = Math.atan2(b.vy, b.vx);
@@ -169,6 +180,13 @@ class Game {
       if (h) {
         const a = Math.atan2(b.vy, b.vx), d = b.d + Math.hypot(ex - b.x, ey - b.y);
         const real = this.role !== 'client' && !b.ghost, claim = this.role === 'client' && b.owner === this.me;
+        if (h.p && this.parries(h.p, b)) {
+          const q = h.p, s = Math.hypot(b.vx, b.vy), na = q.aim + rand(-.05, .05);
+          b.vx = Math.cos(na) * s; b.vy = Math.sin(na) * s; b.owner = q; b.volley = { id: this.ids++ }; b.ghost = !!q.puppet; b.x = ex + Math.cos(na) * 8; b.y = ey + Math.sin(na) * 8; b.d = 0; b.near = true;
+          this.fx.spark(ex, ey, na, .8, 12, q.g.w.slash || '#ffffff', 560, .28); this.fx.ring(ex, ey, 26, '#ffffff', .2, 3); this.fx.light(ex, ey, 120, q.g.w.slash || '#ffffff', .12, .9); Sfx.parry(ex, ey);
+          if (q === this.me) this.fx.text(q.x, q.y - 78, 'Parry', '#9ff3ff', false);
+          this.bullets[j++] = b; continue;
+        }
         if (h.p) {
           const f = b.w.fall, m = lerp(1, f[2], clamp((d - f[0]) / (f[1] - f[0]), 0, 1)), dmg = b.w.dmg * m * (h.head ? b.w.head : 1);
           if (real) this.damage(h.p, dmg, b.owner, { ang: a, x: ex, y: ey, head: h.head, w: b.w, volley: b.volley, push: b.w.push * 2.2 }); else this.fx.blood(ex, ey, a, h.p.color, h.head ? 14 : 7);
@@ -190,20 +208,67 @@ class Game {
     }
     this.bullets.length = j;
   }
-  fire(p, w, ox, oy, angs) {
+  fire(p, w, ox, oy, angs, rail) {
     const client = this.role === 'client', volley = { id: this.ids++ };
     for (const a of angs) {
-      if (w.beam) this.fireBeam(p, w, ox, oy, a, volley);
-      else if (w.rocket) { if (!client) this.rockets.push({ x: ox, y: oy, vx: Math.cos(a) * w.speed * .55, vy: Math.sin(a) * w.speed * .55, a, owner: p, w, t: 3 }); }
+      if (rail) this.fireRail(p, w, ox, oy, a);
+      else if (w.beam) this.fireBeam(p, w, ox, oy, a, volley);
+      else if (w.rocket) { if (!client) this.rockets.push({ x: ox, y: oy, vx: Math.cos(a) * w.speed * (w.lob ? 1 : .55), vy: Math.sin(a) * w.speed * (w.lob ? 1 : .55), a, owner: p, w, t: 3 }); }
       else { const s = w.speed * (w.pellets ? rand(.9, 1.08) : 1); this.bullets.push({ x: ox, y: oy, sx: ox, sy: oy, vx: Math.cos(a) * s, vy: Math.sin(a) * s, w, owner: p, d: 0, volley, near: false, ghost: !!p.puppet }); }
     }
-    if (client && p === this.me) Net.send({ t: 'f', w: WIDX[w.id], x: +ox.toFixed(1), y: +oy.toFixed(1), a: angs.map(a => +a.toFixed(4)) });
-    else if (this.role === 'host') Net.event(['f', p.idx, WIDX[w.id], +ox.toFixed(1), +oy.toFixed(1), angs.map(a => +a.toFixed(4))]);
+    if (client && p === this.me) Net.send({ t: 'f', w: WIDX[w.id], x: +ox.toFixed(1), y: +oy.toFixed(1), a: angs.map(a => +a.toFixed(4)), u: rail ? 1 : 0 });
+    else if (this.role === 'host') Net.event(['f', p.idx, WIDX[w.id], +ox.toFixed(1), +oy.toFixed(1), angs.map(a => +a.toFixed(4)), rail ? 1 : 0]);
+  }
+  // Deadeye: a rail that goes through walls and every enemy on the line
+  fireRail(p, w, x, y, a) {
+    const L = 2600, ex = x + Math.cos(a) * L, ey = y + Math.sin(a) * L, col = '#ffe36a';
+    this.fx.beams.push({ x0: x, y0: y, x1: ex, y1: ey, t: .4, life: .4, color: col }); this.fx.beams.push({ x0: x, y0: y, x1: ex, y1: ey, t: .18, life: .18, color: '#ffffff' });
+    for (let k = 0; k < 8; k++) this.fx.light(lerp(x, ex, k / 14), lerp(y, ey, k / 14), 150, col, .2, .8);
+    const real = this.role !== 'client' && !p.puppet, claim = this.role === 'client' && p === this.me, d0 = railDmg(w);
+    for (const q of this.players) if (q.alive && this.hostile(p, q)) {
+      const h = this.bodyHit(q, x, y, ex, ey); if (!h) continue; const d = d0 * (h.head ? 1.25 : 1), hx = lerp(x, ex, h.t), hy = lerp(y, ey, h.t);
+      this.fx.spark(hx, hy, a, .6, 10, col, 500, .3);
+      if (real) this.damage(q, d, p, { ang: a, x: hx, y: hy, head: h.head, w, push: 220 }); else this.fx.blood(hx, hy, a, q.color, 9);
+      if (claim) Net.send({ t: 'h', i: q.idx, d: +Math.min(200, d).toFixed(2), h: h.head ? 1 : 0, a: +a.toFixed(3), x: Math.round(hx), y: Math.round(hy), w: WIDX[w.id], v: 0 });
+    }
+  }
+  // ---- ultimates that act on the world ----
+  // Blade Storm: chain to up to 4 enemies nearby; the owner's machine moves the fighter and claims the hits
+  bladeStorm(p) {
+    const pts = [[Math.round(p.x), Math.round(p.sy)]], hit = []; let cx = p.x, cy = p.sy;
+    for (let n = 0; n < 4; n++) {
+      let best = null, bd = 650;
+      for (const q of this.players) if (q.alive && this.hostile(p, q) && !hit.includes(q) && !this.hidden(p, q)) { const d = Math.hypot(q.x - cx, q.sy - cy); if (d < bd && this.world.los(cx, cy, q.sx, q.sy)) { bd = d; best = q; } }
+      if (!best) break; hit.push(best); cx = best.x; cy = best.sy; pts.push([Math.round(cx), Math.round(cy)]);
+      const a = Math.atan2(best.sy - pts[pts.length - 2][1], best.x - pts[pts.length - 2][0]), kw = WEAPONS.katana;
+      if (this.role !== 'client') this.damage(best, 100, p, { ang: a, x: best.x, y: best.sy, how: 'Blade Storm', push: 320, w: kw });
+      else Net.send({ t: 'h', i: best.idx, d: 100, h: 0, a: +a.toFixed(3), x: Math.round(best.x), y: Math.round(best.sy), w: WIDX.katana, v: 0 });
+    }
+    if (hit.length) { const l = hit[hit.length - 1], dir = l.x >= p.x ? 1 : -1; let nx = l.x + dir * 34; if (this.world.boxSolid(nx - BODY_W, l.y - BODY_H, nx + BODY_W, l.y - 1)) nx = l.x; p.x = nx; p.y = l.y; p.vx = dir * 200; p.vy = -260; p.prot = Math.max(p.prot, .5); }
+    else { p.vx = p.face * 900; p.vy = -200; p.dashT = .2; }
+    this.stormFx(pts); return pts;
+  }
+  stormFx(pts) {
+    if (!Array.isArray(pts) || pts.length > 6) return;
+    for (let i = 1; i < pts.length; i++) { const [x0, y0] = pts[i - 1], [x1, y1] = pts[i]; this.fx.beams.push({ x0, y0, x1, y1, t: .45, life: .45, color: '#ff4d6d' }); this.fx.spark(x1, y1, Math.atan2(y1 - y0, x1 - x0), 1.2, 16, '#ffd1da', 620, .35); this.fx.ring(x1, y1, 40, '#ff4d6d', .3, 5); Sfx.smack(x1, y1, true); }
+    const l = pts[pts.length - 1]; this.fx.light(l[0], l[1], 220, '#ff4d6d', .3, .8);
+  }
+  // Airstrike: rockets fall on the target one after another (the host spawns them)
+  airStrike(p, tx, ty) {
+    const a = Math.atan2(ty - p.sy, tx - p.x), d = Math.min(1000, Math.hypot(tx - p.x, ty - p.sy)); tx = clamp(p.x + Math.cos(a) * d, 60, this.world.W - 60); ty = clamp(p.sy + Math.sin(a) * d, 60, this.world.H - 60);
+    if (this.role === 'client') return;
+    for (let i = 0; i < 7; i++) { const x = tx + (i - 3) * 52 + rand(-18, 18); this.rockets.push({ x, y: ty - 900, vx: rand(-30, 30), vy: 900, a: Math.PI / 2, owner: p, w: STRIKE_W, t: 4, wait: .35 + i * .13, sky: ty - 60 }); }
+  }
+  ultFx(p, k, x, y, pts) {
+    const col = CLASSES[p.cls] ? CLASSES[p.cls].color : '#ffd23e';
+    this.fx.ring(p.x, p.y - 28, 80, col, .45, 7); this.fx.light(p.x, p.y - 28, 260, col, .45, .9); this.fx.spark(p.x, p.y - 28, 0, Math.PI, 22, col, 420, .5, 0); Sfx.pad(p.x, p.y);
+    if (k === 'strike' && x != null) for (let i = 0; i < 3; i++) this.fx.ring(x, y, 60 + i * 50, '#ff5a3c', .9 + i * .25, 4);
+    if (k === 'storm' && pts && p !== this.me && this.role === 'client') this.stormFx(pts);
   }
   // a shot someone else fired: bullets plus the look and sound of it
-  remoteFire(p, wi, ox, oy, angs) {
+  remoteFire(p, wi, ox, oy, angs, rail) {
     const w = WEAPONS[WIDS[wi]] && p.wep(WIDS[wi]); if (!w || !Array.isArray(angs) || !angs.length || angs.length > 12) return;
-    this.fire(p, w, ox, oy, angs); p.lastFire = 0; p.back = Math.min(9, p.back + 2 + w.kick * .7); p.kickA = Math.min(.5, p.kickA + w.kick * DEG * .8);
+    this.fire(p, w, ox, oy, rail ? angs.slice(0, 1) : angs, !!rail); p.lastFire = 0; p.back = Math.min(9, p.back + 2 + w.kick * .7); p.kickA = Math.min(.5, p.kickA + w.kick * DEG * .8);
     this.fx.muzzle(p, w, ox, oy, angs[0]); Sfx.shot(w, ox, oy, false); this.fx.addShake(w.shake * .25, p.x, p.y);
   }
   throwNade(p, x, y, vx, vy) {
@@ -225,14 +290,17 @@ class Game {
   }
   stepRockets(dt) {
     let j = 0;
-    if (this.role === 'client') { for (const r of this.rockets) { if (r.w.orb) { this.orbFx(r); continue; } if (Math.random() < .8) this.fx.puff({ x: r.x, y: r.y, vx: rand(-20, 20), vy: rand(-20, 20), r: 6, grow: 26, life: .75, color: '#8d8790', a: .36, rise: 14 }); this.fx.puff({ x: r.x - Math.cos(r.a) * 12, y: r.y - Math.sin(r.a) * 12, vx: 0, vy: 0, r: 7, grow: 10, life: .1, color: '#ffa04d', a: .9, add: true }); } return; }
+    if (this.role === 'client') { for (const r of this.rockets) { if (r.w.lob) { if (Math.random() < .5) this.fx.puff({ x: r.x, y: r.y, vx: 0, vy: 0, r: 4, grow: 14, life: .4, color: '#8d8790', a: .3 }); continue; } if (r.w.orb) { this.orbFx(r); continue; } if (Math.random() < .8) this.fx.puff({ x: r.x, y: r.y, vx: rand(-20, 20), vy: rand(-20, 20), r: 6, grow: 26, life: .75, color: '#8d8790', a: .36, rise: 14 }); this.fx.puff({ x: r.x - Math.cos(r.a) * 12, y: r.y - Math.sin(r.a) * 12, vx: 0, vy: 0, r: 7, grow: 10, life: .1, color: '#ffa04d', a: .9, add: true }); } return; }
     for (const r of this.rockets) {
-      r.t -= dt; const sp = Math.min(r.w.speed, Math.hypot(r.vx, r.vy) + 1500 * dt); r.vx = Math.cos(r.a) * sp; r.vy = Math.sin(r.a) * sp;
-      const nx = r.x + r.vx * dt, ny = r.y + r.vy * dt, h = this.trace(r.owner, r.x, r.y, nx, ny);
+      if (r.wait > 0) { r.wait -= dt; this.rockets[j++] = r; continue; }
+      r.t -= dt;
+      if (r.w.lob) { r.vy += r.w.grav * dt; r.a = Math.atan2(r.vy, r.vx); }
+      else { const sp = Math.min(r.w.speed, Math.hypot(r.vx, r.vy) + 1500 * dt); r.vx = Math.cos(r.a) * sp; r.vy = Math.sin(r.a) * sp; }
+      const nx = r.x + r.vx * dt, ny = r.y + r.vy * dt, h = r.sky && ny < r.sky ? null : this.trace(r.owner, r.x, r.y, nx, ny);
       if (r.w.orb) { this.orbFx(r); if (r.w.zap && (r.zt = (r.zt || 0) - dt) <= 0) { r.zt = .2; this.zap(r); } }
       else { if (Math.random() < .8) this.fx.puff({ x: r.x, y: r.y, vx: rand(-20, 20), vy: rand(-20, 20), r: 6, grow: 26, life: .75, color: '#8d8790', a: .36, rise: 14 });
       this.fx.puff({ x: r.x - Math.cos(r.a) * 12, y: r.y - Math.sin(r.a) * 12, vx: -r.vx * .1, vy: -r.vy * .1, r: 7, grow: 10, life: .1, color: '#ffa04d', a: .9, add: true }); }
-      if (h || r.t <= 0) { const t = h ? h.t : 1; this.explode(lerp(r.x, nx, t), lerp(r.y, ny, t), r.w.radius, r.w.dmg, r.owner, r.w.name, h && h.p); continue; }
+      if (h || r.t <= 0) { const t = h ? h.t : 1; this.explode(lerp(r.x, nx, t), lerp(r.y, ny, t), r.w.radius, r.w.dmg, r.owner, r.w.name, h && h.p, r.w); continue; }
       r.x = nx; r.y = ny; this.rockets[j++] = r;
     }
     this.rockets.length = j;
@@ -257,7 +325,7 @@ class Game {
     }
     this.grenades.length = j;
   }
-  explode(x, y, R, dmg, owner, how, direct) {
+  explode(x, y, R, dmg, owner, how, direct, cw) {
     this.fx.boom(x, y, R); if (this.role === 'host') Net.event(['b', Math.round(x), Math.round(y), R]);
     for (const p of this.players) {
       if (!p.alive) continue; const d = Math.max(0, Math.hypot(p.x - x, p.y - 27 - y) - 14);
@@ -265,7 +333,7 @@ class Game {
       const k = 1 - d / R, a = Math.atan2(p.y - 34 - y, p.x - x), pvx = Math.cos(a) * 620 * k, pvy = Math.sin(a) * 560 * k - 120 * k; p.vx += pvx; p.vy += pvy; p.onGround = false;
       if (p.cid != null) Net.to(p.cid, { t: 'push', vx: Math.round(pvx), vy: Math.round(pvy) });
       if (owner && p !== owner && !this.hostile(owner, p)) continue;
-      this.damage(p, dmg * Math.pow(k, .7) * (p === owner ? .55 : 1), owner, { ang: a, x: p.x, y: p.y - 27, how, push: 0, blast: true });
+      this.damage(p, dmg * Math.pow(k, .7) * (p === owner ? .55 : 1), owner, { ang: a, x: p.x, y: p.y - 27, how, push: 0, blast: true, cw });
     }
     for (const b of this.barrels) if (Math.hypot(b.x - x, b.y - y) < R && !b.fuse) { b.fuse = rand(.06, .18); b.by = owner; }
   }
@@ -275,11 +343,18 @@ class Game {
   damage(p, dmg, from, o) {
     if (this.role === 'client') { if (!o.zone) this.fx.blood(o.x, o.y, o.ang, p.color, o.head ? 14 : 7); return; }
     if (!p.alive || this.state === 'end' || (p.prot > 0 && from) || (this.grace > 0 && !o.zone)) return;
+    if (from && from !== p) { const cw = o.cw || o.w; if (cw && from.cls && CLASS_OF[cw.id] === from.cls) dmg *= CLASS_BONUS; if (from.bot && p.human && from.bot.s.dmg) dmg *= from.bot.s.dmg; }
+    const gw = p.g && p.g.w; if (gw && gw.melee && o.w && !o.w.melee && !o.blast && !o.zone && Math.cos(o.ang) * p.face < -.2) { dmg *= .65; if (Math.random() < .5) this.fx.spark(o.x, o.y, o.ang + Math.PI, .6, 4, gw.slash || '#cfe8ff', 300, .2); } // guard
     let d = dmg; const sh = Math.min(p.shield, d * .7); p.shield -= sh; d -= sh; p.hp -= d; p.hitT = .16; p.lastHit = 0; if (from && from !== p) p.lastFrom = from;
     if (o.push) { p.vx += Math.cos(o.ang) * o.push; p.vy += Math.sin(o.ang) * o.push * .5; }
+    if (o.how === 'Melee' && from && from !== p) { // melee: heal the attacker, big hit feedback
+      if (from.alive) from.hp = Math.min(100, from.hp + d * .35);
+      const heavy = o.w && o.w.heavy; this.fx.ring(o.x, o.y, heavy ? 44 : 32, '#ffffff', .2, heavy ? 6 : 4); this.fx.spark(o.x, o.y, o.ang, .9, heavy ? 18 : 12, (o.w && o.w.slash) || '#ffffff', 620, .3); this.fx.light(o.x, o.y, 160, '#ffffff', .1, .8); Sfx.smack(o.x, o.y, heavy);
+      if (from === this.me || p === this.me) { this.fx.addShake(heavy ? 10 : 6); if (!this.role) this.stopT = heavy ? .09 : .06; }
+    }
     if (!o.zone) this.fx.blood(o.x, o.y, o.ang, p.color, o.head ? 14 : 7);
     if (from && from !== p) {
-      from.dmgDone += dmg;
+      from.dmgDone += dmg; if (from.cid == null && !from.puppet) from.addUlt(dmg * ULT.perDmg);
       const v = o.volley; if (o.w && (!v || !v.hit)) { if (v) v.hit = true; from.hits++; } if (o.head && o.w && !(v && v.hs)) { if (v) v.hs = true; from.heads++; }
       if (from === this.me) {
         this.marker = { t: .22, head: !!o.head, kill: p.hp <= 0 }; Sfx.hit(o.head);
@@ -292,6 +367,8 @@ class Game {
     if (p.hp <= 0) this.kill(p, from, o);
   }
   kill(p, from, o) {
+    if (p.flag) this.dropFlag(p);
+    if (from && from !== p && from.cid == null && !from.puppet) from.addUlt(ULT.perKill);
     p.alive = false; p.hp = 0; p.deaths++; p.respawnT = 3; p.killer = from && from !== p ? from : null; p.deathT = this.time;
     const s = o.blast ? 520 : 240; this.ragdolls.push(new Ragdoll(p, [Math.cos(o.ang) * s, Math.sin(o.ang) * s])); if (this.ragdolls.length > 10) this.ragdolls.shift();
     this.fx.blood(p.x, p.y - 30, o.ang, p.color, 24); this.fx.ring(p.x, p.y - 28, 55, p.color, .3, 4); this.fx.smoke(p.x, p.y - 20, 5, {});
@@ -335,13 +412,13 @@ class Game {
   checkWin() {
     if (this.attract || this.state === 'end') return;
     if (this.modeId === 'dm' && this.players.some(p => p.kills >= this.mode.goal)) this.finish();
-    if (this.modeId === 'tdm' && this.score.some(s => s >= this.mode.goal)) this.finish();
+    if (this.teams && this.score.some(s => s >= this.mode.goal)) this.finish();
     if (this.modeId === 'lss') { const a = this.players.filter(p => p.alive); if (a.length <= 1) { this.winner = a[0]; this.finish(); }  }
   }
   finish() {
     if (this.state === 'end') return; this.state = 'end'; this.endT = 2.6;
     let win; const me = this.me;
-    if (this.modeId === 'tdm') { win = this.score[0] === this.score[1] ? null : this.score[me.team] > this.score[1 - me.team]; }
+    if (this.teams) { win = this.score[0] === this.score[1] ? null : this.score[me.team] > this.score[1 - me.team]; }
     else if (this.modeId === 'lss') { win = this.winner === me; if (win) this.place = 1; }
     else { const r = this.ranked(); win = r[0] === me; this.place = r.indexOf(me) + 1; }
     if (this.role === 'host') setTimeout(() => Net.report(this), 0);
@@ -403,6 +480,36 @@ class Game {
     if (k.pad && this.modeId !== 'lss') { k.on = false; k.t = k.kind === 'gun' ? 18 : 14; } else this.pickups.splice(this.pickups.indexOf(k), 1);
   }
 
+  // ---------------- capture the flag ----------------
+  setupFlags() {
+    const W = this.world, open = s => { let k = 0; for (; k < 240; k += 20) if (W.boxSolid(s.x - 20, s.y - 60 - k - 20, s.x + 20, s.y - 60 - k)) break; return k; };
+    const left = W.spots.filter(s => s.x < W.W * .2 && s.x > 120).sort((a, b) => a.x - b.x).slice(0, 30);
+    const h0 = left.sort((a, b) => open(b) - open(a) + (a.x - b.x) * .2)[0] || W.spots[0];
+    const h1 = W.spots.reduce((b, s) => Math.hypot(s.x - (W.W - h0.x), s.y - h0.y) < Math.hypot(b.x - (W.W - h0.x), b.y - h0.y) ? s : b, W.spots[0]);
+    this.flags = [h0, h1].map((h, team) => ({ team, hx: h.x, hy: h.y, x: h.x, y: h.y, carrier: null, home: true, t: 0, wave: team }));
+  }
+  stepFlags(dt) {
+    for (const f of this.flags) {
+      if (f.carrier) { if (!f.carrier.alive) this.dropFlag(f.carrier); continue; }
+      if (!f.home && (f.t -= dt) <= 0) { this.flagHome(f); this.say('Flag returned', (f.team ? 'Orange' : 'Blue') + ' flag is back at base', true, true); continue; }
+      for (const p of this.players) {
+        if (!p.alive || Math.abs(p.x - f.x) > 30 || p.y < f.y - 40 || p.y > f.y + 60) continue;
+        if (p.team !== f.team && !p.flag) { f.carrier = p; p.flag = f; f.home = false; p.shield = Math.max(p.shield, 50); this.say(p.name + ' has the flag', (p.team ? 'Orange' : 'Blue') + ' is carrying it', true, true); this.fx.ring(f.x, f.y - 30, 60, TEAM_COL[f.team], .4, 5); Sfx.pickup(true); break; }
+        if (p.team === f.team && !f.home) { this.flagHome(f); this.say('Flag returned', p.name + ' brought it home', true, true); break; }
+      }
+    }
+    for (const p of this.players) {
+      const f = p.flag, own = this.flags[p.team]; if (!f || !p.alive || !own.home) continue;
+      if (Math.abs(p.x - own.hx) < 44 && Math.abs(p.y - own.hy) < 60) {
+        this.score[p.team]++; p.flag = null; this.flagHome(f); p.caps = (p.caps || 0) + 1; p.addUlt(30);
+        this.say('Flag captured', p.name + ' scores for ' + (p.team ? 'Orange' : 'Blue'), true); Sfx.horn(); this.fx.ring(own.hx, own.hy - 30, 120, TEAM_COL[p.team], .6, 8); this.fx.spark(own.hx, own.hy - 40, -Math.PI / 2, 1.3, 30, TEAM_COL[p.team], 520, .7, 100);
+        this.checkWin();
+      }
+    }
+  }
+  dropFlag(p) { const f = p.flag; if (!f) return; p.flag = null; f.carrier = null; f.home = false; f.t = 15; f.x = p.x; f.y = Math.min(this.world.groundBelow(p.x, p.y - 20, 600), this.world.H - 30); if (this.role !== 'client') this.say('Flag dropped', 'It returns in 15 seconds', true, true); }
+  flagHome(f) { if (f.carrier) f.carrier.flag = null; f.carrier = null; f.home = true; f.x = f.hx; f.y = f.hy; f.t = 0; }
+
   // ---------------- storm ----------------
   stepZone(dt) {
     const z = this.zone; z.t -= dt;
@@ -442,12 +549,12 @@ class Game {
 // fighters for a match: the humans given, then bots up to the requested count (max 10)
 function makeRoster(o, humans) {
   // online: o.bots is exactly how many bots to add (0-8); solo: o.players is the total and bots fill it
-  let n = o.bots != null ? clamp(humans.length + o.bots, 2, 10) : clamp(Math.max(o.players || 2, humans.length), 2, 10); if (o.bots == null && o.mode === 'tdm' && n % 2) n = n < 10 ? n + 1 : n - 1;
+  let n = o.bots != null ? clamp(humans.length + o.bots, Math.max(1, humans.length), 10) : clamp(Math.max(o.players || 2, humans.length), 2, 10); if (o.bots == null && MODES[o.mode] && MODES[o.mode].teams && n % 2) n = n < 10 ? n + 1 : n - 1;
   const names = BOT_NAMES.filter(b => !humans.some(h => h.name === b)).sort(() => Math.random() - .5), used = new Set(humans.map(h => h.color)), cols = COLORS.filter(c => !used.has(c));
   const out = [];
   for (let i = 0; i < n; i++) {
-    const h = humans[i], team = o.mode === 'tdm' ? i % 2 : i;
-    out.push({ name: h ? (h.name || 'Runner').slice(0, 14) : names[i % names.length], color: o.mode === 'tdm' ? TEAM_COL[team] : h ? h.color || COLORS[i % COLORS.length] : cols[i % cols.length] || COLORS[i % COLORS.length], team, helm: h ? 0 : i % 4, primary: h ? h.primary : null, tiers: h ? ARS.checkTiers(h.tiers) : null, type: h ? (h.me ? 'me' : 'remote') : 'bot', cid: h ? h.cid : undefined });
+    const h = humans[i], tm = MODES[o.mode] && MODES[o.mode].teams, team = tm ? i % 2 : i, bc = CLASS_IDS[(i * 3 + 1) % CLASS_IDS.length];
+    out.push({ name: h ? (h.name || 'Runner').slice(0, 14) : names[i % names.length], cls: h ? (CLASSES[h.cls] ? h.cls : 'assault') : bc, color: tm ? TEAM_COL[team] : h ? h.color || COLORS[i % COLORS.length] : cols[i % cols.length] || COLORS[i % COLORS.length], team, helm: h ? clamp(h.helm | 0, 0, HEROES.length - 1) : (i * 5 + 1) % HEROES.length, primary: h ? h.primary : o.mode === 'lss' || o.mode === 'gun' ? null : BOT_KIT[bc][(Math.random() * BOT_KIT[bc].length) | 0], tiers: h ? ARS.checkTiers(h.tiers) : null, type: h ? (h.me ? 'me' : 'remote') : 'bot', cid: h ? h.cid : undefined });
   }
   return out;
 }

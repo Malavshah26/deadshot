@@ -11,13 +11,13 @@ var ARS = {
     { id: 'legendary', name: 'Legendary', color: '#ffb52e' },
   ],
   // the weapons you can upgrade (the loadout primaries)
-  GUNS: ['warden', 'vandal', 'tempest', 'mauler', 'hornet', 'viper', 'breaker', 'ripper', 'ranger', 'longbow', 'quarrel', 'buzz', 'swarm', 'scorcher', 'saber', 'cleaver', 'sledge'],
+  GUNS: ['warden', 'vandal', 'tempest', 'mauler', 'hornet', 'viper', 'breaker', 'ripper', 'ranger', 'longbow', 'quarrel', 'buzz', 'swarm', 'scorcher', 'saber', 'cleaver', 'sledge', 'katana', 'scythe', 'thunder', 'striker', 'thumper', 'hailstorm'],
   // relative chance of each tier on one draw: 10000 : 1000 : 100 : 10 : 1 (about 90% / 9% / 0.9% / 0.09% / 0.009%)
   ODDS: [10000, 1000, 100, 10, 1],
   // copies of one tier that fuse into one of the next: 10000 Common = 1000 Uncommon = 100 Rare = 10 Epic = 1 Legendary
   FUSE: 10,
   COST: 1, // tokens per draw
-  START: 100, // tokens a new arsenal starts with
+  START: 300, // tokens a new arsenal starts with
   MAX_DRAW: 100, // most draws at once
   // what a tier does to the gun. Common is the plain gun. reload is a time multiplier (lower = faster)
   BOOST: [
@@ -28,7 +28,7 @@ var ARS = {
     { dmg: 1.16, mag: 1.3, reload: .8, spread: .8 },
   ],
   // tokens for a finished match
-  earn(kills, won, online) { return Math.min(100, Math.round((10 + 2 * Math.max(0, kills | 0) + (won ? 15 : 0)) * (online ? 1.5 : 1))); },
+  earn(kills, won, online) { return Math.min(300, Math.round((25 + 5 * Math.max(0, kills | 0) + (won ? 40 : 0)) * (online ? 1.5 : 1))); },
 
   fresh() { return { tickets: this.START, guns: {}, draws: 0 }; },
   clean(a) {

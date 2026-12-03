@@ -2,38 +2,41 @@
 // ---------- boot, menus, main loop ----------
 const $ = id => document.getElementById(id);
 const PRIMARIES = ARS.GUNS; // loadout weapons: the ones with rarities
-const opt = Object.assign({ mode: 'dm', map: 'ember', skill: 'rookie', players: 8, name: 'Runner', color: COLORS[0], primary: 'warden', vol: .7, quality: '', assist: 'on', netBots: 4 }, store.get('opt', {}));
-opt.netBots = clamp(Math.round(+opt.netBots || 0), 0, 8);
+const opt = Object.assign({ mode: 'dm', map: 'ember', skill: 'rookie', bots: 5, name: 'Runner', color: COLORS[0], helm: 0, cls: 'assault', seed: 1, primary: 'warden', vol: .7, quality: '', assist: 'on', netBots: 4 }, store.get('opt', {}));
+opt.helm = clamp(opt.helm | 0, 0, HEROES.length - 1); if (!CLASSES[opt.cls]) opt.cls = 'assault'; if (!MAPS[opt.map]) opt.map = 'ember'; if (!MODES[opt.mode]) opt.mode = 'dm'; opt.seed = (opt.seed >>> 0) || 1;
+opt.netBots = clamp(Math.round(+opt.netBots || 0), 0, 8); opt.bots = clamp(Math.round(opt.bots == null ? 5 : +opt.bots), 0, 8);
 if (!PRIMARIES.includes(opt.primary)) opt.primary = 'warden';
 if (!QUALITY[opt.quality]) opt.quality = matchMedia('(pointer: coarse)').matches ? 'medium' : 'high';
-let frameAvg = 0, game = null, renderer, hud, paused = false, inMatch = false, last = 0, lastWorld = null, fpsAcc = 0, fpsN = 0, slow = 0, resultShown = false, netKind = null;
+let vsyncP = 16.7, lastV = 0, ivs = [], ivN = 0, every = 1, pAcc = 0, pN = 0, lagN = 0, frameAvg = 0, game = null, renderer, hud, paused = false, inMatch = false, last = 0, lastWorld = null, resultShown = false, netKind = null;
 
 const saveOpt = () => store.set('opt', opt);
-function show(id) { for (const s of ['menu', 'pause', 'result', 'loading', 'help', 'online', 'lobby', 'auth', 'profile', 'board', 'install', 'armory']) $(s).hidden = s !== id; document.body.classList.toggle('playing', !id); Input.on = !id; if (id) Input.clear(); else if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); }
-function getWorld(key) { // keep one map in memory; scorch marks are repainted only when a map is rebuilt
+function show(id) { for (const s of ['menu', 'pause', 'result', 'loading', 'help', 'online', 'lobby', 'auth', 'profile', 'board', 'install', 'armory']) $(s).hidden = s !== id; document.body.classList.toggle('playing', !id); if (renderer) renderer.setMenu(!!id && id !== 'pause' && id !== 'result'); Input.on = !id; if (id) Input.clear(); else if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); }
+function getWorld(map, seed) { // keep one map in memory; scorch marks are repainted only when a map is rebuilt
+  const key = map === 'random' ? 'random:' + seed : map;
   if (lastWorld && lastWorld.key === key) return lastWorld.w;
   if (lastWorld) { for (const k of ['back', 'mini', 'sky']) lastWorld.w[k].width = 1; for (const t of lastWorld.w.tiles) if (t) t.c.width = 1; }
-  lastWorld = null; const w = new World(MAPS[key]); lastWorld = { key, w }; return w;
+  lastWorld = null; const w = new World(mapDef(map, seed)); lastWorld = { key, w }; return w;
 }
-function attract() { inMatch = false; paused = false; game = new Game(getWorld(opt.map), { mode: 'dm', attract: true, players: 6, skill: 'veteran', color: '', primary: 'warden' }); Sfx.beds(0, 0, false); }
+function attract() { inMatch = false; paused = false; game = new Game(getWorld(opt.map, opt.seed), { mode: 'dm', attract: true, players: 6, skill: 'veteran', color: '', primary: 'warden' }); Sfx.beds(0, 0, false); }
 function withLoading(text, fn) { $('loadText').textContent = text; show('loading'); const go = () => { fn(); }; setTimeout(go, 40); }
 
 function startMatch() {
   goFull();
   if (Net.role) return netStart();
-  Sfx.init(); saveOpt(); resultShown = false;
+  Sfx.init(); if (opt.map === 'random') opt.seed = newSeed(); saveOpt(); resultShown = false;
   withLoading('Building ' + MAPS[opt.map].name, () => {
-    game = new Game(getWorld(opt.map), { map: opt.map, mode: opt.mode, skill: opt.skill, players: opt.mode === 'tdm' ? Math.max(2, opt.players & ~1) : opt.players, name: opt.name || 'Runner', color: opt.color, primary: opt.primary, tiers: Arsenal.tiers() });
-    Arsenal.matchStart(game); game.onEnd = showResult; inMatch = true; paused = false; Input.clear(); Input.mx = innerWidth * .7; Input.my = innerHeight / 2; show(null); last = performance.now();
+    game = new Game(getWorld(opt.map, opt.seed), { map: opt.map, seed: opt.seed, mode: opt.mode, skill: opt.skill, bots: opt.bots, name: opt.name || 'Runner', color: opt.color, helm: opt.helm, cls: opt.cls, primary: opt.primary, tiers: Arsenal.tiers() });
+    Arsenal.matchStart(game); game.onEnd = showResult; inMatch = true; freshPace(); paused = false; Input.clear(); Input.mx = innerWidth * .7; Input.my = innerHeight / 2; show(null); last = performance.now();
   });
 }
+function newSeed() { return 1 + ((Math.random() * 2e9) >>> 0); }
 function setPause(p) { if (!inMatch || resultShown) return; paused = p; $('pRestart').hidden = !!Net.role; $('pResume').textContent = Net.role ? 'Back to the fight' : 'Resume'; $('pause').querySelector('h2').textContent = Net.role ? 'Menu · match still running' : 'Paused'; if (p) { show('pause'); Sfx.beds(0, 0, false); } else { show(null); last = performance.now(); } }
 function quit() { if (Net.role) Net.close(); withLoading('Returning to base', () => { attract(); buildMenu(); show('menu'); }); }
 function showResult() {
   if (resultShown) return; resultShown = true; Sfx.beds(0, 0, false); const m = game.me, w = game.won;
-  $('rTitle').textContent = w ? 'Victory' : w === null ? 'Draw' : game.modeId === 'tdm' ? 'Defeat' : `Finished ${game.place}${{ 1: 'st', 2: 'nd', 3: 'rd' }[game.place] || 'th'}`;
+  $('rTitle').textContent = w ? 'Victory' : w === null ? 'Draw' : game.teams ? 'Defeat' : `Finished ${game.place}${{ 1: 'st', 2: 'nd', 3: 'rd' }[game.place] || 'th'}`;
   $('result').classList.toggle('won', !!w);
-  $('rSub').textContent = game.mode.name + ' · ' + game.world.def.name + (game.modeId === 'tdm' ? ` · ${game.score[0]}–${game.score[1]}` : '');
+  $('rSub').textContent = game.mode.name + ' · ' + game.world.def.name + (game.teams ? ` · ${game.score[0]}–${game.score[1]}` : '');
   const st = [['Kills', m.kills], ['Deaths', m.deaths], ['Damage', Math.round(m.dmgDone)], ['Accuracy', m.shots ? Math.round(m.hits / m.shots * 100) + '%' : '–'], ['Headshots', m.heads], ['Best streak', m.best]];
   $('rStats').innerHTML = ''; for (const [a, b] of st) { const d = document.createElement('div'); const v = document.createElement('b'); v.textContent = b; const s = document.createElement('span'); s.textContent = a; d.append(v, s); $('rStats').append(d); }
   const tb = $('rBoard'); tb.innerHTML = ''; for (const p of game.ranked()) { const r = document.createElement('tr'); if (p === m) r.className = 'me';[p.name, p.kills, p.deaths, Math.round(p.dmgDone)].forEach((v, i) => { const d = document.createElement('td'); d.textContent = v; if (!i) d.style.setProperty('--c', p.color); r.append(d); }); tb.append(r); }
@@ -55,45 +58,87 @@ function gunThumb(id) { return tierThumb(id, Arsenal.tierOf(id)); }
 // lobby centrepiece: the chosen weapon, large, with its numbers as bars
 function fireRate(w) { return w.burst ? Math.round(w.burst * 60 / (60 / w.rpm + (w.burst - 1) * w.burstGap)) : w.rpm; }
 function showcase() {
-  const gun = opt.mode === 'gun' ? GUN_LADDER[0] : opt.mode === 'lss' ? 'kestrel' : opt.primary, w = tierGun(gun, Arsenal.tierOf(gun)), cv = $('mShow'), x = cv.getContext('2d');
+  const gun = showGun(), w = tierGun(gun, Arsenal.tierOf(gun)), H = HEROES[opt.helm] || HEROES[0];
   $('sName').textContent = w.name; $('sKind').textContent = w.kind + (w.tier ? ' · ' + ARS.TIERS[w.tier].name : ''); $('sKind').style.color = w.tier ? ARS.TIERS[w.tier].color : '';
-  x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, cv.width, cv.height);
-  const tc = w.tier ? ARS.TIERS[w.tier].color : '#f2c230', gr = x.createRadialGradient(300, 175, 8, 300, 175, 250); gr.addColorStop(0, rgba(tc, w.tier ? .3 : .18)); gr.addColorStop(1, rgba(tc, 0)); x.fillStyle = gr; x.fillRect(0, 0, cv.width, cv.height);
-  x.fillStyle = 'rgba(255,255,255,.08)'; x.fillRect(60, 196, 480, 1);
-  const s = 4.4; x.translate(300 - 12 * s, 118); drawGun(x, w, s);
+  $('sHero').textContent = H.name; $('sHeroB').textContent = H.blurb; heroShow(0);
   const rate = fireRate(w), per = w.dmg * (w.pellets || 1), range = w.pellets ? w.fall[1] * .5 : Math.min(w.fall[0], 2000);
   const rows = w.melee ? [['Damage', w.dmg / 140, Math.round(w.dmg)], ['Swings', 60 / (w.cd || .42) / 150, Math.round(60 / (w.cd || .42)) + ' / min'], ['Reach', (w.reach || 78) / 120, Math.round(w.reach || 78)], ['Mobility', (w.move - .74) / .34, Math.round(w.move * 100)], ['Lunge', (w.lunge || 0) / 240, w.lunge ? 'Yes' : 'No'], ['Special', w.smash ? 1 : w.lunge ? .8 : .5, w.smash ? 'Shockwave' : w.lunge ? 'Dash' : 'Wide arc']] : [['Damage', per / 130, w.pellets ? `${w.dmg}×${w.pellets}` : Math.round(w.dmg)], ['Fire rate', rate / 1000, rate + ' rpm'], ['Range', range / 1600, range > 1200 ? 'Long' : range > 500 ? 'Mid' : 'Short'], ['Accuracy', 1 - w.spread / 8, Math.round((1 - w.spread / 8) * 100)], ['Mobility', (w.move - .74) / .34, Math.round(w.move * 100)], ['Magazine', Math.sqrt(w.mag / 100), w.mag]];
   const host = $('mStats'); host.innerHTML = '';
   for (const [n, k, v] of rows) { const d = document.createElement('div'); d.className = 'wstat'; const a = document.createElement('span'), b = document.createElement('b'), i = document.createElement('i'); a.textContent = n; b.textContent = v; i.style.setProperty('--k', Math.round(clamp(k, .04, 1) * 100) + '%'); d.append(a, b, i); host.append(d); }
 }
+function showGun() { return opt.mode === 'gun' ? GUN_LADDER[0] : opt.mode === 'lss' ? 'kestrel' : opt.primary; }
+// the lobby centrepiece: your fighter, large, standing on a lit pad and holding the chosen weapon
+let showT = 0;
+function heroShow(dt) {
+  const cv = $('mShow'), x = cv.getContext('2d'), W = cv.width, H = cv.height, gun = showGun(), tier = Arsenal.tierOf(gun); showT += dt;
+  x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, W, H);
+  const col = opt.color, gr = x.createRadialGradient(W / 2, H * .62, 10, W / 2, H * .62, W * .48); gr.addColorStop(0, rgba(col, .42)); gr.addColorStop(.6, rgba(col, .12)); gr.addColorStop(1, rgba(col, 0)); x.fillStyle = gr; x.fillRect(0, 0, W, H);
+  // rays
+  x.save(); x.translate(W / 2, H * .62); x.rotate(showT * .12); x.fillStyle = rgba('#ffffff', .05); for (let i = 0; i < 12; i++) { x.rotate(TAU / 12); x.beginPath(); x.moveTo(0, 0); x.lineTo(W, -40); x.lineTo(W, 40); x.fill(); } x.restore();
+  // pad
+  const py = H * .86; x.fillStyle = 'rgba(0,0,0,.35)'; x.beginPath(); x.ellipse(W / 2, py + 10, 150, 30, 0, 0, TAU); x.fill();
+  x.fillStyle = '#151826'; x.beginPath(); x.ellipse(W / 2, py, 140, 26, 0, 0, TAU); x.fill(); const pg = x.createLinearGradient(0, py - 22, 0, py + 22); pg.addColorStop(0, '#4b5578'); pg.addColorStop(1, '#262c45'); x.fillStyle = pg; x.beginPath(); x.ellipse(W / 2, py - 4, 132, 20, 0, 0, TAU); x.fill();
+  x.strokeStyle = rgba(col, .9); x.lineWidth = 4; x.beginPath(); x.ellipse(W / 2, py - 4, 112 + Math.sin(showT * 3) * 4, 15, 0, 0, TAU); x.stroke();
+  drawHeroCard(x, { x: W / 2 - 24, y: py - 6, s: 4.6, helm: opt.helm, color: col, gun, tier, t: showT, dt: Math.min(dt, .05) });
+}
 function buildMenu() {
   seg($('mModes'), Object.keys(MODES).map(k => ({ k, t: MODES[k].name })), () => opt.mode, k => { opt.mode = k; blurbs(); });
-  seg($('mMaps'), Object.keys(MAPS).map(k => ({ k, t: MAPS[k].name })), () => opt.map, k => { if (opt.map === k) return; opt.map = k; blurbs(); withLoading('Building ' + MAPS[k].name, () => { attract(); show('menu'); }); });
+  seg($('mMaps'), Object.keys(MAPS).map(k => ({ k, t: MAPS[k].name })), () => opt.map, k => { if (opt.map === k && k !== 'random') return; opt.map = k; if (k === 'random') opt.seed = newSeed(); saveOpt(); blurbs(); withLoading('Building ' + MAPS[k].name, () => { attract(); show('menu'); }); });
   seg($('mSkill'), Object.keys(SKILL).map(k => ({ k, t: SKILL[k].name })), () => opt.skill, k => { opt.skill = k; });
-  seg($('mCount'), [2, 4, 6, 8, 10].map(k => ({ k, t: String(k) })), () => opt.players, k => { opt.players = k; });
-  seg($('mGun'), PRIMARIES.map(k => ({ k, t: WEAPONS[k].name, el: gunThumb(k) })), () => opt.primary, k => { opt.primary = k; blurbs(); if (Account.profile) Account.saveProfile({ primary_weapon: k }).catch(() => { }); });
-  [...$('mGun').children].forEach((b, i) => { const t = Arsenal.tierOf(PRIMARIES[i]); if (t) { b.style.setProperty('--t', ARS.TIERS[t].color); b.classList.add('tiered'); b.title = ARS.TIERS[t].name; } });
-  seg($('mColor'), COLORS.map(k => { const e = document.createElement('i'); e.style.background = k; return { k, t: '', el: e }; }), () => opt.color, k => { opt.color = k; if (Account.profile) Account.saveProfile({ color: k }).catch(() => { }); });
+  const bn = () => { $('mBotsN').textContent = opt.bots ? opt.bots + (opt.bots > 1 ? ' bots' : ' bot') : 'none, just you'; }; $('mBots').value = opt.bots; bn();
+  $('mBots').oninput = e => { opt.bots = clamp(+e.target.value | 0, 0, 8); bn(); saveOpt(); };
+  classButtons(); gunButtons();
+  seg($('mColor'), COLORS.map(k => { const e = document.createElement('i'); e.style.background = k; return { k, t: '', el: e }; }), () => opt.color, k => { opt.color = k; heroButtons(); if (Account.profile) Account.saveProfile({ color: k }).catch(() => { }); });
+  heroButtons();
   [...$('mColor').children].forEach((b, i) => b.setAttribute('aria-label', 'Armour colour ' + (i + 1)));
-  seg($('mQual'), Object.keys(QUALITY).map(k => ({ k, t: QUALITY[k].name })), () => opt.quality, k => { opt.quality = k; renderer.setQuality(k); });
+  seg($('mQual'), Object.keys(QUALITY).map(k => ({ k, t: QUALITY[k].name })), () => opt.quality, k => { opt.quality = k; every = 1; renderer.setQuality(k); });
   seg($('mAssist'), [{ k: 'off', t: 'Off' }, { k: 'on', t: 'On' }, { k: 'strong', t: 'Strong' }], () => opt.assist, k => { opt.assist = k; });
   $('mName').value = opt.name; $('mName').oninput = e => { opt.name = e.target.value.slice(0, 14); saveOpt(); };
   $('mVol').value = opt.vol; $('mVol').oninput = e => { opt.vol = +e.target.value; Sfx.init(); Sfx.setVol(opt.vol); saveOpt(); };
   blurbs();
 }
-function blurbs() { $('bMode').textContent = MODES[opt.mode].blurb; $('bMap').textContent = MAPS[opt.map].blurb; $('bGun').textContent = opt.mode === 'lss' ? 'Last Standing starts everyone with a pistol. Loot the rest.' : opt.mode === 'gun' ? `Gun Game hands out ${GUN_LADDER.length} weapons in order, ending with the knife. Your loadout is used in other modes.` : 'Your pistol is always your second weapon.'; showcase(); }
+// classes: a big button each; picking one moves your primary to one of its weapons
+function classButtons() {
+  seg($('mClass'), CLASS_IDS.map(k => { const C = CLASSES[k], e = gunThumb(C.icon); e.classList.add('clsicon'); return { k, t: C.name, el: e }; }), () => opt.cls, k => { opt.cls = k; if (CLASS_OF[opt.primary] !== k) { opt.primary = CLASSES[k].guns.find(g => PRIMARIES.includes(g)) || opt.primary; if (Account.profile) Account.saveProfile({ primary_weapon: opt.primary }).catch(() => { }); } gunButtons(); blurbs(); });
+  [...$('mClass').children].forEach((b, i) => b.style.setProperty('--c', CLASSES[CLASS_IDS[i]].color));
+}
+// your class's weapons first, marked; the rest after
+function gunButtons() {
+  const list = PRIMARIES.filter(k => CLASS_OF[k] === opt.cls).concat(PRIMARIES.filter(k => CLASS_OF[k] !== opt.cls));
+  seg($('mGun'), list.map(k => ({ k, t: WEAPONS[k].name, el: gunThumb(k) })), () => opt.primary, k => { opt.primary = k; blurbs(); if (Account.profile) Account.saveProfile({ primary_weapon: k }).catch(() => { }); });
+  [...$('mGun').children].forEach((b, i) => { const id = list[i], t = Arsenal.tierOf(id); if (t) { b.style.setProperty('--t', ARS.TIERS[t].color); b.classList.add('tiered'); b.title = ARS.TIERS[t].name; } if (CLASS_OF[id] === opt.cls) { b.classList.add('mine'); b.style.setProperty('--c', CLASSES[opt.cls].color); b.title = (b.title ? b.title + ' · ' : '') + '+20% damage for ' + CLASSES[opt.cls].name; } });
+}
+function heroButtons() { // portraits in your colour
+  seg($('mHero'), HEROES.map((H, i) => { const cv = document.createElement('canvas'); cv.width = cv.height = 64; cv.className = 'face'; drawHeroFace(cv.getContext('2d'), i, opt.color, 30, 38, 1.9); return { k: i, t: H.name, el: cv }; }), () => opt.helm, k => { opt.helm = k; blurbs(); });
+}
+function blurbs() { const C = CLASSES[opt.cls]; $('bClass').textContent = `${C.blurb} Ultimate: ${C.ult.name}. ${C.ult.blurb} Press X (or ULT) when the meter is full.`; $('sClass').textContent = C.name; $('sClass').style.setProperty('--c', C.color); $('bMode').textContent = MODES[opt.mode].blurb; $('bMap').textContent = MAPS[opt.map].blurb; $('bGun').textContent = opt.mode === 'lss' ? 'Last Standing starts everyone with a pistol. Loot the rest.' : opt.mode === 'gun' ? `Gun Game hands out ${GUN_LADDER.length} weapons in order, ending with the knife. Your loadout is used in other modes.` : 'Your pistol is always your second weapon.'; showcase(); }
 
 // ---- loop ----
 function frame() {
   requestAnimationFrame(frame);
-  const now = performance.now(), raw = clamp((now - last) / 1000, 0, .1); last = now;
+  const now = performance.now();
+  // the display's refresh period: a low percentile of recent gaps between callbacks, snapped to a common refresh rate
+  if (lastV) { const iv = now - lastV; if (iv > 2 && iv < 60) { ivs[ivN++ % 240] = iv; if (ivN % 60 === 0 && ivs.length >= 120) { const a = ivs.slice().sort((x, y) => x - y)[(ivs.length * .2) | 0]; vsyncP = [30, 60, 75, 90, 100, 120, 144, 165, 240].map(r => 1000 / r).reduce((b, q) => Math.abs(q - a) < Math.abs(b - a) ? q : b); } } } lastV = now;
+  // on 120/144 Hz screens that the game cannot fill, draw on every second refresh: an even 72 fps looks smoother than a jittery 100
+  if (every > 1 && now - last < vsyncP * (every - .5)) return;
+  const raw = clamp((now - last) / 1000, 0, .1); last = now;
   // rAF timestamps wobble by a millisecond or two; stepping by the steady average removes that micro-stutter
   if (raw > 0) { if (!frameAvg || raw > frameAvg * 1.7 || raw < frameAvg * .55) frameAvg = frameAvg ? frameAvg + (raw - frameAvg) * .1 : raw; else frameAvg += (raw - frameAvg) * .04; }
   const dt = raw > 0 && frameAvg && raw < frameAvg * 1.35 && raw > frameAvg * .7 ? frameAvg : raw;
   tick(dt);
-  if (inMatch && !paused && dt > 0) { // step quality down if the device cannot keep up
-    fpsAcc += dt; fpsN++; if (fpsAcc > 2) { const fps = fpsN / fpsAcc; fpsAcc = fpsN = 0; slow = fps < 48 ? slow + 1 : 0; if (slow >= 2 && opt.quality !== 'low' && !document.hidden) { opt.quality = opt.quality === 'high' ? 'medium' : 'low'; renderer.setQuality(opt.quality); slow = 0; } }
-  }
+  pace(raw);
+}
+function freshPace() { every = 1; lagN = pAcc = pN = 0; renderer.setQuality(opt.quality); } // each match measures again from full quality
+// keep frames on time: first pace to every second refresh on fast screens, then lower the resolution, then (in a match) the quality
+function pace(raw) {
+  if (document.hidden || !(raw > 0)) { pAcc = pN = 0; return; }
+  pAcc += raw; pN++; if (pAcc < 2) return;
+  const iv = pAcc / pN * 1000; pAcc = pN = 0;
+  if (iv <= vsyncP * every * 1.18) { lagN = 0; return; }
+  if (++lagN < 2) return; lagN = 0;
+  if (every === 1 && vsyncP < 10.5 && iv > vsyncP * 1.3) every = 2;
+  else if (renderer.dyn > .65) renderer.setScale(renderer.dyn - .1);
+  else if (inMatch && renderer.q !== QUALITY.low) renderer.setQuality(renderer.q === QUALITY.high ? 'medium' : 'low'); // for this match only; the saved choice stays
 }
 function tick(dt) {
   if (!game) return;
@@ -102,6 +147,7 @@ function tick(dt) {
   const live = !paused || (Net.role && game === Net.game); // an online match never stops
   if (paused && live && game.me) { const c = game.me.ctl; c.mx = 0; c.jet = c.fire = c.nade = c.melee = c.down = c.ads = false; }
   if (live) { game.update(dt); Net.tick(game, dt); }
+  if (!$('menu').hidden) heroShow(dt);
   renderer.draw(game, live ? dt : 0);
   hud.draw(game, inMatch && !resultShown ? renderer.v : null, dt, inMatch && Input.keys.has('Tab'));
   if (Net.role && inMatch && !resultShown && game === Net.game) { const u = clamp(Math.min(innerWidth / 1280, innerHeight / 720), .62, 1.25); hud.f(12 * u); hud.txt(Net.role === 'host' ? 'Hosting · code ' + Net.code + ' · ' + Net.peers.size + ' joined' : 'Online · ping ' + Net.ping + ' ms', 16 * u, 136 * u, '#aab3c5'); }
@@ -234,7 +280,7 @@ function initOnline() {
   const kindBlurb = () => { $('bKind').textContent = netKind === 'server' ? (Net.canServer() ? 'Through the server this page came from (' + location.host + '). Use this on a home network, or when the game is hosted online.' : 'Only works when the game is opened from server.mjs. Use peer-to-peer instead, or run: node server.mjs') : 'Direct connection between browsers over the internet. Needs internet access; a free public broker (PeerJS) introduces the players.'; };
   seg($('oKind'), kinds, () => netKind, k => { netKind = k; store.set('netKind', k); kindBlurb(); }); kindBlurb();
   const status = (t, el = 'oStatus') => { $(el).textContent = t; };
-  const me = () => ({ name: opt.name || 'Runner', color: opt.color, primary: opt.primary, tiers: Arsenal.netTiers(netKind) });
+  const me = () => ({ name: opt.name || 'Runner', color: opt.color, helm: opt.helm, cls: opt.cls, primary: opt.primary, tiers: Arsenal.netTiers(netKind) });
   const busy = b => { for (const id of ['oHost', 'oJoin']) $(id).disabled = b; };
   $('onlineBtn').onclick = () => { Sfx.init(); Sfx.ui(); status(''); show('online'); $('oCode').focus(); };
   $('oBack').onclick = () => { Net.close(); busy(false); show('menu'); };
@@ -278,8 +324,8 @@ function initOnline() {
     Sfx.init(); resultShown = false; paused = false;
     withLoading('Building ' + MAPS[m.map].name, () => {
       if (!Net.role) { quit(); return; }
-      game = new Game(getWorld(m.map), { map: m.map, mode: m.mode, skill: m.skill, roster: m.roster, role: 'client' }); Net.ready(game);
-      game.onEnd = showResult; inMatch = true; Input.clear(); Input.mx = innerWidth * .7; Input.my = innerHeight / 2; show(null); last = performance.now(); bgTicker();
+      game = new Game(getWorld(m.map, m.seed >>> 0), { map: m.map, seed: m.seed >>> 0, mode: m.mode, skill: m.skill, roster: m.roster, role: 'client' }); Net.ready(game);
+      game.onEnd = showResult; inMatch = true; freshPace(); Input.clear(); Input.mx = innerWidth * .7; Input.my = innerHeight / 2; show(null); last = performance.now(); bgTicker();
     });
   };
   Net.on.fail = why => {
@@ -291,11 +337,12 @@ function netStart() {
   Sfx.init(); saveOpt(); resultShown = false; paused = false;
   withLoading('Building ' + MAPS[opt.map].name, () => {
     if (Net.role !== 'host') { quit(); return; }
-    const o = { mode: opt.mode, map: opt.map, skill: opt.skill, players: opt.players, bots: opt.netBots };
+    if (opt.map === 'random') opt.seed = newSeed();
+    const o = { mode: opt.mode, map: opt.map, seed: opt.seed, skill: opt.skill, bots: opt.netBots };
     const roster = Net.startMatch(o);
-    game = new Game(getWorld(opt.map), { map: opt.map, mode: opt.mode, skill: opt.skill, bots: o.bots, roster, role: 'host', name: opt.name, color: opt.color, primary: opt.primary });
+    game = new Game(getWorld(opt.map, opt.seed), { map: opt.map, seed: opt.seed, mode: opt.mode, skill: opt.skill, bots: o.bots, roster, role: 'host', name: opt.name, color: opt.color, primary: opt.primary });
     Net.ready(game); Net.lobby(); Net.matchStart(o);
-    game.onEnd = showResult; inMatch = true; Input.clear(); Input.mx = innerWidth * .7; Input.my = innerHeight / 2; show(null); last = performance.now(); bgTicker();
+    game.onEnd = showResult; inMatch = true; freshPace(); Input.clear(); Input.mx = innerWidth * .7; Input.my = innerHeight / 2; show(null); last = performance.now(); bgTicker();
   });
 }
 function toLobby() {

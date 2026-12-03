@@ -95,7 +95,7 @@ This makes the confirmation and password-reset emails link back to your game. By
 - Everyone online plays through your Render server, and every message crosses it twice (player → server → host → server → player), so the server's region matters most for lag. `render.yaml` uses **Singapore** (closest to India); change `region:` to `oregon`, `ohio`, `virginia` or `frankfurt` for players elsewhere. Render can't move a running service, so changing the region (and the `name:`) makes a new service with a new address.
 - Updating the game: push to GitHub and Render redeploys on its own.
 - The match host's browser runs the simulation. The server checks results (time played, kills per second, one row per account), but a determined cheater who hosts could still bend their own numbers. Remove a bad row in Supabase's **Table Editor → match_results**.
-- **Updating an existing database:** if you ran `schema.sql` before Gun Game was added, also run [supabase/002_gun_game.sql](supabase/002_gun_game.sql) once in the SQL Editor. Without it, Gun Game results and the new primary weapons can't be saved. If you ran it before the Armory was added, run [supabase/003_armory.sql](supabase/003_armory.sql) once too; until then signed-in players see "The Armory table is missing". And run [supabase/004_more_weapons.sql](supabase/004_more_weapons.sql) so signed-in players can save the newer weapons (crossbow, flamethrower, blades and so on) as their primary.
+- **Updating an existing database:** if you ran `schema.sql` before Gun Game was added, also run [supabase/002_gun_game.sql](supabase/002_gun_game.sql) once in the SQL Editor. Without it, Gun Game results and the new primary weapons can't be saved. If you ran it before the Armory was added, run [supabase/003_armory.sql](supabase/003_armory.sql) once too; until then signed-in players see "The Armory table is missing". And run [supabase/004_more_weapons.sql](supabase/004_more_weapons.sql) so signed-in players can save the newer weapons (crossbow, flamethrower, blades and so on) as their primary. Then run [supabase/005_classes_maps.sql](supabase/005_classes_maps.sql) so Capture the Flag results, the Catacombs, Outpost and Random maps and the six newest weapons can be saved (it also makes new arsenals start with 300 tokens).
 - To run it locally with accounts: set the same three variables, then `node server.mjs`. In PowerShell: `$env:SUPABASE_URL="..."; $env:SUPABASE_ANON_KEY="..."; $env:SUPABASE_SERVICE_ROLE_KEY="..."; node server.mjs`.
 
 ## Modes and maps
@@ -105,29 +105,45 @@ This makes the confirmation and password-reset emails link back to your game. By
 | Free-for-all | First to 15 kills, 5 minutes |
 | Team Clash | Blue vs Orange, first team to 30 kills, 6 minutes |
 | Last Standing | Drop in with a pistol, 18 s to loot before weapons unlock, one life, shrinking storm |
-| Gun Game | Every kill swaps your gun for the next of 15, ending with the combat knife. A knife kill on the last level wins. Get knifed, fall or blow yourself up and you drop a level. 7 minutes; highest level wins on time |
+| Capture the Flag | Blue vs Orange, 8 minutes. Grab the enemy flag (it gives you 50 armour, but you run 10% slower), bring it to your own base while your flag is home. First to 3 captures. A dropped flag goes home after 15 s, or at once if a teammate touches it |
+| Gun Game | Every kill swaps your gun for the next of 17, ending with the combat knife. A knife kill on the last level wins. Get knifed, fall or blow yourself up and you drop a level. 7 minutes; highest level wins on time |
 
-Maps: **Ember Canyon** (sunset mesas and mine tunnels), **Glacier Rift** (hollow ice peak under the aurora), **Verdant Works** (overgrown factory with multi-floor buildings).
+Maps: **Ember Canyon** (sunset mesas and mine tunnels), **Glacier Rift** (hollow ice peak under the aurora), **Verdant Works** (overgrown factory with multi-floor buildings), **Catacombs** (torch-lit brick crypts cut into solid rock: tomb rooms, narrow halls, skull niches, a great hall), **Outpost** (desert base: watchtower, barracks, sandbag walls, HQ and a bunker tunnel underneath), **Random** (a new seeded map every match: caves, islands or a valley in a random style; online, everyone gets the same one).
 
-Weapons (24), also on the poster [art/deadshot-arsenal-poster.jpg](art/deadshot-arsenal-poster.jpg):
+**Bots:** the lobby slider sets 0 to 8 bots (0 is an empty map to practise in). Rookie bots react slowly, miss more and deal 55% damage to players; Veteran 75%; Deadeye 95%.
+
+## Classes and ultimates
+
+Pick a class in the Loadout panel. Weapons of your own class do **20% more damage** (the lobby marks them), and every class has an ultimate. The meter fills from damage you deal, kills and slowly over time; press **X** (or **ULT** on a phone) when it is full.
+
+| Class | Bonus weapons | Ultimate |
+|---|---|---|
+| Assault | Warden, Vandal, Tempest, Striker, Hornet, Viper, Swarm | **Overdrive**: 6 s of faster fire, endless ammo and extra speed |
+| Sniper | Longbow, Thunderbolt, Ranger, Quarrel, Arclight, Judge | **Deadeye**: for 6 s every shot is a rail that goes through walls and enemies |
+| Samurai | Katana, Ion Saber, Reaper, Ironclad, Sledge, knife | **Blade Storm**: flash through up to 4 nearby enemies, slashing each one |
+| Heavy | Breaker, Hailstorm, Ripper, Mauler, Goliath, Thumper, Comet, Nova, Scorcher, Buzzsaw | **Airstrike**: 7 rockets rain down on the spot you aim at |
+
+Bots pick classes too and use their ultimates.
+
+Weapons (30), the first 24 also on the poster [art/deadshot-arsenal-poster.jpg](art/deadshot-arsenal-poster.jpg):
 
 | Type | Weapons |
 |---|---|
-| Rifles | Warden (assault), Vandal (battle rifle), Tempest (3-round burst) |
-| Close range | Hornet SMG, Viper machine pistol, Breaker pump shotgun, Ripper double-barrel, Scorcher flamethrower (short-range fire stream) |
-| Long range | Ranger marksman rifle, Longbow sniper, Quarrel crossbow (heavy bolts that drop with distance) |
-| Heavy | Mauler light machine gun, Goliath rotary gun, Comet launcher, Arclight charge beam, Nova plasma cannon (slow orb that shocks enemies it passes, then a huge blast) |
+| Rifles | Warden (assault), Vandal (battle rifle), Tempest (3-round burst), Striker (fast carbine) |
+| Close range | Hornet SMG, Viper machine pistol, Breaker pump shotgun, Ripper double-barrel, Hailstorm auto shotgun, Scorcher flamethrower (short-range fire stream) |
+| Long range | Ranger marksman rifle, Longbow sniper, Thunderbolt heavy sniper, Quarrel crossbow (heavy bolts that drop with distance) |
+| Heavy | Mauler light machine gun, Goliath rotary gun, Comet launcher, Thumper grenade launcher (lobbed shells), Arclight charge beam, Nova plasma cannon (slow orb that shocks enemies it passes, then a huge blast) |
 | Special | Buzzsaw disc launcher (discs ricochet off walls up to 3 times), Swarm seeker SMG (rounds curve towards enemies) |
 | Sidearms | Kestrel pistol, Judge revolver |
-| Melee (fire to swing) | Ion Saber (dashes at an enemy in front of you), Ironclad greatsword (wide, heavy swing), Sledge war hammer (shockwave knocks back everyone near), combat knife (Gun Game) |
+| Melee (fire to swing) | Ion Saber (dashes at an enemy in front of you), Ironclad greatsword (wide, heavy swing), Sledge war hammer (shockwave knocks back everyone near), Katana (fast lunging slash), Reaper scythe (long, wide reap), combat knife (Gun Game) |
 
-Plus frag grenades and melee. Pick your primary in the lobby's Loadout panel (17 choices, everything except the launchers and the knife); the lobby shows each weapon's numbers. Every weapon also turns up as loot on the maps.
+Plus frag grenades and melee. Pick your primary in the lobby's Loadout panel (23 choices, everything except the Comet, Nova and the knife); the lobby shows each weapon's numbers. Every weapon also turns up as loot on the maps.
 
 **Aim assist** (lobby → Settings): *On* pulls your aim gently towards an enemy near your crosshair and keeps it there as they move (touch), and bends shots that only just miss (mouse and touch). *Strong* does more; *Off* turns it off.
 
 ## Armory: weapon rarities
 
-Every loadout weapon (the 17 in the Loadout panel, melee weapons included) comes in five rarities. Melee weapons get the damage upgrade only. Open **Armory** in the lobby.
+Every loadout weapon (the 23 in the Loadout panel, melee weapons included) comes in five rarities. Melee weapons get the damage upgrade only. Open **Armory** in the lobby.
 
 | Rarity | Upgrade over the plain gun |
 |---|---|
@@ -140,7 +156,7 @@ Every loadout weapon (the 17 in the Loadout panel, melee weapons included) comes
 - **Draw:** pick a weapon and draw ×1, ×10 or ×100 copies of it (1 token each). Each draw is Common 90%, Uncommon 9%, Rare 0.9%, Epic 0.09%, Legendary 0.009% (odds 10000 : 1000 : 100 : 10 : 1).
 - **Fuse:** 10 copies of a rarity make 1 of the next, so 10000 Common = 1000 Uncommon = 100 Rare = 10 Epic = 1 Legendary. **Fuse all** does every fuse it can.
 - You always fight with the best rarity you own of each gun, in every mode (also when you pick one up). Bots use plain guns.
-- **Tokens:** every player starts with 100. A finished match of at least 30 seconds pays 10, plus 2 a kill, plus 15 for a win; online matches pay 1.5×, up to 100 a match.
+- **Tokens:** every player starts with 300. A finished match of at least 30 seconds pays 25, plus 5 a kill, plus 40 for a win; online matches pay 1.5×, up to 300 a match.
 - **Guests** keep their Armory in the browser. **Signed-in players** keep it on their account: the game server does every draw and fuse itself and only adds tokens for matches it saw, so editing the browser can't create tokens or rarities. On the game server, other players see your real rarities from your account, and guests fight with Common guns. Peer-to-peer matches trust each browser.
 - To change the odds, costs, token rewards or upgrades, edit `js/arsenal.js`; the game server uses the same file.
 
@@ -151,19 +167,20 @@ Every loadout weapon (the 17 in the Loadout panel, melee weapons included) comes
 | A / D run, W or Space jetpack, S crouch / drop through grating | Left stick: move, push up to fly |
 | Mouse aim, left click fire, right click scope | Right stick: aim, push to the edge to fire |
 | R reload, Q / 1 / 2 / wheel swap, E take weapon | LOAD, SWAP, TAKE buttons |
-| G hold-and-release grenade, F melee, Tab scores, Esc pause | NADE, HIT, SCOPE, II (pause) |
+| G hold-and-release grenade, F melee, X ultimate, Tab scores, Esc pause | NADE, HIT, SCOPE, ULT dial, II (pause) |
 
 ## Code map
 
 | File | What it does |
 |---|---|
-| `js/maps.js` | Map layouts (built from islands, carved tunnels, metal and platforms) and their art themes |
+| `js/maps.js` | Map layouts (built from islands, carved tunnels, rooms cut from solid rock, metal and platforms), their art themes, and the Random map generator |
+| `js/classes.js` | Classes, their weapons and damage bonus, ultimate meter rules |
 | `js/world.js` | Collision mask, distance field, bot navigation grid, and pre-rendered scenery |
 | `js/weapons.js` | Every weapon's numbers and its vector art, plus rarity versions |
 | `js/arsenal.js`, `js/armory.js` | Rarity rules, draws, fusing and tokens (shared with the server); the Armory screen |
 | `js/player.js` | Movement, jetpack, shooting, recoil, the animated fighter, ragdolls |
 | `js/bot.js` | Bot brains: perception, goals, pathfinding, human-like aim |
-| `js/game.js` | Match rules, bullets, rockets, grenades, damage, pickups, storm, camera |
+| `js/game.js` | Match rules, bullets, rockets, grenades, damage, pickups, storm, flags, ultimates, camera |
 | `js/render.js` | Scene drawing, dynamic lighting, WebGL post-processing (bloom, shockwaves, grading) |
 | `js/net.js` | Online play: host snapshots, client prediction and interpolation, WebSocket and peer-to-peer transports |
 | `js/hud.js`, `js/input.js`, `js/audio.js`, `js/main.js` | HUD, keyboard/mouse/touch, synthesised sound, menus, lobby and main loop |
@@ -175,4 +192,4 @@ To tune a weapon, change its numbers in `js/weapons.js`. To change a map, edit i
 
 ## Performance
 
-The game picks a graphics level automatically and steps down if the frame rate stays under about 48 fps. On a slow machine, choose **Low** under Graphics in the menu.
+The game picks a graphics level automatically and keeps frames on time: on a 120/144 Hz screen it can't fill, it draws on every second refresh (an even 72 fps instead of a jittery 90 to 110); if frames are still late it lowers the resolution a step at a time, and as a last resort drops the graphics level for that match (your saved choice is kept). The scene behind the menus is drawn at lower resolution. On a slow machine, choose **Low** under Graphics in the menu.

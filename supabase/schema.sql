@@ -6,7 +6,7 @@ create table if not exists public.profiles (
   id uuid primary key references auth.users (id) on delete cascade,
   callsign text not null unique check (char_length(callsign) between 2 and 14 and callsign ~ '^[A-Za-z0-9 _.-]+$'),
   color text not null default '#ffb238' check (color ~ '^#[0-9a-fA-F]{6}$'),
-  primary_weapon text not null default 'warden' check (primary_weapon in ('warden', 'vandal', 'tempest', 'mauler', 'hornet', 'viper', 'breaker', 'ripper', 'ranger', 'longbow', 'quarrel', 'buzz', 'swarm', 'scorcher', 'saber', 'cleaver', 'sledge')),
+  primary_weapon text not null default 'warden' check (primary_weapon in ('warden', 'vandal', 'tempest', 'mauler', 'hornet', 'viper', 'breaker', 'ripper', 'ranger', 'longbow', 'quarrel', 'buzz', 'swarm', 'scorcher', 'saber', 'cleaver', 'sledge', 'katana', 'scythe', 'thunder', 'striker', 'thumper', 'hailstorm')),
   created_at timestamptz not null default now()
 );
 alter table public.profiles enable row level security;
@@ -40,8 +40,8 @@ create table if not exists public.match_results (
   id bigint generated always as identity primary key,
   user_id uuid not null references public.profiles (id) on delete cascade,
   online boolean not null default false,
-  mode text not null check (mode in ('dm', 'tdm', 'lss', 'gun')),
-  map text not null check (map in ('ember', 'glacier', 'verdant')),
+  mode text not null check (mode in ('dm', 'tdm', 'lss', 'gun', 'ctf')),
+  map text not null check (map in ('ember', 'glacier', 'verdant', 'catacombs', 'outpost', 'random')),
   kills int not null check (kills between 0 and 200),
   deaths int not null check (deaths between 0 and 200),
   damage int not null check (damage between 0 and 100000),
@@ -83,7 +83,7 @@ order by s.online_wins desc, s.online_kills desc, kd desc;
 -- ---------- the Armory: weapon rarities, draws and tokens (also in 003_armory.sql) ----------
 create table if not exists public.arsenals (
   user_id uuid primary key references public.profiles (id) on delete cascade,
-  tickets int not null default 100 check (tickets >= 0),
+  tickets int not null default 300 check (tickets >= 0),
   guns jsonb not null default '{}'::jsonb,   -- { "warden": [common, uncommon, rare, epic, legendary], ... } copies owned
   draws int not null default 0 check (draws >= 0),
   rev int not null default 0,                 -- bumped on every change, so two changes can't overwrite each other

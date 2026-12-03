@@ -36,7 +36,7 @@ const Net = {
   async join(kind, code, me) {
     this.close(); this.kind = kind; this.role = 'client'; this.me = me; this.code = code.toUpperCase();
     const cb = {
-      ready: () => { this.send({ t: 'me', name: me.name, color: me.color, primary: me.primary, tiers: me.tiers }); this.pingT = 0; },
+      ready: () => { this.send({ t: 'me', name: me.name, color: me.color, helm: me.helm, cls: me.cls, primary: me.primary, tiers: me.tiers }); this.pingT = 0; },
       msg: (_, m) => this.clientMsg(m),
       fail: why => this.fail(why), closed: why => this.fail(why),
     };
@@ -60,9 +60,9 @@ const Net = {
   },
   // everyone in the lobby plays; bots fill the rest
   startMatch(o) {
-    const humans = [{ name: this.me.name, color: this.me.color, primary: this.me.primary, tiers: this.me.tiers, me: true }, ...[...this.peers.values()].filter(p => p.ready).map(p => ({ name: p.name, color: p.color, primary: p.primary, tiers: p.tiers, cid: p.cid }))];
+    const humans = [{ name: this.me.name, color: this.me.color, helm: this.me.helm, cls: this.me.cls, primary: this.me.primary, tiers: this.me.tiers, me: true }, ...[...this.peers.values()].filter(p => p.ready).map(p => ({ name: p.name, color: p.color, helm: p.helm, cls: p.cls, primary: p.primary, tiers: p.tiers, cid: p.cid }))];
     const roster = makeRoster(o, humans);
-    for (const p of this.peers.values()) if (p.ready) this.to(p.cid, { t: 'start', map: o.map, mode: o.mode, skill: o.skill, roster: roster.map(r => ({ ...r, type: r.cid === p.cid ? 'me' : r.type === 'bot' ? 'bot' : 'remote', cid: undefined })) });
+    for (const p of this.peers.values()) if (p.ready) this.to(p.cid, { t: 'start', map: o.map, seed: o.seed, mode: o.mode, skill: o.skill, roster: roster.map(r => ({ ...r, type: r.cid === p.cid ? 'me' : r.type === 'bot' ? 'bot' : 'remote', cid: undefined })) });
     return roster;
   },
 
@@ -87,9 +87,10 @@ const Net = {
     const m = {
       t: 'S', T: +(performance.now() / 1000).toFixed(3), st: g.state, c: +g.count.toFixed(2), cl: +g.clock.toFixed(1), gr: +g.grace.toFixed(1), sc: g.score,
       P: g.players.map(p => [Math.round(p.x), Math.round(p.y), Math.round(p.vx), Math.round(p.vy), Math.round(p.aim * 1000), flags(p), Math.ceil(p.hp || 0), Math.ceil(p.shield || 0), p.alive && p.g ? WIDX[p.g.w.id] : -1, p.kills, p.deaths, p.alive ? 0 : +Math.max(0, p.respawnT).toFixed(1), p.level || 0]),
-      R: g.rockets.map(r => [Math.round(r.x), Math.round(r.y), Math.round(r.vx), Math.round(r.vy), +r.a.toFixed(2), WIDX[r.w.id]]),
+      R: g.rockets.filter(r => !(r.wait > 0)).map(r => [Math.round(r.x), Math.round(r.y), Math.round(r.vx), Math.round(r.vy), +r.a.toFixed(2), WIDX[r.w.id]]),
       G: g.grenades.map(n => [Math.round(n.x), Math.round(n.y), Math.round(n.vx), Math.round(n.vy), +n.t.toFixed(2)]),
     };
+    if (g.flags) m.F = g.flags.map(f => [Math.round(f.x), Math.round(f.y), f.carrier ? f.carrier.idx : -1, f.home ? 1 : 0]);
     const z = g.zone; if (z) m.z = [z.x, z.y, z.r, z.tx, z.ty, z.tr, z.i, z.t, z.shrinking ? 1 : 0].map(v => Math.round(v * 10) / 10);
     if (this.snapN++ % 3 === 0) {
       m.K = g.pickups.map(k => [Math.round(k.x), Math.round(k.y), KINDS.indexOf(k.kind), k.kind === 'gun' ? WIDX[k.id] : -1, k.on ? 1 : 0, k.pad ? 1 : 0]);
@@ -102,7 +103,7 @@ const Net = {
   // ---- host: messages from clients ----
   hostMsg(cid, m) {
     const peer = this.peers.get(cid); if (!peer || !m) return;
-    if (m.t === 'me') { peer.name = String(m.name || 'Runner').slice(0, 14); peer.color = COLORS.includes(m.color) ? m.color : COLORS[1]; peer.primary = ARS.GUNS.includes(m.primary) ? m.primary : 'warden'; peer.tiers = ARS.checkTiers(m.tiers); peer.ready = true; this.lobby(); return; }
+    if (m.t === 'me') { peer.name = String(m.name || 'Runner').slice(0, 14); peer.color = COLORS.includes(m.color) ? m.color : COLORS[1]; peer.primary = ARS.GUNS.includes(m.primary) ? m.primary : 'warden'; peer.helm = clamp(m.helm | 0, 0, HEROES.length - 1); peer.cls = CLASSES[m.cls] ? m.cls : 'assault'; peer.tiers = ARS.checkTiers(m.tiers); peer.ready = true; this.lobby(); return; }
     if (m.t === 'p') { this.to(cid, { t: 'P', c: m.c }); return; }
     if (m.t === 'pp') { peer.ping = m.ms | 0; return; }
     const g = this.game, p = g && g.players.find(q => q.cid === cid); if (!p) return;
@@ -116,7 +117,13 @@ const Net = {
         p.ctl.aimX = p.x + Math.cos(p.aim) * 200; p.ctl.aimY = p.sy + Math.sin(p.aim) * 200;
         break;
       }
-      case 'f': if (p.alive && g.state !== 'end') { p.shots++; p.prot = 0; g.remoteFire(p, m.w, +m.x, +m.y, m.a); } break;
+      case 'f': if (p.alive && g.state !== 'end') { p.shots++; p.prot = 0; g.remoteFire(p, m.w, +m.x, +m.y, m.a, m.u && (p.ultOn || p.cls === 'sniper')); } break;
+      case 'U': { // a remote player fired their ultimate
+        if (!p.alive || g.state !== 'play' || g.time - (p.ultNet || -99) < 12 || !CLASSES[p.cls] || CLASSES[p.cls].ult.id !== m.k) return; p.ultNet = g.time;
+        const x = +m.x || p.x, y = +m.y || p.y, pts = Array.isArray(m.pts) ? m.pts.slice(0, 6).map(q => [+q[0] || 0, +q[1] || 0]) : null;
+        if (m.k === 'strike') g.airStrike(p, x, y); if (m.k === 'storm' && pts) g.stormFx(pts);
+        g.ultFx(p, m.k, x, y, null); this.event(['u', p.idx, m.k, x, y, pts]); break;
+      }
       case 'h': {
         const q = g.players[m.i]; if (!q || !q.alive || !g.hostile(p, q) || !(p.alive || g.time - p.deathT < .4)) return;
         if (Math.hypot(q.x - m.x, q.y - 28 - m.y) > 150) return; // claim must be near where the host sees the target
@@ -164,7 +171,7 @@ const Net = {
       }
       case 'push': me.vx += m.vx; me.vy += m.vy; me.onGround = false; break;
       case 'hit': {
-        g.marker = { t: .22, head: !!m.h, kill: !!m.k }; Sfx.hit(m.h);
+        g.marker = { t: .22, head: !!m.h, kill: !!m.k }; Sfx.hit(m.h); me.addUlt((+m.d || 0) * ULT.perDmg + (m.k ? ULT.perKill : 0));
         g.fx.texts.push({ x: m.x, y: m.y - 16, n: m.d, str: String(Math.round(m.d)), color: m.h ? '#ffd23e' : '#ffffff', big: !!m.h, t: .9, vy: -80 });
         break;
       }
@@ -197,12 +204,14 @@ const Net = {
     const old = g.grenades; g.grenades = m.G.map((n, i) => ({ x: n[0], y: n[1], vx: n[2], vy: n[3], t: n[4], r: old[i] ? old[i].r : 0 }));
     if (m.z) { const z = g.zone || (g.zone = {}); [z.x, z.y, z.r, z.tx, z.ty, z.tr, z.i, z.t] = m.z; z.shrinking = !!m.z[8]; }
     if (m.K) g.pickups = m.K.map(k => ({ x: k[0], y: k[1], kind: KINDS[k[2]], id: WIDS[k[3]], on: !!k[4], pad: !!k[5], t: 0 }));
+    if (m.F && g.flags) m.F.forEach((a, i) => { const f = g.flags[i]; if (!f) return; const c = a[2] >= 0 ? g.players[a[2]] : null; if (f.carrier && f.carrier !== c) f.carrier.flag = null; f.carrier = c; if (c) c.flag = f; else { f.x = a[0]; f.y = a[1]; } f.home = !!a[3]; });
     if (m.B) { const ob = g.barrels; g.barrels = m.B.map(b => ob.find(o => o.x === b[0] && o.y === b[1]) || { x: b[0], y: b[1], hp: 36, t: 0 }); }
   },
   applyEvent(g, e) {
     const P = i => i >= 0 ? g.players[i] : null;
     switch (e[0]) {
-      case 'f': { const p = P(e[1]); if (p && p !== g.me && p.alive) g.remoteFire(p, e[2], e[3], e[4], e[5]); break; }
+      case 'f': { const p = P(e[1]); if (p && p !== g.me && p.alive) g.remoteFire(p, e[2], e[3], e[4], e[5], e[6]); break; }
+      case 'u': { const p = P(e[1]); if (p && p !== g.me) g.ultFx(p, e[2], e[3], e[4], e[5]); break; }
       case 'b': g.fx.boom(e[1], e[2], e[3]); break;
       case 'x': { const p = P(e[1]); if (!p) return; p.alive = true; g.kill(p, P(e[2]), { w: e[3] >= 0 ? WEAPONS[WIDS[e[3]]] : null, how: e[4], head: !!e[5], ang: e[6], blast: !!e[7] }); break; }
       case 'a': g.say(e[1], e[2], false, !!e[3]); if (e[4]) Sfx.horn(); break;
@@ -230,11 +239,11 @@ const Net = {
   },
 };
 
-function flags(p) { return (p.alive ? 1 : 0) | (p.onGround ? 2 : 0) | (p.crouch ? 4 : 0) | (p.jetOn ? 8 : 0) | ((p.adsOn !== undefined ? p.adsOn : p.ctl.ads && p.adsT > .3) ? 16 : 0) | (p.reloadT > 0 ? 32 : 0) | (p.face < 0 ? 64 : 0) | (p.out ? 128 : 0) | (p.meleeT > 0 ? 256 : 0); }
+function flags(p) { return (p.alive ? 1 : 0) | (p.onGround ? 2 : 0) | (p.crouch ? 4 : 0) | (p.jetOn ? 8 : 0) | ((p.adsOn !== undefined ? p.adsOn : p.ctl.ads && p.adsT > .3) ? 16 : 0) | (p.reloadT > 0 ? 32 : 0) | (p.face < 0 ? 64 : 0) | (p.out ? 128 : 0) | (p.meleeT > 0 ? 256 : 0) | (p.ultT > 0 ? 512 : 0); }
 function unflags(p, f) {
   p.onGround = !!(f & 2); p.crouch = !!(f & 4); p.jetOn = !!(f & 8); p.adsOn = !!(f & 16); p.face = f & 64 ? -1 : 1;
   if (f & 32) { if (p.reloadT <= 0 && p.g) p.reloadT = p.g.w.reload; } else p.reloadT = 0;
-  if (f & 256 && !p.meleeOn && p !== (p.game && p.game.me)) p.meleeT = .22; p.meleeOn = !!(f & 256); // show other fighters' swings
+  if (f & 256 && !p.meleeOn && p !== (p.game && p.game.me)) p.meleeT = .22; p.meleeOn = !!(f & 256); p.ultOn = !!(f & 512); // show other fighters' swings
 }
 
 // ---- transport: our own relay (server.mjs) ----
