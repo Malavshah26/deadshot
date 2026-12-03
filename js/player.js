@@ -21,7 +21,8 @@ class Player {
     this.cur = 0;
     for (const s of this.scarf) { s.x = s.px = x; s.y = s.py = y - 40; }
   }
-  gun(id) { const w = WEAPONS[id]; return { w, ammo: w.mag, reserve: w.reserve }; }
+  gun(id) { const w = this.wep(id); return { w, ammo: w.mag, reserve: w.reserve }; }
+  wep(id) { return tierGun(id, this.tiers ? this.tiers[id] : 0); } // this fighter's copy of a gun, at their rarity
   get g() { return this.slots[this.cur] || this.slots[1 - this.cur]; }
   get h() { return lerp(BODY_H, 38, this.crouchT); }
   get sx() { return this.x; }

@@ -1,9 +1,9 @@
 // Deadshot service worker: makes the game installable and keeps a copy so it opens fast and works offline (solo).
 // Game files: try the network first (so updates show up straight away), fall back to the saved copy after a few
 // seconds or when offline. Libraries from CDNs have fixed versions, so the saved copy is used first.
-const CACHE = 'deadshot-v2';
+const CACHE = 'deadshot-v3';
 const SHELL = ['./', 'index.html', 'style.css', 'config.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png',
-  ...['util', 'audio', 'weapons', 'maps', 'world', 'fx', 'player', 'bot', 'game', 'render', 'input', 'hud', 'account', 'net', 'main'].map(n => `js/${n}.js`)];
+  ...['util', 'audio', 'weapons', 'arsenal', 'maps', 'world', 'fx', 'player', 'bot', 'game', 'render', 'input', 'hud', 'account', 'net', 'armory', 'main'].map(n => `js/${n}.js`)];
 const CDN = /^https:\/\/(cdn\.jsdelivr\.net|unpkg\.com)\//;
 
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
@@ -13,7 +13,7 @@ self.addEventListener('fetch', e => {
   const q = e.request; if (q.method !== 'GET') return;
   const url = new URL(q.url);
   if (CDN.test(q.url)) { e.respondWith(caches.match(q).then(hit => hit || fetch(q).then(r => { if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(q, copy)); } return r; }))); return; }
-  if (url.origin !== location.origin || url.pathname === '/ws' || url.pathname === '/healthz') return;
+  if (url.origin !== location.origin || url.pathname === '/ws' || url.pathname === '/healthz' || url.pathname.startsWith('/api/')) return;
   e.respondWith(networkFirst(q));
 });
 async function networkFirst(q) {

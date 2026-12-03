@@ -95,7 +95,7 @@ This makes the confirmation and password-reset emails link back to your game. By
 - Everyone online plays through your Render server, so pick a Render region near your players.
 - Updating the game: push to GitHub and Render redeploys on its own.
 - The match host's browser runs the simulation. The server checks results (time played, kills per second, one row per account), but a determined cheater who hosts could still bend their own numbers. Remove a bad row in Supabase's **Table Editor → match_results**.
-- **Updating an existing database:** if you ran `schema.sql` before Gun Game was added, also run [supabase/002_gun_game.sql](supabase/002_gun_game.sql) once in the SQL Editor. Without it, Gun Game results and the new primary weapons can't be saved.
+- **Updating an existing database:** if you ran `schema.sql` before Gun Game was added, also run [supabase/002_gun_game.sql](supabase/002_gun_game.sql) once in the SQL Editor. Without it, Gun Game results and the new primary weapons can't be saved. If you ran it before the Armory was added, run [supabase/003_armory.sql](supabase/003_armory.sql) once too; until then signed-in players see "The Armory table is missing".
 - To run it locally with accounts: set the same three variables, then `node server.mjs`. In PowerShell: `$env:SUPABASE_URL="..."; $env:SUPABASE_ANON_KEY="..."; $env:SUPABASE_SERVICE_ROLE_KEY="..."; node server.mjs`.
 
 ## Modes and maps
@@ -123,6 +123,25 @@ Plus frag grenades and melee. Pick your primary in the lobby's Loadout panel; th
 
 **Aim assist** (lobby → Settings): *On* pulls your aim gently towards an enemy near your crosshair and keeps it there as they move (touch), and bends shots that only just miss (mouse and touch). *Strong* does more; *Off* turns it off.
 
+## Armory: weapon rarities
+
+Every loadout weapon (Warden, Vandal, Tempest, Mauler, Hornet, Viper, Breaker, Ripper, Ranger, Longbow) comes in five rarities. Open **Armory** in the lobby.
+
+| Rarity | Upgrade over the plain gun |
+|---|---|
+| Common | The plain gun |
+| Uncommon | +4% damage, 5% faster reload |
+| Rare | +8% damage, 10% faster reload, +10% magazine, 5% tighter spread |
+| Epic | +12% damage, 15% faster reload, +20% magazine, 10% tighter spread |
+| Legendary | +16% damage, 20% faster reload, +30% magazine, 20% tighter spread, gold glow |
+
+- **Draw:** pick a weapon and draw ×1, ×10 or ×100 copies of it (1 token each). Each draw is Common 90%, Uncommon 9%, Rare 0.9%, Epic 0.09%, Legendary 0.009% (odds 10000 : 1000 : 100 : 10 : 1).
+- **Fuse:** 10 copies of a rarity make 1 of the next, so 10000 Common = 1000 Uncommon = 100 Rare = 10 Epic = 1 Legendary. **Fuse all** does every fuse it can.
+- You always fight with the best rarity you own of each gun, in every mode (also when you pick one up). Bots use plain guns.
+- **Tokens:** every player starts with 100. A finished match of at least 30 seconds pays 10, plus 2 a kill, plus 15 for a win; online matches pay 1.5×, up to 100 a match.
+- **Guests** keep their Armory in the browser. **Signed-in players** keep it on their account: the game server does every draw and fuse itself and only adds tokens for matches it saw, so editing the browser can't create tokens or rarities. On the game server, other players see your real rarities from your account, and guests fight with Common guns. Peer-to-peer matches trust each browser.
+- To change the odds, costs, token rewards or upgrades, edit `js/arsenal.js`; the game server uses the same file.
+
 ## Controls
 
 | Desktop | Phone |
@@ -138,7 +157,8 @@ Plus frag grenades and melee. Pick your primary in the lobby's Loadout panel; th
 |---|---|
 | `js/maps.js` | Map layouts (built from islands, carved tunnels, metal and platforms) and their art themes |
 | `js/world.js` | Collision mask, distance field, bot navigation grid, and pre-rendered scenery |
-| `js/weapons.js` | Every weapon's numbers and its vector art |
+| `js/weapons.js` | Every weapon's numbers and its vector art, plus rarity versions |
+| `js/arsenal.js`, `js/armory.js` | Rarity rules, draws, fusing and tokens (shared with the server); the Armory screen |
 | `js/player.js` | Movement, jetpack, shooting, recoil, the animated fighter, ragdolls |
 | `js/bot.js` | Bot brains: perception, goals, pathfinding, human-like aim |
 | `js/game.js` | Match rules, bullets, rockets, grenades, damage, pickups, storm, camera |

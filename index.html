@@ -60,7 +60,31 @@
       <fieldset><legend><label for="mVol">Sound</label></legend><input id="mVol" type="range" min="0" max="1" step="0.05"></fieldset>
     </aside>
   </div>
-  <footer class="startbar"><button id="howBtn" class="ghost" type="button">Controls</button><button id="onlineBtn" class="ghost" type="button">Online</button><button id="play" class="go" type="button">Start</button></footer>
+  <footer class="startbar"><button id="howBtn" class="ghost" type="button">Controls</button><button id="armoryBtn" class="ghost armorybtn" type="button">Armory <b id="armoryTok">0</b></button><button id="onlineBtn" class="ghost" type="button">Online</button><button id="play" class="go" type="button">Start</button></footer>
+</section>
+
+<section id="armory" class="screen lobby" hidden>
+  <header class="topbar">
+    <div class="brand"><h1>Armory</h1><p class="tag">Draw weapons · fuse copies · upgrade rarity</p></div>
+    <div class="tokens" aria-label="Tokens"><b id="arTokens">0</b><span>tokens</span></div>
+    <button id="arBack" class="ghost small" type="button">Back</button>
+  </header>
+  <div class="armorybody">
+    <aside class="col" aria-label="Weapons"><h3 class="sect">Weapons</h3><div id="arList" class="arlist"></div></aside>
+    <div class="col arstage">
+      <div class="showhead"><b id="arName"></b><span id="arTier"></span></div>
+      <canvas id="arShow" width="600" height="190" aria-hidden="true"></canvas>
+      <h3 class="sect">Draw</h3>
+      <div class="ardraw"><button id="arD1" class="go" type="button">Draw ×1<small></small></button><button id="arD10" class="go" type="button">Draw ×10<small></small></button><button id="arD100" class="go" type="button">Draw ×100<small></small></button></div>
+      <div id="arPull" class="arpull" aria-live="polite"></div>
+      <p id="arOdds" class="blurb"></p>
+      <h3 class="sect">Rarity</h3>
+      <div id="arTiers" class="artiers"></div>
+      <div class="btns"><button id="arFuseAll" class="ghost" type="button">Fuse all</button></div>
+      <p id="arEarn" class="blurb"></p>
+      <p id="arStatus" class="blurb status" role="status"></p>
+    </div>
+  </div>
 </section>
 
 <section id="online" class="screen center" hidden>
@@ -135,7 +159,7 @@
 </section>
 
 <section id="result" class="screen center" hidden>
-  <div class="card wide"><h2 id="rTitle"></h2><p id="rSub" class="blurb"></p><div id="rStats" class="stats"></div><p id="rSaved" class="blurb"></p>
+  <div class="card wide"><h2 id="rTitle"></h2><p id="rSub" class="blurb"></p><div id="rStats" class="stats"></div><p id="rTokens" class="blurb tokline"></p><p id="rSaved" class="blurb"></p>
     <div class="tbl"><table><thead><tr><th>Fighter</th><th>Kills</th><th>Deaths</th><th>Damage</th></tr></thead><tbody id="rBoard"></tbody></table></div>
     <div class="btns"><button id="rAgain" class="go" type="button">Play again</button><button id="rMenu" class="ghost" type="button">Menu</button></div></div>
 </section>
@@ -144,6 +168,7 @@
 <script src="js/util.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/weapons.js"></script>
+<script src="js/arsenal.js"></script>
 <script src="js/maps.js"></script>
 <script src="js/world.js"></script>
 <script src="js/fx.js"></script>
@@ -155,6 +180,7 @@
 <script src="js/hud.js"></script>
 <script src="js/account.js"></script>
 <script src="js/net.js"></script>
+<script src="js/armory.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

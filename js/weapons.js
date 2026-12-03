@@ -156,3 +156,31 @@ function bakeGuns() {
 }
 function drawGun(ctx, w, s = 1) { ctx.drawImage(w.sprite, -GUN_OX * s, -GUN_OY * s, GUN_W * s, GUN_H * s); }
 function drawSil(ctx, w, s = 1) { ctx.drawImage(w.sil, -GUN_OX * s, -GUN_OY * s, GUN_W * s, GUN_H * s); }
+
+// ----- rarities (js/arsenal.js): Common is the plain gun; higher tiers are upgraded copies with a coloured finish -----
+const TIER_GUNS = {};
+function tierGun(id, t) {
+  const base = WEAPONS[id]; t = t | 0;
+  if (!base || t <= 0 || t >= ARS.TIERS.length || base.melee || !ARS.GUNS.includes(id)) return base;
+  const k = id + ':' + t; if (TIER_GUNS[k]) return TIER_GUNS[k];
+  const B = ARS.BOOST[t], w = Object.create(base); // everything else (id, art, sounds) comes from the plain gun
+  w.tier = t; w.dmg = base.dmg * B.dmg; w.mag = Math.round(base.mag * B.mag); w.reload = base.reload * B.reload; w.spread = base.spread * B.spread;
+  if (base.reserve !== Infinity) w.reserve = Math.round(base.reserve * B.mag);
+  let sp = null; Object.defineProperty(w, 'sprite', { get() { return sp || (base.sprite ? (sp = paintTier(base.sprite, t)) : undefined); } });
+  return TIER_GUNS[k] = w;
+}
+// the plain sprite with the tier's colour worked into the finish; Epic and Legendary also glow
+function paintTier(src, t) {
+  const col = ARS.TIERS[t].color, c = mkCanvas(src.width, src.height), x = c.getContext('2d');
+  if (t >= 3) { x.shadowColor = col; x.shadowBlur = t === 4 ? 26 : 16; x.drawImage(src, 0, 0); x.shadowBlur = 0; }
+  x.drawImage(src, 0, 0);
+  x.globalCompositeOperation = 'source-atop';
+  x.globalAlpha = [0, .2, .26, .32, .36][t]; x.fillStyle = col; x.fillRect(0, 0, c.width, c.height); x.globalAlpha = 1;
+  if (t >= 2) { // a bright sheen across the body
+    const g = x.createLinearGradient(0, 0, c.width, c.height * .6);
+    g.addColorStop(.25, 'rgba(255,255,255,0)'); g.addColorStop(.42, 'rgba(255,255,255,' + (t === 4 ? .45 : .25) + ')'); g.addColorStop(.5, 'rgba(255,255,255,0)');
+    x.fillStyle = g; x.fillRect(0, 0, c.width, c.height);
+  }
+  return c;
+}
+function tierOf(w) { return (w && w.tier) | 0; }

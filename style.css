@@ -119,6 +119,48 @@ tr.me td { background: rgba(242, 194, 48, .12); }
 #profile .two { align-items: start; }
 #aTabs .seg { flex: 1; text-align: center; }
 
+/* ---------- armory: rarities, draws, fusing ---------- */
+#armory { display: grid; grid-template-rows: auto 1fr; gap: 12px; --t: #b9c0cc; background: radial-gradient(ellipse at 60% 40%, rgba(20, 22, 26, .7), rgba(8, 10, 12, .94)); padding: max(14px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left)); }
+.tokens { margin-left: auto; display: flex; align-items: baseline; gap: 6px; padding: 4px 14px; border: 1px solid var(--line2); background: rgba(255, 255, 255, .05); }
+.tokens b { font-size: 24px; color: var(--acc); font-variant-numeric: tabular-nums; }
+.tokens span { color: var(--dim); font-size: 11px; letter-spacing: .18em; text-transform: uppercase; }
+.armorybtn b { margin-left: 6px; padding: 1px 7px; background: var(--acc); color: #15120a; font-size: 12px; letter-spacing: .04em; }
+.armorybody { display: grid; grid-template-columns: minmax(240px, 320px) 1fr; gap: 14px; min-height: 0; }
+.arlist { display: grid; gap: 4px; }
+.argun { display: grid; grid-template-columns: 70px 1fr auto; align-items: center; gap: 8px; text-align: left; padding: 3px 10px 3px 6px; min-height: 42px; border-left: 3px solid var(--t); }
+.argun .gun { width: 70px; }
+.argun small { color: var(--t); font-size: 10px; letter-spacing: .16em; text-transform: uppercase; font-weight: 700; }
+.arstage { overflow-x: hidden; }
+.arstage .showhead span { font-weight: 700; }
+#arShow { width: 100%; max-width: 600px; height: auto; display: block; margin: 0 auto; filter: drop-shadow(0 12px 18px rgba(0, 0, 0, .55)); }
+.ardraw { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.ardraw .go { padding: 6px 8px; font-size: 15px; letter-spacing: .12em; display: grid; justify-items: center; line-height: 1.15; }
+.ardraw .go small { font-size: 11px; letter-spacing: .1em; opacity: .75; font-weight: 600; }
+.arpull { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; min-height: 0; }
+.arpull:empty { display: none; }
+.arpull.hit { padding: 8px; background: radial-gradient(ellipse at center, color-mix(in srgb, var(--t) 22%, transparent), transparent 70%); }
+.arhit { flex-basis: 100%; margin: 0 0 2px; color: var(--t); font-size: 22px; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; text-shadow: 0 0 18px var(--t); animation: pop .5s ease-out; }
+.arcard { display: grid; justify-items: center; gap: 2px; padding: 4px 8px 5px; min-width: 96px; background: linear-gradient(180deg, color-mix(in srgb, var(--t) 22%, transparent), rgba(0, 0, 0, .35)); border: 1px solid var(--t); animation: deal .35s ease-out both; }
+.arcard .gun { width: 96px; }
+.arcard small { color: var(--t); font-size: 10px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
+.arcard.sum { min-width: 110px; padding: 8px 12px; }
+.arcard.sum b { font-size: 24px; }
+@keyframes deal { from { opacity: 0; transform: translateY(10px) scale(.9); } }
+@keyframes pop { from { opacity: 0; transform: scale(1.4); } }
+.artiers { display: grid; gap: 4px; }
+.artier { display: grid; grid-template-columns: 110px 64px 1fr auto; align-items: center; gap: 10px; padding: 6px 10px; background: rgba(255, 255, 255, .035); border-left: 3px solid var(--t); }
+.artier b { color: var(--t); text-transform: uppercase; letter-spacing: .12em; font-size: 13px; }
+.artier .cnt { font-variant-numeric: tabular-nums; font-weight: 700; }
+.artier small { color: var(--dim); font-size: 12px; }
+.artier.on { background: color-mix(in srgb, var(--t) 14%, transparent); }
+.artier.on small { color: var(--text); }
+.artier .ghost.small { min-height: 30px; padding: 2px 10px; font-size: 11px; letter-spacing: .08em; }
+.ghost:disabled { opacity: .4; cursor: not-allowed; border-color: var(--line); }
+.guns .seg.tiered { border-left: 3px solid var(--t); }
+.guns .seg.tiered span { color: var(--t); }
+.tokline:empty { display: none; }
+.tokline { color: var(--acc); font-weight: 600; }
+
 /* ---------- small screens: one column that scrolls ---------- */
 @media (max-width: 980px) {
   #menu { grid-template-rows: auto 1fr auto; overflow: hidden; }
@@ -128,6 +170,12 @@ tr.me td { background: rgba(242, 194, 48, .12); }
   .show { padding: 6px 8px; }
   #mShow { max-height: 120px; object-fit: contain; }
   .startbar .go { flex: 1; min-width: 0; }
+  #armory { overflow: hidden; }
+  .armorybody { grid-template-columns: 1fr; grid-auto-rows: max-content; overflow-y: auto; gap: 10px; }
+  .arlist { grid-template-columns: repeat(2, 1fr); }
+  #arShow { max-height: 110px; object-fit: contain; }
+  .artier { grid-template-columns: 90px 50px 1fr; }
+  .artier .ghost.small { grid-column: 1 / -1; }
 }
 @media (max-width: 620px) { .two, .cols { grid-template-columns: 1fr; gap: 0; } .cols dl + dl { margin-top: 6px; } .stats { grid-template-columns: repeat(3, 1fr); } .card { padding: 18px; } .tag { display: none; } .wstats { gap: 6px 14px; } }
 @media (max-height: 520px) { h1 { font-size: 26px; } .topbar { padding-bottom: 6px; } .seg { min-height: 32px; padding: 4px 8px; font-size: 13px; } .modes .seg { min-height: 34px; } .blurb { font-size: 12px; margin-top: 3px; } fieldset { margin-bottom: 8px; } .go { min-height: 42px; } .startbar .go { min-height: 46px; font-size: 18px; } .ghost { min-height: 40px; } #mShow { max-height: 90px; } }

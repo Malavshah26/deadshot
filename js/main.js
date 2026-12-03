@@ -9,7 +9,7 @@ if (!QUALITY[opt.quality]) opt.quality = matchMedia('(pointer: coarse)').matches
 let frameAvg = 0, game = null, renderer, hud, paused = false, inMatch = false, last = 0, lastWorld = null, fpsAcc = 0, fpsN = 0, slow = 0, resultShown = false, netKind = null;
 
 const saveOpt = () => store.set('opt', opt);
-function show(id) { for (const s of ['menu', 'pause', 'result', 'loading', 'help', 'online', 'lobby', 'auth', 'profile', 'board', 'install']) $(s).hidden = s !== id; document.body.classList.toggle('playing', !id); Input.on = !id; if (id) Input.clear(); else if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); }
+function show(id) { for (const s of ['menu', 'pause', 'result', 'loading', 'help', 'online', 'lobby', 'auth', 'profile', 'board', 'install', 'armory']) $(s).hidden = s !== id; document.body.classList.toggle('playing', !id); Input.on = !id; if (id) Input.clear(); else if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); }
 function getWorld(key) { // keep one map in memory; scorch marks are repainted only when a map is rebuilt
   if (lastWorld && lastWorld.key === key) return lastWorld.w;
   if (lastWorld) { for (const k of ['back', 'mini', 'sky']) lastWorld.w[k].width = 1; for (const t of lastWorld.w.tiles) if (t) t.c.width = 1; }
@@ -23,8 +23,8 @@ function startMatch() {
   if (Net.role) return netStart();
   Sfx.init(); saveOpt(); resultShown = false;
   withLoading('Building ' + MAPS[opt.map].name, () => {
-    game = new Game(getWorld(opt.map), { map: opt.map, mode: opt.mode, skill: opt.skill, players: opt.mode === 'tdm' ? Math.max(2, opt.players & ~1) : opt.players, name: opt.name || 'Runner', color: opt.color, primary: opt.primary });
-    game.onEnd = showResult; inMatch = true; paused = false; Input.clear(); Input.mx = innerWidth * .7; Input.my = innerHeight / 2; show(null); last = performance.now();
+    game = new Game(getWorld(opt.map), { map: opt.map, mode: opt.mode, skill: opt.skill, players: opt.mode === 'tdm' ? Math.max(2, opt.players & ~1) : opt.players, name: opt.name || 'Runner', color: opt.color, primary: opt.primary, tiers: Arsenal.tiers() });
+    Arsenal.matchStart(game); game.onEnd = showResult; inMatch = true; paused = false; Input.clear(); Input.mx = innerWidth * .7; Input.my = innerHeight / 2; show(null); last = performance.now();
   });
 }
 function setPause(p) { if (!inMatch || resultShown) return; paused = p; $('pRestart').hidden = !!Net.role; $('pResume').textContent = Net.role ? 'Back to the fight' : 'Resume'; $('pause').querySelector('h2').textContent = Net.role ? 'Menu · match still running' : 'Paused'; if (p) { show('pause'); Sfx.beds(0, 0, false); } else { show(null); last = performance.now(); } }
@@ -38,6 +38,8 @@ function showResult() {
   $('rStats').innerHTML = ''; for (const [a, b] of st) { const d = document.createElement('div'); const v = document.createElement('b'); v.textContent = b; const s = document.createElement('span'); s.textContent = a; d.append(v, s); $('rStats').append(d); }
   const tb = $('rBoard'); tb.innerHTML = ''; for (const p of game.ranked()) { const r = document.createElement('tr'); if (p === m) r.className = 'me';[p.name, p.kills, p.deaths, Math.round(p.dmgDone)].forEach((v, i) => { const d = document.createElement('td'); d.textContent = v; if (!i) d.style.setProperty('--c', p.color); r.append(d); }); tb.append(r); }
   $('rAgain').textContent = Net.role ? 'Back to lobby' : 'Play again'; $('rMenu').textContent = Net.role ? 'Leave' : 'Menu';
+  const tk = $('rTokens'), g0 = game; tk.textContent = '';
+  Arsenal.matchEnd(game).then(n => { if (n && game === g0 && resultShown) tk.textContent = `+${n} tokens · ${Arsenal.a.tickets} to spend in the Armory`; }).catch(() => { });
   const sv = $('rSaved'); sv.textContent = '';
   if (Account.profile && !Net.role) { sv.textContent = 'Saving to your profile…'; Account.recordOffline(game).then(ok => { sv.textContent = ok ? 'Saved to your profile. Matches against bots don\'t count on the leaderboard.' : game.time < 30 ? 'Too short to save.' : 'Could not save this match.'; }); }
   else if (Account.profile && Net.role && Net.kind === 'server') sv.textContent = 'The server records online results for signed-in players.';
@@ -49,14 +51,14 @@ function showResult() {
 function seg(host, items, cur, on) {
   host.innerHTML = ''; for (const it of items) { const b = document.createElement('button'); b.type = 'button'; b.className = 'seg'; b.setAttribute('aria-pressed', it.k === cur()); if (it.el) b.append(it.el); const s = document.createElement('span'); s.textContent = it.t; b.append(s); b.onclick = () => { Sfx.init(); Sfx.ui(); on(it.k); for (const q of host.children) q.setAttribute('aria-pressed', q === b); saveOpt(); }; host.append(b); }
 }
-function gunThumb(id) { const c = mkCanvas(128, 50); c.className = 'gun'; const x = c.getContext('2d'); x.translate(50, 30); drawGun(x, WEAPONS[id], 1.05); return c; }
+function gunThumb(id) { return tierThumb(id, Arsenal.tierOf(id)); }
 // lobby centrepiece: the chosen weapon, large, with its numbers as bars
 function fireRate(w) { return w.burst ? Math.round(w.burst * 60 / (60 / w.rpm + (w.burst - 1) * w.burstGap)) : w.rpm; }
 function showcase() {
-  const gun = opt.mode === 'gun' ? GUN_LADDER[0] : opt.mode === 'lss' ? 'kestrel' : opt.primary, w = WEAPONS[gun], cv = $('mShow'), x = cv.getContext('2d');
-  $('sName').textContent = w.name; $('sKind').textContent = w.kind;
+  const gun = opt.mode === 'gun' ? GUN_LADDER[0] : opt.mode === 'lss' ? 'kestrel' : opt.primary, w = tierGun(gun, Arsenal.tierOf(gun)), cv = $('mShow'), x = cv.getContext('2d');
+  $('sName').textContent = w.name; $('sKind').textContent = w.kind + (w.tier ? ' · ' + ARS.TIERS[w.tier].name : ''); $('sKind').style.color = w.tier ? ARS.TIERS[w.tier].color : '';
   x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, cv.width, cv.height);
-  const gr = x.createRadialGradient(300, 175, 8, 300, 175, 250); gr.addColorStop(0, 'rgba(242,194,48,.18)'); gr.addColorStop(1, 'rgba(242,194,48,0)'); x.fillStyle = gr; x.fillRect(0, 0, cv.width, cv.height);
+  const tc = w.tier ? ARS.TIERS[w.tier].color : '#f2c230', gr = x.createRadialGradient(300, 175, 8, 300, 175, 250); gr.addColorStop(0, rgba(tc, w.tier ? .3 : .18)); gr.addColorStop(1, rgba(tc, 0)); x.fillStyle = gr; x.fillRect(0, 0, cv.width, cv.height);
   x.fillStyle = 'rgba(255,255,255,.08)'; x.fillRect(60, 196, 480, 1);
   const s = 4.4; x.translate(300 - 12 * s, 118); drawGun(x, w, s);
   const rate = fireRate(w), per = w.dmg * (w.pellets || 1), range = w.pellets ? w.fall[1] * .5 : Math.min(w.fall[0], 2000);
@@ -70,6 +72,7 @@ function buildMenu() {
   seg($('mSkill'), Object.keys(SKILL).map(k => ({ k, t: SKILL[k].name })), () => opt.skill, k => { opt.skill = k; });
   seg($('mCount'), [2, 4, 6, 8, 10].map(k => ({ k, t: String(k) })), () => opt.players, k => { opt.players = k; });
   seg($('mGun'), PRIMARIES.map(k => ({ k, t: WEAPONS[k].name, el: gunThumb(k) })), () => opt.primary, k => { opt.primary = k; blurbs(); if (Account.profile) Account.saveProfile({ primary_weapon: k }).catch(() => { }); });
+  [...$('mGun').children].forEach((b, i) => { const t = Arsenal.tierOf(PRIMARIES[i]); if (t) { b.style.setProperty('--t', ARS.TIERS[t].color); b.classList.add('tiered'); b.title = ARS.TIERS[t].name; } });
   seg($('mColor'), COLORS.map(k => { const e = document.createElement('i'); e.style.background = k; return { k, t: '', el: e }; }), () => opt.color, k => { opt.color = k; if (Account.profile) Account.saveProfile({ color: k }).catch(() => { }); });
   [...$('mColor').children].forEach((b, i) => b.setAttribute('aria-label', 'Armour colour ' + (i + 1)));
   seg($('mQual'), Object.keys(QUALITY).map(k => ({ k, t: QUALITY[k].name })), () => opt.quality, k => { opt.quality = k; renderer.setQuality(k); });
@@ -111,7 +114,7 @@ function boot() {
   document.addEventListener('visibilitychange', () => { if (document.hidden && inMatch) setPause(true); });
   addEventListener('blur', () => { if (inMatch && !paused && !Input.touch && !window.__noAutoPause && !Net.role) setPause(true); });
   $('play').onclick = startMatch; $('pResume').onclick = () => setPause(false); $('pRestart').onclick = startMatch; $('pQuit').onclick = quit; $('rAgain').onclick = () => Net.role ? toLobby() : startMatch(); $('rMenu').onclick = quit;
-  initOnline(); initAccounts(); initApp();
+  initOnline(); initAccounts(); initApp(); initArmory();
   let from = 'menu'; for (const b of ['howBtn', 'pHow']) $(b).onclick = () => { from = b === 'howBtn' ? 'menu' : 'pause'; show('help'); }; $('helpBack').onclick = () => show(from);
   buildMenu();
   withLoading('Building ' + MAPS[opt.map].name, () => { attract(); show('menu'); last = performance.now(); requestAnimationFrame(frame); });
@@ -136,7 +139,7 @@ function initApp() {
 // ---- accounts ----
 let authMode = 'in', pfColor = null;
 function initAccounts() {
-  Account.on(ev => acctChanged(ev));
+  Account.on(ev => { acctChanged(ev); if (ev !== 'PROFILE') Arsenal.sync(); });
   Account.init().then(ok => { if (ok) { $('acct').hidden = false; acctChanged('INIT'); } });
   $('acctMain').onclick = () => { Sfx.init(); Sfx.ui(); Account.profile ? openProfile() : openAuth('in'); };
   $('acctBoard').onclick = () => { Sfx.init(); Sfx.ui(); openBoard(); };
@@ -231,7 +234,7 @@ function initOnline() {
   const kindBlurb = () => { $('bKind').textContent = netKind === 'server' ? (Net.canServer() ? 'Through the server this page came from (' + location.host + '). Use this on a home network, or when the game is hosted online.' : 'Only works when the game is opened from server.mjs. Use peer-to-peer instead, or run: node server.mjs') : 'Direct connection between browsers over the internet. Needs internet access; a free public broker (PeerJS) introduces the players.'; };
   seg($('oKind'), kinds, () => netKind, k => { netKind = k; store.set('netKind', k); kindBlurb(); }); kindBlurb();
   const status = (t, el = 'oStatus') => { $(el).textContent = t; };
-  const me = () => ({ name: opt.name || 'Runner', color: opt.color, primary: opt.primary });
+  const me = () => ({ name: opt.name || 'Runner', color: opt.color, primary: opt.primary, tiers: Arsenal.netTiers(netKind) });
   const busy = b => { for (const id of ['oHost', 'oJoin']) $(id).disabled = b; };
   $('onlineBtn').onclick = () => { Sfx.init(); Sfx.ui(); status(''); show('online'); $('oCode').focus(); };
   $('oBack').onclick = () => { Net.close(); busy(false); show('menu'); };
@@ -311,5 +314,5 @@ function bgTicker() {
 }
 
 // test hooks: advance the simulation without a visible window
-window.__ds = { get game() { return game; }, get renderer() { return renderer; }, opt, start: startMatch, net: Net, toLobby, advance(sec) { for (let t = 0; t < sec; t += 1 / 60) { if (game) game.update(1 / 60); } renderer.draw(game, 1 / 60); hud.draw(game, inMatch && !resultShown ? renderer.v : null, 1 / 60); } };
+window.__ds = { arsenal: Arsenal, get game() { return game; }, get renderer() { return renderer; }, opt, start: startMatch, net: Net, toLobby, advance(sec) { for (let t = 0; t < sec; t += 1 / 60) { if (game) game.update(1 / 60); } renderer.draw(game, 1 / 60); hud.draw(game, inMatch && !resultShown ? renderer.v : null, 1 / 60); } };
 boot();

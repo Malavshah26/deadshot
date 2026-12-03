@@ -140,7 +140,7 @@ class Hud {
     const grad = c.createLinearGradient(x, 0, x + W, 0); grad.addColorStop(0, 'rgba(0,0,0,0)'); grad.addColorStop(.25, 'rgba(0,0,0,.45)'); grad.addColorStop(1, 'rgba(0,0,0,.55)'); c.fillStyle = grad; c.fillRect(x, y, W, H);
     c.fillStyle = HC.white; c.fillRect(x + W - 2, y, 2, H);
     this.sil(wp, x + 62 * u, y + 32 * u, .82 * u, p.swapT > 0 ? 1 - p.swapT / .3 * .7 : .95);
-    this.cap(wp.name, x + 12 * u, y + 13 * u, 10, HC.white, 'left', 700); this.cap(wp.melee ? 'melee' : wp.burst ? 'burst' : wp.beam ? 'charge' : wp.auto ? 'auto' : 'single', x + 12 * u, y + H - 6 * u, 8.5, HC.dim);
+    this.cap(wp.name, x + 12 * u, y + 13 * u, 10, wp.tier ? ARS.TIERS[wp.tier].color : HC.white, 'left', 700); if (wp.tier) { c.fillStyle = ARS.TIERS[wp.tier].color; c.fillRect(x + W - 2, y, 2, H); } this.cap(wp.melee ? 'melee' : wp.burst ? 'burst' : wp.beam ? 'charge' : wp.auto ? 'auto' : 'single', x + 12 * u, y + H - 6 * u, 8.5, HC.dim);
     const r = x + W - 12 * u;
     if (wp.melee) { this.cap('knife', r, y + 38 * u, 16, HC.acc, 'right', 700); }
     else {
@@ -160,7 +160,7 @@ class Hud {
       const sl = p.slots[i]; if (!sl) continue; const on = i === p.cur, bx = x + W * .3, bw = W * .7;
       this.box(bx, sy, bw, sh, on ? 'rgba(242,241,236,.14)' : 'rgba(0,0,0,.35)', null); if (on) { c.fillStyle = HC.white; c.fillRect(bx, sy, 2, sh); }
       if (!t) this.cap(String(i + 1), bx + 9 * u, sy + 16 * u, 9.5, on ? HC.white : HC.faint, 'left', 700);
-      this.sil(sl.w, bx + 52 * u, sy + 12 * u, .3 * u, on ? .95 : .45); this.cap(sl.w.name, bx + 86 * u, sy + 16 * u, 9, on ? HC.white : HC.dim);
+      this.sil(sl.w, bx + 52 * u, sy + 12 * u, .3 * u, on ? .95 : .45); this.cap(sl.w.name, bx + 86 * u, sy + 16 * u, 9, sl.w.tier ? ARS.TIERS[sl.w.tier].color : on ? HC.white : HC.dim);
       this.f(11 * u, 600); this.txt(sl.w.melee ? '' : sl.ammo + (sl.reserve === Infinity ? '' : ' / ' + sl.reserve), bx + bw - 8 * u, sy + 16 * u, sl.ammo || sl.w.melee ? (on ? HC.white : HC.dim) : HC.red, 'right', false);
       if (t) Input.taps.push({ id: 'slot' + i, x: bx, y: sy - 6 * u, w: bw, h: sh + 10 * u });
       sy -= sh + 3 * u;

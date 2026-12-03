@@ -15,9 +15,9 @@ class Game {
     this.time = 0; this.clock = this.mode.time; this.acc = 0; this.scale = 1; this.state = this.attract ? 'play' : 'count'; this.count = 2.6; this.endT = 0;
     this.players = []; this.bullets = []; this.rockets = []; this.grenades = []; this.ragdolls = []; this.pickups = []; this.barrels = []; this.shocks = []; this.feed = []; this.dirs = [];
     this.score = [0, 0]; this.fx = new FX(this); this.cam = { x: world.W / 2, y: 900, z: 1, kx: 0, ky: 0, rot: 0 }; this.marker = { t: 0, head: false, kill: false }; this.ann = null; this.hurtFx = 0; this.viewH = 760; this.me = null; this.zone = null; this.grace = o.mode === 'lss' ? 18 : 0; this.firstBlood = false; this.near = null;
-    const roster = o.roster || makeRoster(o, this.attract ? [] : [{ name: o.name, color: o.color, primary: o.primary, me: true }]);
+    const roster = o.roster || makeRoster(o, this.attract ? [] : [{ name: o.name, color: o.color, primary: o.primary, tiers: o.tiers, me: true }]);
     roster.forEach((r, i) => {
-      const p = new Player(this, { name: r.name, color: r.color, team: r.team, helm: r.helm, primary: r.primary, human: r.type !== 'bot', cid: r.cid, idx: i });
+      const p = new Player(this, { name: r.name, color: r.color, team: r.team, helm: r.helm, primary: r.primary, tiers: ARS.checkTiers(r.tiers), human: r.type !== 'bot', cid: r.cid, idx: i });
       p.level = 0; if (r.type === 'me') this.me = p;
       else if (this.role === 'client' || r.type === 'remote') p.puppet = true;
       else p.bot = new Bot(p, o.skill);
@@ -170,7 +170,7 @@ class Game {
   }
   // a shot someone else fired: bullets plus the look and sound of it
   remoteFire(p, wi, ox, oy, angs) {
-    const w = WEAPONS[WIDS[wi]]; if (!w || !Array.isArray(angs) || !angs.length || angs.length > 12) return;
+    const w = WEAPONS[WIDS[wi]] && p.wep(WIDS[wi]); if (!w || !Array.isArray(angs) || !angs.length || angs.length > 12) return;
     this.fire(p, w, ox, oy, angs); p.lastFire = 0; p.back = Math.min(9, p.back + 2 + w.kick * .7); p.kickA = Math.min(.5, p.kickA + w.kick * DEG * .8);
     this.fx.muzzle(p, w, ox, oy, angs[0]); Sfx.shot(w, ox, oy, false); this.fx.addShake(w.shake * .25, p.x, p.y);
   }
@@ -286,7 +286,7 @@ class Game {
     } else if (p.level > 0) p.level--; // falling or blowing yourself up costs a level
   }
   giveLevel(p) {
-    const w = WEAPONS[GUN_LADDER[p.level]];
+    const w = p.wep(GUN_LADDER[p.level]);
     p.slots = [{ w, ammo: w.mag, reserve: w.melee ? 0 : Infinity }, null]; p.cur = 0; p.swapT = .3; p.reloadT = 0; p.charge = 0; p.spin = 0; p.burstLeft = 0; p.bloom = 0;
     if (p.cid != null) { p.iv = (p.iv || 0) + 1; Net.to(p.cid, { t: 'inv', iv: p.iv, s: [[WIDX[w.id], w.mag, w.melee ? 0 : -1], null], c: 0, n: p.nades, hp: Math.ceil(p.hp), sh: Math.ceil(p.shield), kind: 'lvl', id: w.id, lv: p.level, x: Math.round(p.x), y: Math.round(p.y) }); }
     if (p === this.me) { Sfx.swap(); this.fx.text(p.x, p.y - 84, 'Level ' + (p.level + 1) + ' · ' + w.name, '#ffd23e', true); }
@@ -338,14 +338,14 @@ class Game {
     if (k.kind === 'med') { if (p.hp >= 100) return false; p.hp = Math.min(100, p.hp + 50); return true; }
     if (k.kind === 'shield') { if (p.shield >= 50) return false; p.shield = 50; return true; }
     if (k.kind === 'nade') { if (p.nades >= 4) return false; p.nades = Math.min(4, p.nades + 2); return true; }
-    const own = p.slots.find(s => s && s.w.id === k.id), w = WEAPONS[k.id];
+    const own = p.slots.find(s => s && s.w.id === k.id), w = p.wep(k.id);
     if (own) { const cap = w.reserve * 1.5; if (own.reserve >= cap) return false; own.reserve = Math.min(cap, own.reserve + (k.ammo !== undefined ? k.ammo + k.reserve : w.mag * 2)); return true; }
     const e = p.slots.indexOf(null); if (e >= 0) { p.slots[e] = { w, ammo: k.ammo !== undefined ? k.ammo : w.mag, reserve: k.reserve !== undefined ? k.reserve : w.reserve }; p.cur = e; p.swapT = .22; p.reloadT = 0; return true; }
     if (p.bot) { const i = p.slots.findIndex(s => WORTH[s.w.id] < WORTH[k.id] || s.ammo + s.reserve <= 0); if (i >= 0) { p.cur = i; this.swapGun(p, k); return true; } }
     return false;
   }
   swapGun(p, k) {
-    const old = p.slots[p.cur], w = WEAPONS[k.id]; p.slots[p.cur] = { w, ammo: k.ammo !== undefined ? k.ammo : w.mag, reserve: k.reserve !== undefined ? k.reserve : w.reserve }; p.swapT = .25; p.reloadT = 0; p.charge = 0; p.bloom = 0;
+    const old = p.slots[p.cur], w = p.wep(k.id); p.slots[p.cur] = { w, ammo: k.ammo !== undefined ? k.ammo : w.mag, reserve: k.reserve !== undefined ? k.reserve : w.reserve }; p.swapT = .25; p.reloadT = 0; p.charge = 0; p.bloom = 0;
     if (old && old.w.id !== 'kestrel') this.pickups.push({ x: p.x, y: p.y - 22, vy: -120, kind: 'gun', id: old.w.id, ammo: old.ammo, reserve: old.reserve, on: true, life: 20, fall: true });
   }
   // a remote player asked to swap for the weapon at their feet
@@ -407,7 +407,7 @@ function makeRoster(o, humans) {
   const out = [];
   for (let i = 0; i < n; i++) {
     const h = humans[i], team = o.mode === 'tdm' ? i % 2 : i;
-    out.push({ name: h ? (h.name || 'Runner').slice(0, 14) : names[i % names.length], color: o.mode === 'tdm' ? TEAM_COL[team] : h ? h.color || COLORS[i % COLORS.length] : cols[i % cols.length] || COLORS[i % COLORS.length], team, helm: h ? 0 : i % 4, primary: h ? h.primary : null, type: h ? (h.me ? 'me' : 'remote') : 'bot', cid: h ? h.cid : undefined });
+    out.push({ name: h ? (h.name || 'Runner').slice(0, 14) : names[i % names.length], color: o.mode === 'tdm' ? TEAM_COL[team] : h ? h.color || COLORS[i % COLORS.length] : cols[i % cols.length] || COLORS[i % COLORS.length], team, helm: h ? 0 : i % 4, primary: h ? h.primary : null, tiers: h ? ARS.checkTiers(h.tiers) : null, type: h ? (h.me ? 'me' : 'remote') : 'bot', cid: h ? h.cid : undefined });
   }
   return out;
 }

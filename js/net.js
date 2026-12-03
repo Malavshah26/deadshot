@@ -36,7 +36,7 @@ const Net = {
   async join(kind, code, me) {
     this.close(); this.kind = kind; this.role = 'client'; this.me = me; this.code = code.toUpperCase();
     const cb = {
-      ready: () => { this.send({ t: 'me', name: me.name, color: me.color, primary: me.primary }); this.pingT = 0; },
+      ready: () => { this.send({ t: 'me', name: me.name, color: me.color, primary: me.primary, tiers: me.tiers }); this.pingT = 0; },
       msg: (_, m) => this.clientMsg(m),
       fail: why => this.fail(why), closed: why => this.fail(why),
     };
@@ -60,7 +60,7 @@ const Net = {
   },
   // everyone in the lobby plays; bots fill the rest
   startMatch(o) {
-    const humans = [{ name: this.me.name, color: this.me.color, primary: this.me.primary, me: true }, ...[...this.peers.values()].filter(p => p.ready).map(p => ({ name: p.name, color: p.color, primary: p.primary, cid: p.cid }))];
+    const humans = [{ name: this.me.name, color: this.me.color, primary: this.me.primary, tiers: this.me.tiers, me: true }, ...[...this.peers.values()].filter(p => p.ready).map(p => ({ name: p.name, color: p.color, primary: p.primary, tiers: p.tiers, cid: p.cid }))];
     const roster = makeRoster(o, humans);
     for (const p of this.peers.values()) if (p.ready) this.to(p.cid, { t: 'start', map: o.map, mode: o.mode, skill: o.skill, roster: roster.map(r => ({ ...r, type: r.cid === p.cid ? 'me' : r.type === 'bot' ? 'bot' : 'remote', cid: undefined })) });
     return roster;
@@ -102,7 +102,7 @@ const Net = {
   // ---- host: messages from clients ----
   hostMsg(cid, m) {
     const peer = this.peers.get(cid); if (!peer || !m) return;
-    if (m.t === 'me') { peer.name = String(m.name || 'Runner').slice(0, 14); peer.color = COLORS.includes(m.color) ? m.color : COLORS[1]; peer.primary = WEAPONS[m.primary] && !WEAPONS[m.primary].rocket && !WEAPONS[m.primary].melee ? m.primary : 'warden'; peer.ready = true; this.lobby(); return; }
+    if (m.t === 'me') { peer.name = String(m.name || 'Runner').slice(0, 14); peer.color = COLORS.includes(m.color) ? m.color : COLORS[1]; peer.primary = WEAPONS[m.primary] && !WEAPONS[m.primary].rocket && !WEAPONS[m.primary].melee ? m.primary : 'warden'; peer.tiers = ARS.checkTiers(m.tiers); peer.ready = true; this.lobby(); return; }
     if (m.t === 'p') { this.to(cid, { t: 'P', c: m.c }); return; }
     if (m.t === 'pp') { peer.ping = m.ms | 0; return; }
     const g = this.game, p = g && g.players.find(q => q.cid === cid); if (!p) return;
@@ -154,7 +154,7 @@ const Net = {
         break;
       }
       case 'inv': {
-        me.iv = m.iv; me.slots = m.s.map(s => s && WEAPONS[WIDS[s[0]]] ? { w: WEAPONS[WIDS[s[0]]], ammo: s[1], reserve: s[2] < 0 ? Infinity : s[2] } : null); while (me.slots.length < 2) me.slots.push(null);
+        me.iv = m.iv; me.slots = m.s.map(s => s && WEAPONS[WIDS[s[0]]] ? { w: me.wep(WIDS[s[0]]), ammo: s[1], reserve: s[2] < 0 ? Infinity : s[2] } : null); while (me.slots.length < 2) me.slots.push(null);
         const was = me.cur; me.cur = m.c; if (!me.slots[me.cur]) me.cur = 1 - me.cur; if (m.kind === 'gun' || m.kind === 'lvl' || was !== me.cur) { me.swapT = .22; me.burstLeft = 0; me.reloadT = 0; me.charge = 0; }
         me.nades = m.n; me.hp = m.hp; me.shield = m.sh;
         if (m.kind === 'lvl') { me.level = m.lv; Sfx.swap(); if (WEAPONS[m.id]) g.fx.text(me.x, me.y - 84, 'Level ' + (m.lv + 1) + ' · ' + WEAPONS[m.id].name, '#ffd23e', true); break; }

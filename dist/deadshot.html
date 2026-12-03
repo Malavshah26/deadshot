@@ -131,6 +131,48 @@ tr.me td { background: rgba(242, 194, 48, .12); }
 #profile .two { align-items: start; }
 #aTabs .seg { flex: 1; text-align: center; }
 
+/* ---------- armory: rarities, draws, fusing ---------- */
+#armory { display: grid; grid-template-rows: auto 1fr; gap: 12px; --t: #b9c0cc; background: radial-gradient(ellipse at 60% 40%, rgba(20, 22, 26, .7), rgba(8, 10, 12, .94)); padding: max(14px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left)); }
+.tokens { margin-left: auto; display: flex; align-items: baseline; gap: 6px; padding: 4px 14px; border: 1px solid var(--line2); background: rgba(255, 255, 255, .05); }
+.tokens b { font-size: 24px; color: var(--acc); font-variant-numeric: tabular-nums; }
+.tokens span { color: var(--dim); font-size: 11px; letter-spacing: .18em; text-transform: uppercase; }
+.armorybtn b { margin-left: 6px; padding: 1px 7px; background: var(--acc); color: #15120a; font-size: 12px; letter-spacing: .04em; }
+.armorybody { display: grid; grid-template-columns: minmax(240px, 320px) 1fr; gap: 14px; min-height: 0; }
+.arlist { display: grid; gap: 4px; }
+.argun { display: grid; grid-template-columns: 70px 1fr auto; align-items: center; gap: 8px; text-align: left; padding: 3px 10px 3px 6px; min-height: 42px; border-left: 3px solid var(--t); }
+.argun .gun { width: 70px; }
+.argun small { color: var(--t); font-size: 10px; letter-spacing: .16em; text-transform: uppercase; font-weight: 700; }
+.arstage { overflow-x: hidden; }
+.arstage .showhead span { font-weight: 700; }
+#arShow { width: 100%; max-width: 600px; height: auto; display: block; margin: 0 auto; filter: drop-shadow(0 12px 18px rgba(0, 0, 0, .55)); }
+.ardraw { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.ardraw .go { padding: 6px 8px; font-size: 15px; letter-spacing: .12em; display: grid; justify-items: center; line-height: 1.15; }
+.ardraw .go small { font-size: 11px; letter-spacing: .1em; opacity: .75; font-weight: 600; }
+.arpull { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; min-height: 0; }
+.arpull:empty { display: none; }
+.arpull.hit { padding: 8px; background: radial-gradient(ellipse at center, color-mix(in srgb, var(--t) 22%, transparent), transparent 70%); }
+.arhit { flex-basis: 100%; margin: 0 0 2px; color: var(--t); font-size: 22px; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; text-shadow: 0 0 18px var(--t); animation: pop .5s ease-out; }
+.arcard { display: grid; justify-items: center; gap: 2px; padding: 4px 8px 5px; min-width: 96px; background: linear-gradient(180deg, color-mix(in srgb, var(--t) 22%, transparent), rgba(0, 0, 0, .35)); border: 1px solid var(--t); animation: deal .35s ease-out both; }
+.arcard .gun { width: 96px; }
+.arcard small { color: var(--t); font-size: 10px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
+.arcard.sum { min-width: 110px; padding: 8px 12px; }
+.arcard.sum b { font-size: 24px; }
+@keyframes deal { from { opacity: 0; transform: translateY(10px) scale(.9); } }
+@keyframes pop { from { opacity: 0; transform: scale(1.4); } }
+.artiers { display: grid; gap: 4px; }
+.artier { display: grid; grid-template-columns: 110px 64px 1fr auto; align-items: center; gap: 10px; padding: 6px 10px; background: rgba(255, 255, 255, .035); border-left: 3px solid var(--t); }
+.artier b { color: var(--t); text-transform: uppercase; letter-spacing: .12em; font-size: 13px; }
+.artier .cnt { font-variant-numeric: tabular-nums; font-weight: 700; }
+.artier small { color: var(--dim); font-size: 12px; }
+.artier.on { background: color-mix(in srgb, var(--t) 14%, transparent); }
+.artier.on small { color: var(--text); }
+.artier .ghost.small { min-height: 30px; padding: 2px 10px; font-size: 11px; letter-spacing: .08em; }
+.ghost:disabled { opacity: .4; cursor: not-allowed; border-color: var(--line); }
+.guns .seg.tiered { border-left: 3px solid var(--t); }
+.guns .seg.tiered span { color: var(--t); }
+.tokline:empty { display: none; }
+.tokline { color: var(--acc); font-weight: 600; }
+
 /* ---------- small screens: one column that scrolls ---------- */
 @media (max-width: 980px) {
   #menu { grid-template-rows: auto 1fr auto; overflow: hidden; }
@@ -140,6 +182,12 @@ tr.me td { background: rgba(242, 194, 48, .12); }
   .show { padding: 6px 8px; }
   #mShow { max-height: 120px; object-fit: contain; }
   .startbar .go { flex: 1; min-width: 0; }
+  #armory { overflow: hidden; }
+  .armorybody { grid-template-columns: 1fr; grid-auto-rows: max-content; overflow-y: auto; gap: 10px; }
+  .arlist { grid-template-columns: repeat(2, 1fr); }
+  #arShow { max-height: 110px; object-fit: contain; }
+  .artier { grid-template-columns: 90px 50px 1fr; }
+  .artier .ghost.small { grid-column: 1 / -1; }
 }
 @media (max-width: 620px) { .two, .cols { grid-template-columns: 1fr; gap: 0; } .cols dl + dl { margin-top: 6px; } .stats { grid-template-columns: repeat(3, 1fr); } .card { padding: 18px; } .tag { display: none; } .wstats { gap: 6px 14px; } }
 @media (max-height: 520px) { h1 { font-size: 26px; } .topbar { padding-bottom: 6px; } .seg { min-height: 32px; padding: 4px 8px; font-size: 13px; } .modes .seg { min-height: 34px; } .blurb { font-size: 12px; margin-top: 3px; } fieldset { margin-bottom: 8px; } .go { min-height: 42px; } .startbar .go { min-height: 46px; font-size: 18px; } .ghost { min-height: 40px; } #mShow { max-height: 90px; } }
@@ -200,7 +248,31 @@ tr.me td { background: rgba(242, 194, 48, .12); }
       <fieldset><legend><label for="mVol">Sound</label></legend><input id="mVol" type="range" min="0" max="1" step="0.05"></fieldset>
     </aside>
   </div>
-  <footer class="startbar"><button id="howBtn" class="ghost" type="button">Controls</button><button id="onlineBtn" class="ghost" type="button">Online</button><button id="play" class="go" type="button">Start</button></footer>
+  <footer class="startbar"><button id="howBtn" class="ghost" type="button">Controls</button><button id="armoryBtn" class="ghost armorybtn" type="button">Armory <b id="armoryTok">0</b></button><button id="onlineBtn" class="ghost" type="button">Online</button><button id="play" class="go" type="button">Start</button></footer>
+</section>
+
+<section id="armory" class="screen lobby" hidden>
+  <header class="topbar">
+    <div class="brand"><h1>Armory</h1><p class="tag">Draw weapons · fuse copies · upgrade rarity</p></div>
+    <div class="tokens" aria-label="Tokens"><b id="arTokens">0</b><span>tokens</span></div>
+    <button id="arBack" class="ghost small" type="button">Back</button>
+  </header>
+  <div class="armorybody">
+    <aside class="col" aria-label="Weapons"><h3 class="sect">Weapons</h3><div id="arList" class="arlist"></div></aside>
+    <div class="col arstage">
+      <div class="showhead"><b id="arName"></b><span id="arTier"></span></div>
+      <canvas id="arShow" width="600" height="190" aria-hidden="true"></canvas>
+      <h3 class="sect">Draw</h3>
+      <div class="ardraw"><button id="arD1" class="go" type="button">Draw ×1<small></small></button><button id="arD10" class="go" type="button">Draw ×10<small></small></button><button id="arD100" class="go" type="button">Draw ×100<small></small></button></div>
+      <div id="arPull" class="arpull" aria-live="polite"></div>
+      <p id="arOdds" class="blurb"></p>
+      <h3 class="sect">Rarity</h3>
+      <div id="arTiers" class="artiers"></div>
+      <div class="btns"><button id="arFuseAll" class="ghost" type="button">Fuse all</button></div>
+      <p id="arEarn" class="blurb"></p>
+      <p id="arStatus" class="blurb status" role="status"></p>
+    </div>
+  </div>
 </section>
 
 <section id="online" class="screen center" hidden>
@@ -275,7 +347,7 @@ tr.me td { background: rgba(242, 194, 48, .12); }
 </section>
 
 <section id="result" class="screen center" hidden>
-  <div class="card wide"><h2 id="rTitle"></h2><p id="rSub" class="blurb"></p><div id="rStats" class="stats"></div><p id="rSaved" class="blurb"></p>
+  <div class="card wide"><h2 id="rTitle"></h2><p id="rSub" class="blurb"></p><div id="rStats" class="stats"></div><p id="rTokens" class="blurb tokline"></p><p id="rSaved" class="blurb"></p>
     <div class="tbl"><table><thead><tr><th>Fighter</th><th>Kills</th><th>Deaths</th><th>Damage</th></tr></thead><tbody id="rBoard"></tbody></table></div>
     <div class="btns"><button id="rAgain" class="go" type="button">Play again</button><button id="rMenu" class="ghost" type="button">Menu</button></div></div>
 </section>
@@ -668,6 +740,108 @@ function bakeGuns() {
 }
 function drawGun(ctx, w, s = 1) { ctx.drawImage(w.sprite, -GUN_OX * s, -GUN_OY * s, GUN_W * s, GUN_H * s); }
 function drawSil(ctx, w, s = 1) { ctx.drawImage(w.sil, -GUN_OX * s, -GUN_OY * s, GUN_W * s, GUN_H * s); }
+
+// ----- rarities (js/arsenal.js): Common is the plain gun; higher tiers are upgraded copies with a coloured finish -----
+const TIER_GUNS = {};
+function tierGun(id, t) {
+  const base = WEAPONS[id]; t = t | 0;
+  if (!base || t <= 0 || t >= ARS.TIERS.length || base.melee || !ARS.GUNS.includes(id)) return base;
+  const k = id + ':' + t; if (TIER_GUNS[k]) return TIER_GUNS[k];
+  const B = ARS.BOOST[t], w = Object.create(base); // everything else (id, art, sounds) comes from the plain gun
+  w.tier = t; w.dmg = base.dmg * B.dmg; w.mag = Math.round(base.mag * B.mag); w.reload = base.reload * B.reload; w.spread = base.spread * B.spread;
+  if (base.reserve !== Infinity) w.reserve = Math.round(base.reserve * B.mag);
+  let sp = null; Object.defineProperty(w, 'sprite', { get() { return sp || (base.sprite ? (sp = paintTier(base.sprite, t)) : undefined); } });
+  return TIER_GUNS[k] = w;
+}
+// the plain sprite with the tier's colour worked into the finish; Epic and Legendary also glow
+function paintTier(src, t) {
+  const col = ARS.TIERS[t].color, c = mkCanvas(src.width, src.height), x = c.getContext('2d');
+  if (t >= 3) { x.shadowColor = col; x.shadowBlur = t === 4 ? 26 : 16; x.drawImage(src, 0, 0); x.shadowBlur = 0; }
+  x.drawImage(src, 0, 0);
+  x.globalCompositeOperation = 'source-atop';
+  x.globalAlpha = [0, .2, .26, .32, .36][t]; x.fillStyle = col; x.fillRect(0, 0, c.width, c.height); x.globalAlpha = 1;
+  if (t >= 2) { // a bright sheen across the body
+    const g = x.createLinearGradient(0, 0, c.width, c.height * .6);
+    g.addColorStop(.25, 'rgba(255,255,255,0)'); g.addColorStop(.42, 'rgba(255,255,255,' + (t === 4 ? .45 : .25) + ')'); g.addColorStop(.5, 'rgba(255,255,255,0)');
+    x.fillStyle = g; x.fillRect(0, 0, c.width, c.height);
+  }
+  return c;
+}
+function tierOf(w) { return (w && w.tier) | 0; }
+
+</script>
+<script>
+'use strict';
+// ---------- weapon rarities: draws, fusing, and what each tier changes ----------
+// Only rules and numbers here, no page code: server.mjs loads this same file, so the game server and the
+// game always agree. Tune the economy below.
+var ARS = {
+  TIERS: [
+    { id: 'common', name: 'Common', color: '#b9c0cc' },
+    { id: 'uncommon', name: 'Uncommon', color: '#5ad16a' },
+    { id: 'rare', name: 'Rare', color: '#3f9dff' },
+    { id: 'epic', name: 'Epic', color: '#b468ff' },
+    { id: 'legendary', name: 'Legendary', color: '#ffb52e' },
+  ],
+  // the weapons you can upgrade (the loadout primaries)
+  GUNS: ['warden', 'vandal', 'tempest', 'mauler', 'hornet', 'viper', 'breaker', 'ripper', 'ranger', 'longbow'],
+  // relative chance of each tier on one draw: 10000 : 1000 : 100 : 10 : 1 (about 90% / 9% / 0.9% / 0.09% / 0.009%)
+  ODDS: [10000, 1000, 100, 10, 1],
+  // copies of one tier that fuse into one of the next: 10000 Common = 1000 Uncommon = 100 Rare = 10 Epic = 1 Legendary
+  FUSE: 10,
+  COST: 1, // tokens per draw
+  START: 100, // tokens a new arsenal starts with
+  MAX_DRAW: 100, // most draws at once
+  // what a tier does to the gun. Common is the plain gun. reload is a time multiplier (lower = faster)
+  BOOST: [
+    { dmg: 1, mag: 1, reload: 1, spread: 1 },
+    { dmg: 1.04, mag: 1, reload: .95, spread: 1 },
+    { dmg: 1.08, mag: 1.1, reload: .9, spread: .95 },
+    { dmg: 1.12, mag: 1.2, reload: .85, spread: .9 },
+    { dmg: 1.16, mag: 1.3, reload: .8, spread: .8 },
+  ],
+  // tokens for a finished match
+  earn(kills, won, online) { return Math.min(100, Math.round((10 + 2 * Math.max(0, kills | 0) + (won ? 15 : 0)) * (online ? 1.5 : 1))); },
+
+  fresh() { return { tickets: this.START, guns: {}, draws: 0 }; },
+  clean(a) {
+    const o = { tickets: Math.max(0, Math.floor(+(a && a.tickets) || 0)), guns: {}, draws: Math.max(0, Math.floor(+(a && a.draws) || 0)) };
+    for (const g of this.GUNS) { const c = a && a.guns && a.guns[g]; if (Array.isArray(c)) o.guns[g] = this.TIERS.map((_, i) => Math.max(0, Math.floor(+c[i] || 0))); }
+    return o;
+  },
+  counts(a, g) { return a.guns[g] || this.TIERS.map(() => 0); },
+  // the tier a gun is used at: the best one owned (Common if none)
+  tier(a, g) { const c = a.guns[g]; if (c) for (let t = this.TIERS.length - 1; t > 0; t--) if (c[t] > 0) return t; return 0; },
+  tiers(a) { const o = {}; for (const g of this.GUNS) { const t = this.tier(a, g); if (t) o[g] = t; } return o; },
+  roll(r) { let x = r * this.ODDS.reduce((s, v) => s + v, 0); for (let t = 0; t < this.ODDS.length; t++) { x -= this.ODDS[t]; if (x < 0) return t; } return 0; },
+  // n draws for one weapon; rand() gives numbers in [0, 1). Returns the new arsenal and how many of each tier came out
+  draw(a, g, n, rand) {
+    n = Math.floor(+n);
+    if (!this.GUNS.includes(g)) throw new Error('That weapon has no rarities');
+    if (!(n >= 1 && n <= this.MAX_DRAW)) throw new Error('Draw 1 to ' + this.MAX_DRAW + ' at a time');
+    if (a.tickets < n * this.COST) throw new Error('Not enough tokens');
+    const b = this.clean(a), c = b.guns[g] || (b.guns[g] = this.TIERS.map(() => 0)), got = this.TIERS.map(() => 0);
+    for (let i = 0; i < n; i++) { const t = this.roll(rand()); c[t]++; got[t]++; }
+    b.tickets -= n * this.COST; b.draws += n;
+    return { a: b, got };
+  },
+  // FUSE copies of tier t become one of tier t + 1. all: fuse every tier as far as the copies go, bottom up
+  fuse(a, g, t, all) {
+    if (!this.GUNS.includes(g)) throw new Error('That weapon has no rarities');
+    const b = this.clean(a), c = b.guns[g], top = this.TIERS.length - 1, made = this.TIERS.map(() => 0);
+    if (!c) throw new Error('Nothing to fuse yet');
+    if (all) { for (let k = 0; k < top; k++) while (c[k] >= this.FUSE) { c[k] -= this.FUSE; c[k + 1]++; made[k + 1]++; } }
+    else {
+      t = Math.floor(+t); if (!(t >= 0 && t < top)) throw new Error('Legendary is the top tier');
+      if (c[t] < this.FUSE) throw new Error('Fusing needs ' + this.FUSE + ' ' + this.TIERS[t].name + ' copies');
+      c[t] -= this.FUSE; c[t + 1]++; made[t + 1]++;
+    }
+    if (!made.some(Boolean)) throw new Error('Nothing to fuse yet');
+    return { a: b, made };
+  },
+  // tiers sent by another player: keep only real weapons and tiers
+  checkTiers(o) { const r = {}; if (o && typeof o === 'object') for (const g of this.GUNS) { const t = o[g] | 0; if (t > 0 && t < this.TIERS.length) r[g] = t; } return r; },
+};
 
 </script>
 <script>
@@ -1424,7 +1598,8 @@ class Player {
     this.cur = 0;
     for (const s of this.scarf) { s.x = s.px = x; s.y = s.py = y - 40; }
   }
-  gun(id) { const w = WEAPONS[id]; return { w, ammo: w.mag, reserve: w.reserve }; }
+  gun(id) { const w = this.wep(id); return { w, ammo: w.mag, reserve: w.reserve }; }
+  wep(id) { return tierGun(id, this.tiers ? this.tiers[id] : 0); } // this fighter's copy of a gun, at their rarity
   get g() { return this.slots[this.cur] || this.slots[1 - this.cur]; }
   get h() { return lerp(BODY_H, 38, this.crouchT); }
   get sx() { return this.x; }
@@ -1884,9 +2059,9 @@ class Game {
     this.time = 0; this.clock = this.mode.time; this.acc = 0; this.scale = 1; this.state = this.attract ? 'play' : 'count'; this.count = 2.6; this.endT = 0;
     this.players = []; this.bullets = []; this.rockets = []; this.grenades = []; this.ragdolls = []; this.pickups = []; this.barrels = []; this.shocks = []; this.feed = []; this.dirs = [];
     this.score = [0, 0]; this.fx = new FX(this); this.cam = { x: world.W / 2, y: 900, z: 1, kx: 0, ky: 0, rot: 0 }; this.marker = { t: 0, head: false, kill: false }; this.ann = null; this.hurtFx = 0; this.viewH = 760; this.me = null; this.zone = null; this.grace = o.mode === 'lss' ? 18 : 0; this.firstBlood = false; this.near = null;
-    const roster = o.roster || makeRoster(o, this.attract ? [] : [{ name: o.name, color: o.color, primary: o.primary, me: true }]);
+    const roster = o.roster || makeRoster(o, this.attract ? [] : [{ name: o.name, color: o.color, primary: o.primary, tiers: o.tiers, me: true }]);
     roster.forEach((r, i) => {
-      const p = new Player(this, { name: r.name, color: r.color, team: r.team, helm: r.helm, primary: r.primary, human: r.type !== 'bot', cid: r.cid, idx: i });
+      const p = new Player(this, { name: r.name, color: r.color, team: r.team, helm: r.helm, primary: r.primary, tiers: ARS.checkTiers(r.tiers), human: r.type !== 'bot', cid: r.cid, idx: i });
       p.level = 0; if (r.type === 'me') this.me = p;
       else if (this.role === 'client' || r.type === 'remote') p.puppet = true;
       else p.bot = new Bot(p, o.skill);
@@ -2039,7 +2214,7 @@ class Game {
   }
   // a shot someone else fired: bullets plus the look and sound of it
   remoteFire(p, wi, ox, oy, angs) {
-    const w = WEAPONS[WIDS[wi]]; if (!w || !Array.isArray(angs) || !angs.length || angs.length > 12) return;
+    const w = WEAPONS[WIDS[wi]] && p.wep(WIDS[wi]); if (!w || !Array.isArray(angs) || !angs.length || angs.length > 12) return;
     this.fire(p, w, ox, oy, angs); p.lastFire = 0; p.back = Math.min(9, p.back + 2 + w.kick * .7); p.kickA = Math.min(.5, p.kickA + w.kick * DEG * .8);
     this.fx.muzzle(p, w, ox, oy, angs[0]); Sfx.shot(w, ox, oy, false); this.fx.addShake(w.shake * .25, p.x, p.y);
   }
@@ -2155,7 +2330,7 @@ class Game {
     } else if (p.level > 0) p.level--; // falling or blowing yourself up costs a level
   }
   giveLevel(p) {
-    const w = WEAPONS[GUN_LADDER[p.level]];
+    const w = p.wep(GUN_LADDER[p.level]);
     p.slots = [{ w, ammo: w.mag, reserve: w.melee ? 0 : Infinity }, null]; p.cur = 0; p.swapT = .3; p.reloadT = 0; p.charge = 0; p.spin = 0; p.burstLeft = 0; p.bloom = 0;
     if (p.cid != null) { p.iv = (p.iv || 0) + 1; Net.to(p.cid, { t: 'inv', iv: p.iv, s: [[WIDX[w.id], w.mag, w.melee ? 0 : -1], null], c: 0, n: p.nades, hp: Math.ceil(p.hp), sh: Math.ceil(p.shield), kind: 'lvl', id: w.id, lv: p.level, x: Math.round(p.x), y: Math.round(p.y) }); }
     if (p === this.me) { Sfx.swap(); this.fx.text(p.x, p.y - 84, 'Level ' + (p.level + 1) + ' · ' + w.name, '#ffd23e', true); }
@@ -2207,14 +2382,14 @@ class Game {
     if (k.kind === 'med') { if (p.hp >= 100) return false; p.hp = Math.min(100, p.hp + 50); return true; }
     if (k.kind === 'shield') { if (p.shield >= 50) return false; p.shield = 50; return true; }
     if (k.kind === 'nade') { if (p.nades >= 4) return false; p.nades = Math.min(4, p.nades + 2); return true; }
-    const own = p.slots.find(s => s && s.w.id === k.id), w = WEAPONS[k.id];
+    const own = p.slots.find(s => s && s.w.id === k.id), w = p.wep(k.id);
     if (own) { const cap = w.reserve * 1.5; if (own.reserve >= cap) return false; own.reserve = Math.min(cap, own.reserve + (k.ammo !== undefined ? k.ammo + k.reserve : w.mag * 2)); return true; }
     const e = p.slots.indexOf(null); if (e >= 0) { p.slots[e] = { w, ammo: k.ammo !== undefined ? k.ammo : w.mag, reserve: k.reserve !== undefined ? k.reserve : w.reserve }; p.cur = e; p.swapT = .22; p.reloadT = 0; return true; }
     if (p.bot) { const i = p.slots.findIndex(s => WORTH[s.w.id] < WORTH[k.id] || s.ammo + s.reserve <= 0); if (i >= 0) { p.cur = i; this.swapGun(p, k); return true; } }
     return false;
   }
   swapGun(p, k) {
-    const old = p.slots[p.cur], w = WEAPONS[k.id]; p.slots[p.cur] = { w, ammo: k.ammo !== undefined ? k.ammo : w.mag, reserve: k.reserve !== undefined ? k.reserve : w.reserve }; p.swapT = .25; p.reloadT = 0; p.charge = 0; p.bloom = 0;
+    const old = p.slots[p.cur], w = p.wep(k.id); p.slots[p.cur] = { w, ammo: k.ammo !== undefined ? k.ammo : w.mag, reserve: k.reserve !== undefined ? k.reserve : w.reserve }; p.swapT = .25; p.reloadT = 0; p.charge = 0; p.bloom = 0;
     if (old && old.w.id !== 'kestrel') this.pickups.push({ x: p.x, y: p.y - 22, vy: -120, kind: 'gun', id: old.w.id, ammo: old.ammo, reserve: old.reserve, on: true, life: 20, fall: true });
   }
   // a remote player asked to swap for the weapon at their feet
@@ -2276,7 +2451,7 @@ function makeRoster(o, humans) {
   const out = [];
   for (let i = 0; i < n; i++) {
     const h = humans[i], team = o.mode === 'tdm' ? i % 2 : i;
-    out.push({ name: h ? (h.name || 'Runner').slice(0, 14) : names[i % names.length], color: o.mode === 'tdm' ? TEAM_COL[team] : h ? h.color || COLORS[i % COLORS.length] : cols[i % cols.length] || COLORS[i % COLORS.length], team, helm: h ? 0 : i % 4, primary: h ? h.primary : null, type: h ? (h.me ? 'me' : 'remote') : 'bot', cid: h ? h.cid : undefined });
+    out.push({ name: h ? (h.name || 'Runner').slice(0, 14) : names[i % names.length], color: o.mode === 'tdm' ? TEAM_COL[team] : h ? h.color || COLORS[i % COLORS.length] : cols[i % cols.length] || COLORS[i % COLORS.length], team, helm: h ? 0 : i % 4, primary: h ? h.primary : null, tiers: h ? ARS.checkTiers(h.tiers) : null, type: h ? (h.me ? 'me' : 'remote') : 'bot', cid: h ? h.cid : undefined });
   }
   return out;
 }
@@ -2729,7 +2904,7 @@ class Hud {
     const grad = c.createLinearGradient(x, 0, x + W, 0); grad.addColorStop(0, 'rgba(0,0,0,0)'); grad.addColorStop(.25, 'rgba(0,0,0,.45)'); grad.addColorStop(1, 'rgba(0,0,0,.55)'); c.fillStyle = grad; c.fillRect(x, y, W, H);
     c.fillStyle = HC.white; c.fillRect(x + W - 2, y, 2, H);
     this.sil(wp, x + 62 * u, y + 32 * u, .82 * u, p.swapT > 0 ? 1 - p.swapT / .3 * .7 : .95);
-    this.cap(wp.name, x + 12 * u, y + 13 * u, 10, HC.white, 'left', 700); this.cap(wp.melee ? 'melee' : wp.burst ? 'burst' : wp.beam ? 'charge' : wp.auto ? 'auto' : 'single', x + 12 * u, y + H - 6 * u, 8.5, HC.dim);
+    this.cap(wp.name, x + 12 * u, y + 13 * u, 10, wp.tier ? ARS.TIERS[wp.tier].color : HC.white, 'left', 700); if (wp.tier) { c.fillStyle = ARS.TIERS[wp.tier].color; c.fillRect(x + W - 2, y, 2, H); } this.cap(wp.melee ? 'melee' : wp.burst ? 'burst' : wp.beam ? 'charge' : wp.auto ? 'auto' : 'single', x + 12 * u, y + H - 6 * u, 8.5, HC.dim);
     const r = x + W - 12 * u;
     if (wp.melee) { this.cap('knife', r, y + 38 * u, 16, HC.acc, 'right', 700); }
     else {
@@ -2749,7 +2924,7 @@ class Hud {
       const sl = p.slots[i]; if (!sl) continue; const on = i === p.cur, bx = x + W * .3, bw = W * .7;
       this.box(bx, sy, bw, sh, on ? 'rgba(242,241,236,.14)' : 'rgba(0,0,0,.35)', null); if (on) { c.fillStyle = HC.white; c.fillRect(bx, sy, 2, sh); }
       if (!t) this.cap(String(i + 1), bx + 9 * u, sy + 16 * u, 9.5, on ? HC.white : HC.faint, 'left', 700);
-      this.sil(sl.w, bx + 52 * u, sy + 12 * u, .3 * u, on ? .95 : .45); this.cap(sl.w.name, bx + 86 * u, sy + 16 * u, 9, on ? HC.white : HC.dim);
+      this.sil(sl.w, bx + 52 * u, sy + 12 * u, .3 * u, on ? .95 : .45); this.cap(sl.w.name, bx + 86 * u, sy + 16 * u, 9, sl.w.tier ? ARS.TIERS[sl.w.tier].color : on ? HC.white : HC.dim);
       this.f(11 * u, 600); this.txt(sl.w.melee ? '' : sl.ammo + (sl.reserve === Infinity ? '' : ' / ' + sl.reserve), bx + bw - 8 * u, sy + 16 * u, sl.ammo || sl.w.melee ? (on ? HC.white : HC.dim) : HC.red, 'right', false);
       if (t) Input.taps.push({ id: 'slot' + i, x: bx, y: sy - 6 * u, w: bw, h: sh + 10 * u });
       sy -= sh + 3 * u;
@@ -2942,7 +3117,7 @@ const Net = {
   async join(kind, code, me) {
     this.close(); this.kind = kind; this.role = 'client'; this.me = me; this.code = code.toUpperCase();
     const cb = {
-      ready: () => { this.send({ t: 'me', name: me.name, color: me.color, primary: me.primary }); this.pingT = 0; },
+      ready: () => { this.send({ t: 'me', name: me.name, color: me.color, primary: me.primary, tiers: me.tiers }); this.pingT = 0; },
       msg: (_, m) => this.clientMsg(m),
       fail: why => this.fail(why), closed: why => this.fail(why),
     };
@@ -2966,7 +3141,7 @@ const Net = {
   },
   // everyone in the lobby plays; bots fill the rest
   startMatch(o) {
-    const humans = [{ name: this.me.name, color: this.me.color, primary: this.me.primary, me: true }, ...[...this.peers.values()].filter(p => p.ready).map(p => ({ name: p.name, color: p.color, primary: p.primary, cid: p.cid }))];
+    const humans = [{ name: this.me.name, color: this.me.color, primary: this.me.primary, tiers: this.me.tiers, me: true }, ...[...this.peers.values()].filter(p => p.ready).map(p => ({ name: p.name, color: p.color, primary: p.primary, tiers: p.tiers, cid: p.cid }))];
     const roster = makeRoster(o, humans);
     for (const p of this.peers.values()) if (p.ready) this.to(p.cid, { t: 'start', map: o.map, mode: o.mode, skill: o.skill, roster: roster.map(r => ({ ...r, type: r.cid === p.cid ? 'me' : r.type === 'bot' ? 'bot' : 'remote', cid: undefined })) });
     return roster;
@@ -3008,7 +3183,7 @@ const Net = {
   // ---- host: messages from clients ----
   hostMsg(cid, m) {
     const peer = this.peers.get(cid); if (!peer || !m) return;
-    if (m.t === 'me') { peer.name = String(m.name || 'Runner').slice(0, 14); peer.color = COLORS.includes(m.color) ? m.color : COLORS[1]; peer.primary = WEAPONS[m.primary] && !WEAPONS[m.primary].rocket && !WEAPONS[m.primary].melee ? m.primary : 'warden'; peer.ready = true; this.lobby(); return; }
+    if (m.t === 'me') { peer.name = String(m.name || 'Runner').slice(0, 14); peer.color = COLORS.includes(m.color) ? m.color : COLORS[1]; peer.primary = WEAPONS[m.primary] && !WEAPONS[m.primary].rocket && !WEAPONS[m.primary].melee ? m.primary : 'warden'; peer.tiers = ARS.checkTiers(m.tiers); peer.ready = true; this.lobby(); return; }
     if (m.t === 'p') { this.to(cid, { t: 'P', c: m.c }); return; }
     if (m.t === 'pp') { peer.ping = m.ms | 0; return; }
     const g = this.game, p = g && g.players.find(q => q.cid === cid); if (!p) return;
@@ -3060,7 +3235,7 @@ const Net = {
         break;
       }
       case 'inv': {
-        me.iv = m.iv; me.slots = m.s.map(s => s && WEAPONS[WIDS[s[0]]] ? { w: WEAPONS[WIDS[s[0]]], ammo: s[1], reserve: s[2] < 0 ? Infinity : s[2] } : null); while (me.slots.length < 2) me.slots.push(null);
+        me.iv = m.iv; me.slots = m.s.map(s => s && WEAPONS[WIDS[s[0]]] ? { w: me.wep(WIDS[s[0]]), ammo: s[1], reserve: s[2] < 0 ? Infinity : s[2] } : null); while (me.slots.length < 2) me.slots.push(null);
         const was = me.cur; me.cur = m.c; if (!me.slots[me.cur]) me.cur = 1 - me.cur; if (m.kind === 'gun' || m.kind === 'lvl' || was !== me.cur) { me.swapT = .22; me.burstLeft = 0; me.reloadT = 0; me.charge = 0; }
         me.nades = m.n; me.hp = m.hp; me.shield = m.sh;
         if (m.kind === 'lvl') { me.level = m.lv; Sfx.swap(); if (WEAPONS[m.id]) g.fx.text(me.x, me.y - 84, 'Level ' + (m.lv + 1) + ' · ' + WEAPONS[m.id].name, '#ffd23e', true); break; }
@@ -3206,6 +3381,148 @@ async function p2pLink(mode, code, cb) {
 </script>
 <script>
 'use strict';
+// ---------- the Armory: your weapon rarities, draws and fusing (rules in js/arsenal.js) ----------
+// Guests keep their arsenal in this browser. Signed-in players keep theirs on the game server, which does every
+// draw itself and adds tokens only for matches it has checked, so nobody can hand themselves a Legendary.
+const Arsenal = {
+  a: ARS.clean(store.get('arsenal', ARS.fresh())), remote: false, err: '', listeners: [], solo: null,
+  on(fn) { this.listeners.push(fn); },
+  emit() { for (const f of this.listeners) try { f(); } catch (e) { console.warn(e); } },
+  serverSide() { return !!(Account.signedIn() && Account.cfg && Account.cfg.arsenal); },
+  async api(path, body) {
+    const r = await fetch('/api/' + path, { method: body ? 'POST' : 'GET', cache: 'no-store', headers: { authorization: 'Bearer ' + Account.token(), 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || 'The server could not do that (' + r.status + ')');
+    return j;
+  },
+  set(a, remote) { this.a = ARS.clean(a); this.remote = remote; if (!remote) store.set('arsenal', this.a); this.emit(); },
+  async sync() {
+    if (!this.serverSide()) { this.err = ''; this.set(store.get('arsenal', ARS.fresh()), false); return; }
+    try { const j = await this.api('arsenal'); this.err = ''; this.set(j.arsenal, true); }
+    catch (e) { this.err = e.message; this.remote = true; this.a = ARS.clean({ tickets: 0 }); this.emit(); }
+  },
+  tiers() { return ARS.tiers(this.a); },
+  tierOf(g) { return ARS.tier(this.a, g); },
+  rand() { const u = new Uint32Array(1); crypto.getRandomValues(u); return u[0] / 4294967296; },
+  async draw(g, n) {
+    if (this.remote) { const j = await this.api('arsenal/draw', { gun: g, n }); this.set(j.arsenal, true); return j.got; }
+    const r = ARS.draw(this.a, g, n, () => this.rand()); this.set(r.a, false); return r.got;
+  },
+  async fuse(g, t, all) {
+    if (this.remote) { const j = await this.api('arsenal/fuse', { gun: g, tier: t, all: !!all }); this.set(j.arsenal, true); return j.made; }
+    const r = ARS.fuse(this.a, g, t, all); this.set(r.a, false); return r.made;
+  },
+  // the tiers to bring into an online match. Through a game server with accounts, guests fight with Common guns
+  // (the server fills in signed-in players' real tiers itself)
+  netTiers(kind) { return kind === 'server' && Account.cfg && Account.cfg.arsenal && !this.remote ? {} : this.tiers(); },
+  // tokens for a match: guests get them here; for accounts the server checks the match and adds them
+  async matchStart(g) {
+    this.solo = null;
+    if (this.remote && !this.err && g && g.role === 'solo' && !g.attract) try { const j = await this.api('solo/start', {}); if (game === g) this.solo = j.id; } catch (e) { }
+  },
+  async matchEnd(g) { // resolves to the tokens earned, or null when this match earns none
+    if (!g || g.attract || !g.me) return null;
+    const r = resultRow(g, g.me), online = g.role !== 'solo';
+    if (!this.remote) { if (g.time < 30) return null; const n = ARS.earn(r.kills, r.won, online); this.a.tickets += n; this.set(this.a, false); return n; }
+    if (!online) { const id = this.solo; this.solo = null; if (!id) return null; const j = await this.api('solo/end', { id, kills: r.kills, won: r.won }); this.set(j.arsenal, true); return j.earned; }
+    if (Net.kind !== 'server') return null;
+    const before = this.a.tickets; await new Promise(res => setTimeout(res, 2500)); await this.sync();
+    return this.a.tickets > before ? this.a.tickets - before : null;
+  },
+};
+
+// ---------- Armory screen ----------
+let arGun = null, arBusy = false, arBack = 'menu';
+const TIER_BOOST_TEXT = t => {
+  if (!t) return 'The plain gun';
+  const B = ARS.BOOST[t], out = [];
+  if (B.dmg !== 1) out.push('+' + Math.round((B.dmg - 1) * 100) + '% damage');
+  if (B.reload !== 1) out.push(Math.round((1 - B.reload) * 100) + '% faster reload');
+  if (B.mag !== 1) out.push('+' + Math.round((B.mag - 1) * 100) + '% magazine');
+  if (B.spread !== 1) out.push(Math.round((1 - B.spread) * 100) + '% tighter spread');
+  return out.join(' · ');
+};
+const pct = v => { const s = v * 100; return (s >= 1 ? s.toFixed(s >= 10 ? 0 : 1) : s >= .1 ? s.toFixed(2) : s.toFixed(3)).replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '') + '%'; };
+function tierThumb(id, t, wd = 128, ht = 50, s = 1.05) { const c = mkCanvas(wd, ht); c.className = 'gun'; const x = c.getContext('2d'); x.translate(wd * .39, ht * .6); drawGun(x, tierGun(id, t), s); return c; }
+
+function openArmory(from) {
+  arBack = from || 'menu'; if (!ARS.GUNS.includes(arGun)) arGun = ARS.GUNS.includes(opt.primary) ? opt.primary : ARS.GUNS[0];
+  $('arPull').innerHTML = ''; $('arPull').className = 'arpull'; show('armory'); drawArmory();
+  if (Arsenal.serverSide()) Arsenal.sync();
+}
+function drawArmory() {
+  if ($('armory').hidden) return;
+  const a = Arsenal.a, c = ARS.counts(a, arGun), tier = ARS.tier(a, arGun), T = ARS.TIERS[tier], w = tierGun(arGun, tier);
+  $('arTokens').textContent = a.tickets;
+  // weapon list
+  const list = $('arList'); list.innerHTML = '';
+  for (const g of ARS.GUNS) {
+    const t = ARS.tier(a, g), b = document.createElement('button'); b.type = 'button'; b.className = 'seg argun'; b.setAttribute('aria-pressed', g === arGun); b.style.setProperty('--t', ARS.TIERS[t].color);
+    const nm = document.createElement('span'), tg = document.createElement('small'); nm.textContent = WEAPONS[g].name; tg.textContent = ARS.TIERS[t].name;
+    b.append(tierThumb(g, t), nm, tg); b.onclick = () => { Sfx.init(); Sfx.ui(); arGun = g; $('arPull').innerHTML = ''; drawArmory(); }; list.append(b);
+  }
+  // the chosen gun, large, in its rarity's light
+  $('arName').textContent = WEAPONS[arGun].name; $('arTier').textContent = T.name; $('arTier').style.color = T.color;
+  $('armory').style.setProperty('--t', T.color);
+  const cv = $('arShow'), x = cv.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, cv.width, cv.height);
+  x.save(); x.translate(300, 100); x.scale(1, .33); const gr = x.createRadialGradient(0, 0, 8, 0, 0, 290); gr.addColorStop(0, rgba(T.color, tier ? .34 : .14)); gr.addColorStop(1, rgba(T.color, 0)); x.fillStyle = gr; x.fillRect(-300, -300, 600, 600); x.restore();
+  const s = 4; x.translate(300 - 12 * s, 104); drawGun(x, w, s);
+  // tiers: copies owned, what each does, fusing
+  const host = $('arTiers'); host.innerHTML = '';
+  ARS.TIERS.forEach((tt, t) => {
+    const row = document.createElement('div'); row.className = 'artier' + (t === tier ? ' on' : ''); row.style.setProperty('--t', tt.color);
+    const nm = document.createElement('b'), cnt = document.createElement('span'), bo = document.createElement('small');
+    nm.textContent = tt.name; cnt.className = 'cnt'; cnt.textContent = '×' + c[t]; bo.textContent = (t === tier ? 'In use · ' : '') + TIER_BOOST_TEXT(t);
+    row.append(nm, cnt, bo);
+    if (t < ARS.TIERS.length - 1) {
+      const f = document.createElement('button'); f.type = 'button'; f.className = 'ghost small'; f.textContent = 'Fuse ' + ARS.FUSE + ' → 1 ' + ARS.TIERS[t + 1].name;
+      f.disabled = arBusy || c[t] < ARS.FUSE; f.onclick = () => arFuse(t, false); row.append(f);
+    } else row.append(document.createElement('span'));
+    host.append(row);
+  });
+  $('arFuseAll').disabled = arBusy || !c.some((n, t) => t < ARS.TIERS.length - 1 && n >= ARS.FUSE);
+  for (const [id, n] of [['arD1', 1], ['arD10', 10], ['arD100', 100]]) { const b = $(id); b.disabled = arBusy || a.tickets < n * ARS.COST || !!Arsenal.err; b.querySelector('small').textContent = n * ARS.COST + ' token' + (n * ARS.COST === 1 ? '' : 's'); }
+  const tot = ARS.ODDS.reduce((s, v) => s + v, 0);
+  $('arOdds').textContent = 'Each draw gives one ' + WEAPONS[arGun].name + ': ' + ARS.TIERS.map((tt, t) => tt.name + ' ' + pct(ARS.ODDS[t] / tot)).join(', ') + '. ' + ARS.FUSE + ' copies of a tier fuse into 1 of the next, so 10000 Common make 1 Legendary. Your best tier is used in matches.';
+  $('arEarn').textContent = 'Earn tokens by finishing matches (at least 30 seconds): 10, plus 2 a kill, plus 15 for a win; online matches pay 1.5×, up to 100 a match.';
+  $('arStatus').textContent = Arsenal.err ? 'Armory unavailable: ' + Arsenal.err : Arsenal.remote ? 'Saved to your account.' : Account.sb && Account.cfg && Account.cfg.arsenal ? 'Saved in this browser. Sign in to keep your Armory on your account (a guest Armory is used for solo and peer-to-peer play).' : 'Saved in this browser.';
+}
+async function arDraw(n) {
+  if (arBusy) return; arBusy = true; drawArmory(); Sfx.init(); Sfx.ui();
+  const pull = $('arPull'); pull.innerHTML = ''; pull.className = 'arpull';
+  try {
+    const got = await Arsenal.draw(arGun, n), best = got.reduce((b, v, t) => v ? t : b, 0), T = ARS.TIERS[best];
+    if (n <= 10) { // one card per draw, best first
+      for (let t = got.length - 1; t >= 0; t--) for (let i = 0; i < got[t]; i++) { const d = document.createElement('div'); d.className = 'arcard'; d.style.setProperty('--t', ARS.TIERS[t].color); d.style.animationDelay = (pull.children.length * 45) + 'ms'; const l = document.createElement('small'); l.textContent = ARS.TIERS[t].name; d.append(tierThumb(arGun, t, 96, 40, .8), l); pull.append(d); }
+    } else for (let t = got.length - 1; t >= 0; t--) if (got[t]) { const d = document.createElement('div'); d.className = 'arcard sum'; d.style.setProperty('--t', ARS.TIERS[t].color); const b = document.createElement('b'), l = document.createElement('small'); b.textContent = '×' + got[t]; l.textContent = ARS.TIERS[t].name; d.append(b, l); pull.append(d); }
+    if (best >= 2) { pull.classList.add('hit'); pull.style.setProperty('--t', T.color); const h = document.createElement('p'); h.className = 'arhit'; h.textContent = T.name + '!'; pull.prepend(h); }
+    Sfx.pickup(best >= 2);
+  } catch (e) { arBusy = false; drawArmory(); $('arStatus').textContent = e.message; return; }
+  arBusy = false; drawArmory();
+}
+async function arFuse(t, all) {
+  if (arBusy) return; arBusy = true; drawArmory(); Sfx.init();
+  try {
+    const made = await Arsenal.fuse(arGun, t, all), pull = $('arPull'); pull.innerHTML = ''; pull.className = 'arpull hit';
+    const best = made.reduce((b, v, k) => v ? k : b, 0); pull.style.setProperty('--t', ARS.TIERS[best].color);
+    const h = document.createElement('p'); h.className = 'arhit'; h.textContent = 'Fused: ' + made.map((v, k) => v ? v + ' ' + ARS.TIERS[k].name : '').filter(Boolean).join(', '); pull.append(h);
+    Sfx.pickup(true);
+  } catch (e) { arBusy = false; drawArmory(); $('arStatus').textContent = e.message; return; }
+  arBusy = false; drawArmory();
+}
+function initArmory() {
+  $('armoryBtn').onclick = () => { Sfx.init(); Sfx.ui(); openArmory('menu'); };
+  $('arBack').onclick = () => { Sfx.ui(); show(arBack); if (arBack === 'menu') buildMenu(); };
+  $('arD1').onclick = () => arDraw(1); $('arD10').onclick = () => arDraw(10); $('arD100').onclick = () => arDraw(100);
+  $('arFuseAll').onclick = () => arFuse(0, true);
+  Arsenal.on(() => { drawArmory(); armoryBadge(); if (!inMatch && !$('menu').hidden) buildMenu(); });
+  armoryBadge();
+}
+function armoryBadge() { $('armoryTok').textContent = Arsenal.a.tickets; }
+
+</script>
+<script>
+'use strict';
 // ---------- boot, menus, main loop ----------
 const $ = id => document.getElementById(id);
 const PRIMARIES = ['warden', 'vandal', 'tempest', 'mauler', 'hornet', 'viper', 'breaker', 'ripper', 'ranger', 'longbow'];
@@ -3216,7 +3533,7 @@ if (!QUALITY[opt.quality]) opt.quality = matchMedia('(pointer: coarse)').matches
 let frameAvg = 0, game = null, renderer, hud, paused = false, inMatch = false, last = 0, lastWorld = null, fpsAcc = 0, fpsN = 0, slow = 0, resultShown = false, netKind = null;
 
 const saveOpt = () => store.set('opt', opt);
-function show(id) { for (const s of ['menu', 'pause', 'result', 'loading', 'help', 'online', 'lobby', 'auth', 'profile', 'board', 'install']) $(s).hidden = s !== id; document.body.classList.toggle('playing', !id); Input.on = !id; if (id) Input.clear(); else if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); }
+function show(id) { for (const s of ['menu', 'pause', 'result', 'loading', 'help', 'online', 'lobby', 'auth', 'profile', 'board', 'install', 'armory']) $(s).hidden = s !== id; document.body.classList.toggle('playing', !id); Input.on = !id; if (id) Input.clear(); else if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); }
 function getWorld(key) { // keep one map in memory; scorch marks are repainted only when a map is rebuilt
   if (lastWorld && lastWorld.key === key) return lastWorld.w;
   if (lastWorld) { for (const k of ['back', 'mini', 'sky']) lastWorld.w[k].width = 1; for (const t of lastWorld.w.tiles) if (t) t.c.width = 1; }
@@ -3230,8 +3547,8 @@ function startMatch() {
   if (Net.role) return netStart();
   Sfx.init(); saveOpt(); resultShown = false;
   withLoading('Building ' + MAPS[opt.map].name, () => {
-    game = new Game(getWorld(opt.map), { map: opt.map, mode: opt.mode, skill: opt.skill, players: opt.mode === 'tdm' ? Math.max(2, opt.players & ~1) : opt.players, name: opt.name || 'Runner', color: opt.color, primary: opt.primary });
-    game.onEnd = showResult; inMatch = true; paused = false; Input.clear(); Input.mx = innerWidth * .7; Input.my = innerHeight / 2; show(null); last = performance.now();
+    game = new Game(getWorld(opt.map), { map: opt.map, mode: opt.mode, skill: opt.skill, players: opt.mode === 'tdm' ? Math.max(2, opt.players & ~1) : opt.players, name: opt.name || 'Runner', color: opt.color, primary: opt.primary, tiers: Arsenal.tiers() });
+    Arsenal.matchStart(game); game.onEnd = showResult; inMatch = true; paused = false; Input.clear(); Input.mx = innerWidth * .7; Input.my = innerHeight / 2; show(null); last = performance.now();
   });
 }
 function setPause(p) { if (!inMatch || resultShown) return; paused = p; $('pRestart').hidden = !!Net.role; $('pResume').textContent = Net.role ? 'Back to the fight' : 'Resume'; $('pause').querySelector('h2').textContent = Net.role ? 'Menu · match still running' : 'Paused'; if (p) { show('pause'); Sfx.beds(0, 0, false); } else { show(null); last = performance.now(); } }
@@ -3245,6 +3562,8 @@ function showResult() {
   $('rStats').innerHTML = ''; for (const [a, b] of st) { const d = document.createElement('div'); const v = document.createElement('b'); v.textContent = b; const s = document.createElement('span'); s.textContent = a; d.append(v, s); $('rStats').append(d); }
   const tb = $('rBoard'); tb.innerHTML = ''; for (const p of game.ranked()) { const r = document.createElement('tr'); if (p === m) r.className = 'me';[p.name, p.kills, p.deaths, Math.round(p.dmgDone)].forEach((v, i) => { const d = document.createElement('td'); d.textContent = v; if (!i) d.style.setProperty('--c', p.color); r.append(d); }); tb.append(r); }
   $('rAgain').textContent = Net.role ? 'Back to lobby' : 'Play again'; $('rMenu').textContent = Net.role ? 'Leave' : 'Menu';
+  const tk = $('rTokens'), g0 = game; tk.textContent = '';
+  Arsenal.matchEnd(game).then(n => { if (n && game === g0 && resultShown) tk.textContent = `+${n} tokens · ${Arsenal.a.tickets} to spend in the Armory`; }).catch(() => { });
   const sv = $('rSaved'); sv.textContent = '';
   if (Account.profile && !Net.role) { sv.textContent = 'Saving to your profile…'; Account.recordOffline(game).then(ok => { sv.textContent = ok ? 'Saved to your profile. Matches against bots don\'t count on the leaderboard.' : game.time < 30 ? 'Too short to save.' : 'Could not save this match.'; }); }
   else if (Account.profile && Net.role && Net.kind === 'server') sv.textContent = 'The server records online results for signed-in players.';
@@ -3256,14 +3575,14 @@ function showResult() {
 function seg(host, items, cur, on) {
   host.innerHTML = ''; for (const it of items) { const b = document.createElement('button'); b.type = 'button'; b.className = 'seg'; b.setAttribute('aria-pressed', it.k === cur()); if (it.el) b.append(it.el); const s = document.createElement('span'); s.textContent = it.t; b.append(s); b.onclick = () => { Sfx.init(); Sfx.ui(); on(it.k); for (const q of host.children) q.setAttribute('aria-pressed', q === b); saveOpt(); }; host.append(b); }
 }
-function gunThumb(id) { const c = mkCanvas(128, 50); c.className = 'gun'; const x = c.getContext('2d'); x.translate(50, 30); drawGun(x, WEAPONS[id], 1.05); return c; }
+function gunThumb(id) { return tierThumb(id, Arsenal.tierOf(id)); }
 // lobby centrepiece: the chosen weapon, large, with its numbers as bars
 function fireRate(w) { return w.burst ? Math.round(w.burst * 60 / (60 / w.rpm + (w.burst - 1) * w.burstGap)) : w.rpm; }
 function showcase() {
-  const gun = opt.mode === 'gun' ? GUN_LADDER[0] : opt.mode === 'lss' ? 'kestrel' : opt.primary, w = WEAPONS[gun], cv = $('mShow'), x = cv.getContext('2d');
-  $('sName').textContent = w.name; $('sKind').textContent = w.kind;
+  const gun = opt.mode === 'gun' ? GUN_LADDER[0] : opt.mode === 'lss' ? 'kestrel' : opt.primary, w = tierGun(gun, Arsenal.tierOf(gun)), cv = $('mShow'), x = cv.getContext('2d');
+  $('sName').textContent = w.name; $('sKind').textContent = w.kind + (w.tier ? ' · ' + ARS.TIERS[w.tier].name : ''); $('sKind').style.color = w.tier ? ARS.TIERS[w.tier].color : '';
   x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, cv.width, cv.height);
-  const gr = x.createRadialGradient(300, 175, 8, 300, 175, 250); gr.addColorStop(0, 'rgba(242,194,48,.18)'); gr.addColorStop(1, 'rgba(242,194,48,0)'); x.fillStyle = gr; x.fillRect(0, 0, cv.width, cv.height);
+  const tc = w.tier ? ARS.TIERS[w.tier].color : '#f2c230', gr = x.createRadialGradient(300, 175, 8, 300, 175, 250); gr.addColorStop(0, rgba(tc, w.tier ? .3 : .18)); gr.addColorStop(1, rgba(tc, 0)); x.fillStyle = gr; x.fillRect(0, 0, cv.width, cv.height);
   x.fillStyle = 'rgba(255,255,255,.08)'; x.fillRect(60, 196, 480, 1);
   const s = 4.4; x.translate(300 - 12 * s, 118); drawGun(x, w, s);
   const rate = fireRate(w), per = w.dmg * (w.pellets || 1), range = w.pellets ? w.fall[1] * .5 : Math.min(w.fall[0], 2000);
@@ -3277,6 +3596,7 @@ function buildMenu() {
   seg($('mSkill'), Object.keys(SKILL).map(k => ({ k, t: SKILL[k].name })), () => opt.skill, k => { opt.skill = k; });
   seg($('mCount'), [2, 4, 6, 8, 10].map(k => ({ k, t: String(k) })), () => opt.players, k => { opt.players = k; });
   seg($('mGun'), PRIMARIES.map(k => ({ k, t: WEAPONS[k].name, el: gunThumb(k) })), () => opt.primary, k => { opt.primary = k; blurbs(); if (Account.profile) Account.saveProfile({ primary_weapon: k }).catch(() => { }); });
+  [...$('mGun').children].forEach((b, i) => { const t = Arsenal.tierOf(PRIMARIES[i]); if (t) { b.style.setProperty('--t', ARS.TIERS[t].color); b.classList.add('tiered'); b.title = ARS.TIERS[t].name; } });
   seg($('mColor'), COLORS.map(k => { const e = document.createElement('i'); e.style.background = k; return { k, t: '', el: e }; }), () => opt.color, k => { opt.color = k; if (Account.profile) Account.saveProfile({ color: k }).catch(() => { }); });
   [...$('mColor').children].forEach((b, i) => b.setAttribute('aria-label', 'Armour colour ' + (i + 1)));
   seg($('mQual'), Object.keys(QUALITY).map(k => ({ k, t: QUALITY[k].name })), () => opt.quality, k => { opt.quality = k; renderer.setQuality(k); });
@@ -3318,7 +3638,7 @@ function boot() {
   document.addEventListener('visibilitychange', () => { if (document.hidden && inMatch) setPause(true); });
   addEventListener('blur', () => { if (inMatch && !paused && !Input.touch && !window.__noAutoPause && !Net.role) setPause(true); });
   $('play').onclick = startMatch; $('pResume').onclick = () => setPause(false); $('pRestart').onclick = startMatch; $('pQuit').onclick = quit; $('rAgain').onclick = () => Net.role ? toLobby() : startMatch(); $('rMenu').onclick = quit;
-  initOnline(); initAccounts(); initApp();
+  initOnline(); initAccounts(); initApp(); initArmory();
   let from = 'menu'; for (const b of ['howBtn', 'pHow']) $(b).onclick = () => { from = b === 'howBtn' ? 'menu' : 'pause'; show('help'); }; $('helpBack').onclick = () => show(from);
   buildMenu();
   withLoading('Building ' + MAPS[opt.map].name, () => { attract(); show('menu'); last = performance.now(); requestAnimationFrame(frame); });
@@ -3343,7 +3663,7 @@ function initApp() {
 // ---- accounts ----
 let authMode = 'in', pfColor = null;
 function initAccounts() {
-  Account.on(ev => acctChanged(ev));
+  Account.on(ev => { acctChanged(ev); if (ev !== 'PROFILE') Arsenal.sync(); });
   Account.init().then(ok => { if (ok) { $('acct').hidden = false; acctChanged('INIT'); } });
   $('acctMain').onclick = () => { Sfx.init(); Sfx.ui(); Account.profile ? openProfile() : openAuth('in'); };
   $('acctBoard').onclick = () => { Sfx.init(); Sfx.ui(); openBoard(); };
@@ -3438,7 +3758,7 @@ function initOnline() {
   const kindBlurb = () => { $('bKind').textContent = netKind === 'server' ? (Net.canServer() ? 'Through the server this page came from (' + location.host + '). Use this on a home network, or when the game is hosted online.' : 'Only works when the game is opened from server.mjs. Use peer-to-peer instead, or run: node server.mjs') : 'Direct connection between browsers over the internet. Needs internet access; a free public broker (PeerJS) introduces the players.'; };
   seg($('oKind'), kinds, () => netKind, k => { netKind = k; store.set('netKind', k); kindBlurb(); }); kindBlurb();
   const status = (t, el = 'oStatus') => { $(el).textContent = t; };
-  const me = () => ({ name: opt.name || 'Runner', color: opt.color, primary: opt.primary });
+  const me = () => ({ name: opt.name || 'Runner', color: opt.color, primary: opt.primary, tiers: Arsenal.netTiers(netKind) });
   const busy = b => { for (const id of ['oHost', 'oJoin']) $(id).disabled = b; };
   $('onlineBtn').onclick = () => { Sfx.init(); Sfx.ui(); status(''); show('online'); $('oCode').focus(); };
   $('oBack').onclick = () => { Net.close(); busy(false); show('menu'); };
@@ -3518,7 +3838,7 @@ function bgTicker() {
 }
 
 // test hooks: advance the simulation without a visible window
-window.__ds = { get game() { return game; }, get renderer() { return renderer; }, opt, start: startMatch, net: Net, toLobby, advance(sec) { for (let t = 0; t < sec; t += 1 / 60) { if (game) game.update(1 / 60); } renderer.draw(game, 1 / 60); hud.draw(game, inMatch && !resultShown ? renderer.v : null, 1 / 60); } };
+window.__ds = { arsenal: Arsenal, get game() { return game; }, get renderer() { return renderer; }, opt, start: startMatch, net: Net, toLobby, advance(sec) { for (let t = 0; t < sec; t += 1 / 60) { if (game) game.update(1 / 60); } renderer.draw(game, 1 / 60); hud.draw(game, inMatch && !resultShown ? renderer.v : null, 1 / 60); } };
 boot();
 
 </script>
