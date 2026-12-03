@@ -1,10 +1,10 @@
 'use strict';
 // ---------- boot, menus, main loop ----------
 const $ = id => document.getElementById(id);
-const PRIMARIES = ['warden', 'vandal', 'tempest', 'mauler', 'hornet', 'viper', 'breaker', 'ripper', 'ranger', 'longbow'];
+const PRIMARIES = ARS.GUNS; // loadout weapons: the ones with rarities
 const opt = Object.assign({ mode: 'dm', map: 'ember', skill: 'rookie', players: 8, name: 'Runner', color: COLORS[0], primary: 'warden', vol: .7, quality: '', assist: 'on', netBots: 4 }, store.get('opt', {}));
 opt.netBots = clamp(Math.round(+opt.netBots || 0), 0, 8);
-if (!WEAPONS[opt.primary] || WEAPONS[opt.primary].melee) opt.primary = 'warden';
+if (!PRIMARIES.includes(opt.primary)) opt.primary = 'warden';
 if (!QUALITY[opt.quality]) opt.quality = matchMedia('(pointer: coarse)').matches ? 'medium' : 'high';
 let frameAvg = 0, game = null, renderer, hud, paused = false, inMatch = false, last = 0, lastWorld = null, fpsAcc = 0, fpsN = 0, slow = 0, resultShown = false, netKind = null;
 
@@ -62,7 +62,7 @@ function showcase() {
   x.fillStyle = 'rgba(255,255,255,.08)'; x.fillRect(60, 196, 480, 1);
   const s = 4.4; x.translate(300 - 12 * s, 118); drawGun(x, w, s);
   const rate = fireRate(w), per = w.dmg * (w.pellets || 1), range = w.pellets ? w.fall[1] * .5 : Math.min(w.fall[0], 2000);
-  const rows = [['Damage', per / 130, w.pellets ? `${w.dmg}×${w.pellets}` : Math.round(w.dmg)], ['Fire rate', rate / 1000, rate + ' rpm'], ['Range', range / 1600, range > 1200 ? 'Long' : range > 500 ? 'Mid' : 'Short'], ['Accuracy', 1 - w.spread / 8, Math.round((1 - w.spread / 8) * 100)], ['Mobility', (w.move - .74) / .34, Math.round(w.move * 100)], ['Magazine', Math.sqrt(w.mag / 100), w.mag]];
+  const rows = w.melee ? [['Damage', w.dmg / 140, Math.round(w.dmg)], ['Swings', 60 / (w.cd || .42) / 150, Math.round(60 / (w.cd || .42)) + ' / min'], ['Reach', (w.reach || 78) / 120, Math.round(w.reach || 78)], ['Mobility', (w.move - .74) / .34, Math.round(w.move * 100)], ['Lunge', (w.lunge || 0) / 240, w.lunge ? 'Yes' : 'No'], ['Special', w.smash ? 1 : w.lunge ? .8 : .5, w.smash ? 'Shockwave' : w.lunge ? 'Dash' : 'Wide arc']] : [['Damage', per / 130, w.pellets ? `${w.dmg}×${w.pellets}` : Math.round(w.dmg)], ['Fire rate', rate / 1000, rate + ' rpm'], ['Range', range / 1600, range > 1200 ? 'Long' : range > 500 ? 'Mid' : 'Short'], ['Accuracy', 1 - w.spread / 8, Math.round((1 - w.spread / 8) * 100)], ['Mobility', (w.move - .74) / .34, Math.round(w.move * 100)], ['Magazine', Math.sqrt(w.mag / 100), w.mag]];
   const host = $('mStats'); host.innerHTML = '';
   for (const [n, k, v] of rows) { const d = document.createElement('div'); d.className = 'wstat'; const a = document.createElement('span'), b = document.createElement('b'), i = document.createElement('i'); a.textContent = n; b.textContent = v; i.style.setProperty('--k', Math.round(clamp(k, .04, 1) * 100) + '%'); d.append(a, b, i); host.append(d); }
 }

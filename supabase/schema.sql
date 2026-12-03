@@ -6,7 +6,7 @@ create table if not exists public.profiles (
   id uuid primary key references auth.users (id) on delete cascade,
   callsign text not null unique check (char_length(callsign) between 2 and 14 and callsign ~ '^[A-Za-z0-9 _.-]+$'),
   color text not null default '#ffb238' check (color ~ '^#[0-9a-fA-F]{6}$'),
-  primary_weapon text not null default 'warden' check (primary_weapon in ('warden', 'vandal', 'tempest', 'mauler', 'hornet', 'viper', 'breaker', 'ripper', 'ranger', 'longbow')),
+  primary_weapon text not null default 'warden' check (primary_weapon in ('warden', 'vandal', 'tempest', 'mauler', 'hornet', 'viper', 'breaker', 'ripper', 'ranger', 'longbow', 'quarrel', 'buzz', 'swarm', 'scorcher', 'saber', 'cleaver', 'sledge')),
   created_at timestamptz not null default now()
 );
 alter table public.profiles enable row level security;

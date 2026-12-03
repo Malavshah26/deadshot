@@ -87,7 +87,7 @@ const Net = {
     const m = {
       t: 'S', T: +(performance.now() / 1000).toFixed(3), st: g.state, c: +g.count.toFixed(2), cl: +g.clock.toFixed(1), gr: +g.grace.toFixed(1), sc: g.score,
       P: g.players.map(p => [Math.round(p.x), Math.round(p.y), Math.round(p.vx), Math.round(p.vy), Math.round(p.aim * 1000), flags(p), Math.ceil(p.hp || 0), Math.ceil(p.shield || 0), p.alive && p.g ? WIDX[p.g.w.id] : -1, p.kills, p.deaths, p.alive ? 0 : +Math.max(0, p.respawnT).toFixed(1), p.level || 0]),
-      R: g.rockets.map(r => [Math.round(r.x), Math.round(r.y), Math.round(r.vx), Math.round(r.vy), +r.a.toFixed(2)]),
+      R: g.rockets.map(r => [Math.round(r.x), Math.round(r.y), Math.round(r.vx), Math.round(r.vy), +r.a.toFixed(2), WIDX[r.w.id]]),
       G: g.grenades.map(n => [Math.round(n.x), Math.round(n.y), Math.round(n.vx), Math.round(n.vy), +n.t.toFixed(2)]),
     };
     const z = g.zone; if (z) m.z = [z.x, z.y, z.r, z.tx, z.ty, z.tr, z.i, z.t, z.shrinking ? 1 : 0].map(v => Math.round(v * 10) / 10);
@@ -102,7 +102,7 @@ const Net = {
   // ---- host: messages from clients ----
   hostMsg(cid, m) {
     const peer = this.peers.get(cid); if (!peer || !m) return;
-    if (m.t === 'me') { peer.name = String(m.name || 'Runner').slice(0, 14); peer.color = COLORS.includes(m.color) ? m.color : COLORS[1]; peer.primary = WEAPONS[m.primary] && !WEAPONS[m.primary].rocket && !WEAPONS[m.primary].melee ? m.primary : 'warden'; peer.tiers = ARS.checkTiers(m.tiers); peer.ready = true; this.lobby(); return; }
+    if (m.t === 'me') { peer.name = String(m.name || 'Runner').slice(0, 14); peer.color = COLORS.includes(m.color) ? m.color : COLORS[1]; peer.primary = ARS.GUNS.includes(m.primary) ? m.primary : 'warden'; peer.tiers = ARS.checkTiers(m.tiers); peer.ready = true; this.lobby(); return; }
     if (m.t === 'p') { this.to(cid, { t: 'P', c: m.c }); return; }
     if (m.t === 'pp') { peer.ping = m.ms | 0; return; }
     const g = this.game, p = g && g.players.find(q => q.cid === cid); if (!p) return;
@@ -193,7 +193,7 @@ const Net = {
       unflags(p, fl);
       p.nb.push({ T: m.T, x: a[0], y: a[1], vx: a[2], vy: a[3], aim: a[4] / 1000 }); if (p.nb.length > 16) p.nb.shift();
     });
-    g.rockets = m.R.map(r => ({ x: r[0], y: r[1], vx: r[2], vy: r[3], a: r[4], w: WEAPONS.comet }));
+    g.rockets = m.R.map(r => ({ x: r[0], y: r[1], vx: r[2], vy: r[3], a: r[4], w: WEAPONS[WIDS[r[5]]] || WEAPONS.comet }));
     const old = g.grenades; g.grenades = m.G.map((n, i) => ({ x: n[0], y: n[1], vx: n[2], vy: n[3], t: n[4], r: old[i] ? old[i].r : 0 }));
     if (m.z) { const z = g.zone || (g.zone = {}); [z.x, z.y, z.r, z.tx, z.ty, z.tr, z.i, z.t] = m.z; z.shrinking = !!m.z[8]; }
     if (m.K) g.pickups = m.K.map(k => ({ x: k[0], y: k[1], kind: KINDS[k[2]], id: WIDS[k[3]], on: !!k[4], pad: !!k[5], t: 0 }));
@@ -230,10 +230,11 @@ const Net = {
   },
 };
 
-function flags(p) { return (p.alive ? 1 : 0) | (p.onGround ? 2 : 0) | (p.crouch ? 4 : 0) | (p.jetOn ? 8 : 0) | ((p.adsOn !== undefined ? p.adsOn : p.ctl.ads && p.adsT > .3) ? 16 : 0) | (p.reloadT > 0 ? 32 : 0) | (p.face < 0 ? 64 : 0) | (p.out ? 128 : 0); }
+function flags(p) { return (p.alive ? 1 : 0) | (p.onGround ? 2 : 0) | (p.crouch ? 4 : 0) | (p.jetOn ? 8 : 0) | ((p.adsOn !== undefined ? p.adsOn : p.ctl.ads && p.adsT > .3) ? 16 : 0) | (p.reloadT > 0 ? 32 : 0) | (p.face < 0 ? 64 : 0) | (p.out ? 128 : 0) | (p.meleeT > 0 ? 256 : 0); }
 function unflags(p, f) {
   p.onGround = !!(f & 2); p.crouch = !!(f & 4); p.jetOn = !!(f & 8); p.adsOn = !!(f & 16); p.face = f & 64 ? -1 : 1;
   if (f & 32) { if (p.reloadT <= 0 && p.g) p.reloadT = p.g.w.reload; } else p.reloadT = 0;
+  if (f & 256 && !p.meleeOn && p !== (p.game && p.game.me)) p.meleeT = .22; p.meleeOn = !!(f & 256); // show other fighters' swings
 }
 
 // ---- transport: our own relay (server.mjs) ----

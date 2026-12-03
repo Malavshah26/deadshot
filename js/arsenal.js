@@ -11,7 +11,7 @@ var ARS = {
     { id: 'legendary', name: 'Legendary', color: '#ffb52e' },
   ],
   // the weapons you can upgrade (the loadout primaries)
-  GUNS: ['warden', 'vandal', 'tempest', 'mauler', 'hornet', 'viper', 'breaker', 'ripper', 'ranger', 'longbow'],
+  GUNS: ['warden', 'vandal', 'tempest', 'mauler', 'hornet', 'viper', 'breaker', 'ripper', 'ranger', 'longbow', 'quarrel', 'buzz', 'swarm', 'scorcher', 'saber', 'cleaver', 'sledge'],
   // relative chance of each tier on one draw: 10000 : 1000 : 100 : 10 : 1 (about 90% / 9% / 0.9% / 0.09% / 0.009%)
   ODDS: [10000, 1000, 100, 10, 1],
   // copies of one tier that fuse into one of the next: 10000 Common = 1000 Uncommon = 100 Rare = 10 Epic = 1 Legendary

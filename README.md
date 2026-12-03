@@ -95,7 +95,7 @@ This makes the confirmation and password-reset emails link back to your game. By
 - Everyone online plays through your Render server, so pick a Render region near your players.
 - Updating the game: push to GitHub and Render redeploys on its own.
 - The match host's browser runs the simulation. The server checks results (time played, kills per second, one row per account), but a determined cheater who hosts could still bend their own numbers. Remove a bad row in Supabase's **Table Editor → match_results**.
-- **Updating an existing database:** if you ran `schema.sql` before Gun Game was added, also run [supabase/002_gun_game.sql](supabase/002_gun_game.sql) once in the SQL Editor. Without it, Gun Game results and the new primary weapons can't be saved. If you ran it before the Armory was added, run [supabase/003_armory.sql](supabase/003_armory.sql) once too; until then signed-in players see "The Armory table is missing".
+- **Updating an existing database:** if you ran `schema.sql` before Gun Game was added, also run [supabase/002_gun_game.sql](supabase/002_gun_game.sql) once in the SQL Editor. Without it, Gun Game results and the new primary weapons can't be saved. If you ran it before the Armory was added, run [supabase/003_armory.sql](supabase/003_armory.sql) once too; until then signed-in players see "The Armory table is missing". And run [supabase/004_more_weapons.sql](supabase/004_more_weapons.sql) so signed-in players can save the newer weapons (crossbow, flamethrower, blades and so on) as their primary.
 - To run it locally with accounts: set the same three variables, then `node server.mjs`. In PowerShell: `$env:SUPABASE_URL="..."; $env:SUPABASE_ANON_KEY="..."; $env:SUPABASE_SERVICE_ROLE_KEY="..."; node server.mjs`.
 
 ## Modes and maps
@@ -109,23 +109,25 @@ This makes the confirmation and password-reset emails link back to your game. By
 
 Maps: **Ember Canyon** (sunset mesas and mine tunnels), **Glacier Rift** (hollow ice peak under the aurora), **Verdant Works** (overgrown factory with multi-floor buildings).
 
-Weapons (16):
+Weapons (24), also on the poster [art/deadshot-arsenal-poster.jpg](art/deadshot-arsenal-poster.jpg):
 
 | Type | Weapons |
 |---|---|
 | Rifles | Warden (assault), Vandal (battle rifle), Tempest (3-round burst) |
-| Close range | Hornet SMG, Viper machine pistol, Breaker pump shotgun, Ripper double-barrel |
-| Long range | Ranger marksman rifle, Longbow sniper |
-| Heavy | Mauler light machine gun, Goliath rotary gun, Comet launcher, Arclight charge beam |
-| Sidearms | Kestrel pistol, Judge revolver, combat knife (Gun Game) |
+| Close range | Hornet SMG, Viper machine pistol, Breaker pump shotgun, Ripper double-barrel, Scorcher flamethrower (short-range fire stream) |
+| Long range | Ranger marksman rifle, Longbow sniper, Quarrel crossbow (heavy bolts that drop with distance) |
+| Heavy | Mauler light machine gun, Goliath rotary gun, Comet launcher, Arclight charge beam, Nova plasma cannon (slow orb that shocks enemies it passes, then a huge blast) |
+| Special | Buzzsaw disc launcher (discs ricochet off walls up to 3 times), Swarm seeker SMG (rounds curve towards enemies) |
+| Sidearms | Kestrel pistol, Judge revolver |
+| Melee (fire to swing) | Ion Saber (dashes at an enemy in front of you), Ironclad greatsword (wide, heavy swing), Sledge war hammer (shockwave knocks back everyone near), combat knife (Gun Game) |
 
-Plus frag grenades and melee. Pick your primary in the lobby's Loadout panel; the lobby shows each weapon's damage, fire rate, range, accuracy, mobility and magazine.
+Plus frag grenades and melee. Pick your primary in the lobby's Loadout panel (17 choices, everything except the launchers and the knife); the lobby shows each weapon's numbers. Every weapon also turns up as loot on the maps.
 
 **Aim assist** (lobby → Settings): *On* pulls your aim gently towards an enemy near your crosshair and keeps it there as they move (touch), and bends shots that only just miss (mouse and touch). *Strong* does more; *Off* turns it off.
 
 ## Armory: weapon rarities
 
-Every loadout weapon (Warden, Vandal, Tempest, Mauler, Hornet, Viper, Breaker, Ripper, Ranger, Longbow) comes in five rarities. Open **Armory** in the lobby.
+Every loadout weapon (the 17 in the Loadout panel, melee weapons included) comes in five rarities. Melee weapons get the damage upgrade only. Open **Armory** in the lobby.
 
 | Rarity | Upgrade over the plain gun |
 |---|---|

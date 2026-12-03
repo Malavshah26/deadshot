@@ -5,8 +5,8 @@ const SKILL = {
   veteran: { name: 'Veteran', react: .32, err: .085, turn: 8.5, see: 900, burst: .7, lead: .75, nade: .3, dodge: .55 },
   deadeye: { name: 'Deadeye', react: .17, err: .042, turn: 13, see: 1050, burst: .9, lead: 1, nade: .5, dodge: .85 },
 };
-const RANGE = { kestrel: 330, hornet: 260, warden: 460, breaker: 130, longbow: 720, goliath: 380, comet: 420, arclight: 520, vandal: 520, tempest: 480, ranger: 640, mauler: 440, judge: 380, ripper: 110, viper: 230, blade: 34 };
-const WORTH = { kestrel: 1, hornet: 4, breaker: 4, warden: 6, longbow: 5, goliath: 6, comet: 5, arclight: 6, vandal: 6, tempest: 5, ranger: 5, mauler: 6, judge: 3, ripper: 4, viper: 3, blade: 0 };
+const RANGE = { saber: 150, cleaver: 70, sledge: 64, quarrel: 640, buzz: 420, swarm: 380, nova: 460, scorcher: 200, kestrel: 330, hornet: 260, warden: 460, breaker: 130, longbow: 720, goliath: 380, comet: 420, arclight: 520, vandal: 520, tempest: 480, ranger: 640, mauler: 440, judge: 380, ripper: 110, viper: 230, blade: 34 };
+const WORTH = { saber: 5, cleaver: 4, sledge: 4, quarrel: 5, buzz: 5, swarm: 6, nova: 6, scorcher: 5, kestrel: 1, hornet: 4, breaker: 4, warden: 6, longbow: 5, goliath: 6, comet: 5, arclight: 6, vandal: 6, tempest: 5, ranger: 5, mauler: 6, judge: 3, ripper: 4, viper: 3, blade: 0 };
 
 class Bot {
   constructor(p, skill) { this.p = p; this.s = SKILL[skill]; this.reset(); this.bold = rand(.7, 1.3); }
@@ -31,7 +31,7 @@ class Bot {
     let ax, ay;
     if (t && (this.vis || this.mem)) {
       const tp = this.vis ? { x: t.x, y: t.sy, vx: t.vx, vy: t.vy } : { x: this.mem.x, y: this.mem.y, vx: 0, vy: 0 }, d = Math.hypot(tp.x - p.sx, tp.y - p.sy), v = p.g.w.rocket ? p.g.w.speed * .9 : p.g.w.speed || 1e9, tm = d / v * s.lead;
-      ax = tp.x + tp.vx * tm; ay = tp.y + tp.vy * tm + (p.g.w.rocket ? 14 : s.err < .06 ? -5 : 0);
+      ax = tp.x + tp.vx * tm; ay = tp.y + tp.vy * tm + (p.g.w.rocket ? 14 : s.err < .06 ? -5 : 0) - (p.g.w.grav ? .5 * p.g.w.grav * (d / p.g.w.speed) ** 2 * s.lead : 0); // aim high for bolts that drop
     } else { const q = this.path && this.path[Math.min(this.path.length - 1, this.pi + 4)]; ax = q ? q.x : p.x + p.face * 100; ay = q ? q.y - 34 : p.sy; if (Math.abs(ax - p.x) < 24) ax = p.x + p.face * 120; }
     this.errT -= dt; if (this.errT <= 0) { this.errT = rand(.16, .4); const settle = 1 / (1 + this.seenT * 1.1), mv = 1 + (t ? Math.hypot(t.vx, t.vy) / 420 : 0); this.errGoal = rand(-1, 1) * s.err * (.45 + settle) * mv; }
     this.errA = damp(this.errA, this.errGoal || 0, 6, dt);
@@ -43,11 +43,11 @@ class Bot {
     if (this.vis) {
       const d = Math.hypot(t.x - p.x, t.sy - p.sy), tol = Math.max(.05, Math.atan2(26, d)) + (p.g.w.pellets ? .06 : 0), on = Math.abs(angDiff(this.aim, Math.atan2(t.sy - p.sy, t.x - p.sx))) < tol + s.err * .4;
       this.burstT -= dt; if (this.burstT < -rand(.15, .6) * (1.2 - s.burst)) this.burstT = rand(.3, 1.1) * s.burst + .15;
-      const far = d > RANGE[p.g.w.id] * 2.4 && p.g.w.pellets, tooClose = p.g.w.rocket && d < 150;
+      const far = d > RANGE[p.g.w.id] * 2.4 && p.g.w.pellets, tooClose = p.g.w.rocket && d < (p.g.w.radius || 150) + 10;
       if (!g.grace && this.seenT > s.react && on && this.burstT > 0 && !far && !tooClose && t.prot <= 0) c.fire = p.g.w.auto || p.fireT > 0 || !p.triggerHeld;
       if (!p.g.w.auto && p.triggerHeld) c.fire = false;
       c.ads = d > 420 && p.onGround;
-      if (d < 54 || (p.g.w.melee && d < 74)) c.melee = true;
+      if (d < 54 || (p.g.w.melee && d < (p.g.w.lunge || p.g.w.reach || 78) * .9)) c.melee = true;
       if (tooClose && p.slots[1 - p.cur]) c.swap = true;
       if (this.nadeT <= 0 && p.nades > 0 && d > 170 && d < 520 && Math.random() < s.nade) { this.nadeT = rand(5, 11); this.nadeHold = .12; } else if (this.nadeT <= 0) this.nadeT = 2;
     } else if (p.g.ammo < p.g.w.mag * .4 && this.seenT <= 0) c.reload = true;

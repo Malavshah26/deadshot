@@ -142,7 +142,7 @@ class Hud {
     this.sil(wp, x + 62 * u, y + 32 * u, .82 * u, p.swapT > 0 ? 1 - p.swapT / .3 * .7 : .95);
     this.cap(wp.name, x + 12 * u, y + 13 * u, 10, wp.tier ? ARS.TIERS[wp.tier].color : HC.white, 'left', 700); if (wp.tier) { c.fillStyle = ARS.TIERS[wp.tier].color; c.fillRect(x + W - 2, y, 2, H); } this.cap(wp.melee ? 'melee' : wp.burst ? 'burst' : wp.beam ? 'charge' : wp.auto ? 'auto' : 'single', x + 12 * u, y + H - 6 * u, 8.5, HC.dim);
     const r = x + W - 12 * u;
-    if (wp.melee) { this.cap('knife', r, y + 38 * u, 16, HC.acc, 'right', 700); }
+    if (wp.melee) { this.cap(wp.id === 'blade' ? 'knife' : 'melee', r, y + 38 * u, 16, HC.acc, 'right', 700); }
     else {
       const empty = q.ammo <= 0, lowA = q.ammo <= Math.ceil(wp.mag * .25), res = q.reserve === Infinity ? '∞' : String(q.reserve);
       this.f(13 * u, 600); this.txt(res, r, y + 39 * u, HC.dim, 'right'); const rw = c.measureText(res).width;

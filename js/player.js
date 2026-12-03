@@ -55,7 +55,7 @@ class Player {
     this.dropT = Math.max(0, this.dropT - dt);
     // run
     const sp = RUN * w.move * lerp(1, .62, this.adsT) * (this.crouch && this.onGround ? .45 : 1);
-    this.vx = damp(this.vx, c.mx * sp, this.onGround ? (c.mx ? 13 : 16) : (c.mx ? 6 : 1.6), dt);
+    if ((this.dashT = Math.max(0, (this.dashT || 0) - dt)) <= 0) this.vx = damp(this.vx, c.mx * sp, this.onGround ? (c.mx ? 13 : 16) : (c.mx ? 6 : 1.6), dt); // a blade lunge carries through
     // jetpack
     if (c.jet && !this.jetWas && this.onGround) { this.vy = -330; this.onGround = false; this.plat = null; }
     this.jetWas = c.jet;
@@ -191,10 +191,15 @@ class Player {
     if (this === g.me) { g.fx.addShake(w.shake); g.camKick(a0, w.shake); } else g.fx.addShake(w.shake * .25, this.x, this.y);
   }
   melee() {
-    if (this.meleeCd > 0) return; const g = this.game, kn = this.g && this.g.w.melee ? this.g.w : null; this.meleeCd = kn ? .42 : .55; this.meleeT = .22; this.reloadT = 0; Sfx.melee(this.x, this.y); this.vx += Math.cos(this.aim) * 160;
+    if (this.meleeCd > 0) return; const g = this.game, kn = this.g && this.g.w.melee ? this.g.w : null; this.meleeCd = kn ? kn.cd || .42 : .55; this.meleeT = .22; this.reloadT = 0; Sfx.melee(this.x, this.y); this.vx += Math.cos(this.aim) * 160;
+    if (kn && kn.lunge && this.cid == null) { const t = this.lungeTarget(kn.lunge); if (t) { const a = Math.atan2(t.sy - this.sy, t.x - this.x); this.vx = Math.cos(a) * 1150; this.vy = Math.sin(a) * 800 - 80; this.dashT = .16; this.onGround = false; } } // energy blades dash at an enemy in front (an online player's own browser moves them)
     if (g.role === 'client') { Net.send({ t: 'k' }); return; }
-    for (const p of g.players) if (p !== this && p.alive && g.hostile(this, p) && dist(this, p) < (kn ? 78 : 62) && Math.abs(angDiff(this.aim, Math.atan2(p.sy - this.sy, p.sx - this.sx))) < 1.1) g.damage(p, kn ? kn.dmg : 48, this, { ang: this.aim, x: p.x, y: p.sy, how: 'Melee', push: kn ? 140 : 260, w: kn || undefined });
-    for (const b of g.barrels) if (dist(this, b) < 60) g.hitBarrel(b, 30, this);
+    g.swings.push({ p: this, w: kn, t: kn ? kn.windup || 0 : 0 });
+  }
+  lungeTarget(R) {
+    let best = null, bd = R; const g = this.game;
+    for (const q of g.players) if (q !== this && q.alive && g.hostile(this, q)) { const d = Math.hypot(q.x - this.x, q.sy - this.sy); if (d < bd && Math.abs(angDiff(this.aim, Math.atan2(q.sy - this.sy, q.x - this.x))) < .55 && !g.world.ray(this.sx, this.sy, q.sx, q.sy)) { bd = d; best = q; } }
+    return best;
   }
 
   // ---- pose shared by drawing and ragdolls (local space, facing right) ----
@@ -224,7 +229,8 @@ class Player {
     let dip = 0, pull = 0;
     if (this.reloadT > 0) { const k = 1 - this.reloadT / w.reload; dip = Math.sin(Math.min(1, k * 1.15) * Math.PI) * .42; pull = Math.sin(clamp((k - .15) / .6, 0, 1) * Math.PI); }
     if (this.swapT > 0) dip += this.swapT / .22 * .9;
-    if (this.meleeT > 0) dip -= Math.sin(this.meleeT / .22 * Math.PI) * 1.3;
+    const swingK = 1 - this.meleeT / .22; // big melee weapons sweep from raised to low; everything else jabs
+    if (this.meleeT > 0) { if (w.swing) dip = lerp(-w.swing, w.swing * .6, 1 - (1 - swingK) ** 2); else dip -= Math.sin(this.meleeT / .22 * Math.PI) * 1.3; }
     const wa = a + dip, ca = Math.cos(wa), sa = Math.sin(wa), bx = w.hold - this.back + (this.meleeT > 0 ? Math.sin(this.meleeT / .22 * Math.PI) * 14 : 0), by = 4 + (w.low || 0);
     const W = (x, y) => [sh[0] + ca * (bx + x) - sa * (by + y), sh[1] + sa * (bx + x) + ca * (by + y)];
     const hr = W(0, 3), hf0 = W(w.fore[0], w.fore[1] + 2), hf = [lerp(hf0[0], p.hip[0] + 6, pull), lerp(hf0[1], p.hip[1] - 2, pull)];
@@ -258,6 +264,12 @@ class Player {
     c.restore();
     // gun
     c.save(); c.translate(sh[0], sh[1]); c.rotate(wa); c.translate(bx, by); drawGun(c, w); c.restore();
+    if (this.meleeT > 0 && w.slash) { // the swing's trail, and the hammer's ground shock
+      c.save(); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round'; const R = bx + (w.muz[0] || 50) * .92;
+      c.strokeStyle = rgba(w.slash, .6 * (1 - swingK)); c.lineWidth = 3 + 12 * (1 - swingK); c.beginPath(); c.arc(sh[0], sh[1], R, Math.min(a - w.swing, wa), Math.max(a - w.swing, wa)); c.stroke();
+      if (w.smash && swingK > .55) { const k = (swingK - .55) / .45; c.strokeStyle = rgba(w.slash, .7 * (1 - k)); c.lineWidth = 4; c.beginPath(); c.ellipse(sh[0] + R * .8, -2, 20 + w.smash * k, 6 + 14 * k, 0, 0, TAU); c.stroke(); }
+      c.restore();
+    }
     // front arm
     const e2 = ik(sh[0] + 1, sh[1] + 1, hr[0], hr[1], 10, 11, 1); limb(c, [sh[0] + 1, sh[1] + 1], e2, hr, 6, suit, col); hand(c, hr);
     c.fillStyle = '#10131c'; c.beginPath(); c.arc(sh[0] + .5, sh[1] - .5, 5.4, 0, TAU); c.fill(); c.fillStyle = mix(col, '#ffffff', .12); c.beginPath(); c.arc(sh[0] + .5, sh[1] - .5, 4.2, 0, TAU); c.fill(); c.fillStyle = 'rgba(255,255,255,.4)'; c.beginPath(); c.arc(sh[0] - .5, sh[1] - 2, 1.5, 0, TAU); c.fill();

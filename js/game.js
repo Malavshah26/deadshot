@@ -13,7 +13,7 @@ class Game {
   constructor(world, o) {
     this.world = world; this.o = o; this.mode = MODES[o.mode]; this.modeId = o.mode; this.attract = !!o.attract; this.role = o.role || 'solo'; this.ids = 1;
     this.time = 0; this.clock = this.mode.time; this.acc = 0; this.scale = 1; this.state = this.attract ? 'play' : 'count'; this.count = 2.6; this.endT = 0;
-    this.players = []; this.bullets = []; this.rockets = []; this.grenades = []; this.ragdolls = []; this.pickups = []; this.barrels = []; this.shocks = []; this.feed = []; this.dirs = [];
+    this.players = []; this.bullets = []; this.rockets = []; this.swings = []; this.grenades = []; this.ragdolls = []; this.pickups = []; this.barrels = []; this.shocks = []; this.feed = []; this.dirs = [];
     this.score = [0, 0]; this.fx = new FX(this); this.cam = { x: world.W / 2, y: 900, z: 1, kx: 0, ky: 0, rot: 0 }; this.marker = { t: 0, head: false, kill: false }; this.ann = null; this.hurtFx = 0; this.viewH = 760; this.me = null; this.zone = null; this.grace = o.mode === 'lss' ? 18 : 0; this.firstBlood = false; this.near = null;
     const roster = o.roster || makeRoster(o, this.attract ? [] : [{ name: o.name, color: o.color, primary: o.primary, tiers: o.tiers, me: true }]);
     roster.forEach((r, i) => {
@@ -83,6 +83,7 @@ class Game {
     if (this.state === 'count') { const a = Math.ceil(this.count); this.count -= dt; if (Math.ceil(this.count) !== a && this.count > 0) Sfx.tick(); if (this.count <= 0) { this.state = 'play'; this.say(this.modeId === 'lss' ? 'Loot up' : 'Fight', this.modeId === 'lss' ? 'Weapons are locked for ' + Math.ceil(this.grace) + ' seconds' : this.mode.name, true); Sfx.horn(); } }
     if (play && this.grace > 0) { const a = Math.ceil(this.grace); this.grace -= dt; if (this.grace <= 0) { this.grace = 0; this.say('Weapons free', 'Last one standing wins', true); Sfx.horn(); } else if (a !== Math.ceil(this.grace) && a <= 4) Sfx.tick(); }
     if (play && this.mode.time && !this.attract) { const c = Math.ceil(this.clock); this.clock -= dt; if (this.clock < 6 && Math.ceil(this.clock) !== c && this.clock > 0) Sfx.tick(); if (this.clock <= 0) { this.clock = 0; this.finish(); } }
+    for (let i = this.swings.length - 1; i >= 0; i--) { const s = this.swings[i]; if ((s.t -= dt) <= 0) { this.swings.splice(i, 1); this.swing(s.p, s.w); } }
     for (const p of this.players) {
       if (p.alive) {
         if (this.state === 'count' && this.modeId !== 'lss') { const c = p.ctl; c.mx = 0; c.jet = c.fire = c.nade = c.melee = c.down = false; if (p.bot) { c.aimX = p.x + p.face * 100; c.aimY = p.sy; } }
@@ -135,11 +136,34 @@ class Game {
     if (best) return best;
     return wr ? { w: wr, t: wr.t } : null;
   }
+  // a melee hit, after the weapon's windup. kn: the melee weapon held (null: a rifle butt)
+  swing(p, kn) {
+    if (!p.alive) return;
+    const reach = (kn ? kn.reach || 78 : 62) + (kn && kn.lunge ? 30 + (p.cid != null ? 50 : 0) : 0), arc = kn ? kn.arc || 1.1 : 1.1, hit = new Set();
+    for (const q of this.players) if (q !== p && q.alive && this.hostile(p, q) && dist(p, q) < reach && Math.abs(angDiff(p.aim, Math.atan2(q.sy - p.sy, q.sx - p.sx))) < arc) { hit.add(q); this.damage(q, kn ? kn.dmg : 48, p, { ang: p.aim, x: q.x, y: q.sy, how: 'Melee', push: kn ? kn.push || 140 : 260, w: kn || undefined }); }
+    if (kn && kn.smash) { // the hammer's shockwave knocks back everyone close to where it lands
+      const x = p.x + Math.cos(p.aim) * 44, y = p.y; this.fx.ring(x, y - 6, kn.smash, kn.slash, .4, 6); this.fx.addShake(kn.shake, x, y); this.fx.spark(x, y, -Math.PI / 2, 1.4, 14, '#ffe2a0', 380, .4); Sfx.impact(x, y, true);
+      for (const q of this.players) if (!hit.has(q) && q !== p && q.alive && this.hostile(p, q) && Math.hypot(q.x - x, q.y - y) < kn.smash) this.damage(q, kn.smashDmg, p, { ang: Math.atan2(q.sy - y - 40, q.x - x), x: q.x, y: q.sy, how: 'Melee', push: 380, w: kn });
+    }
+    if (kn && hit.size && kn.shake) this.fx.addShake(kn.shake * .5, p.x, p.y);
+    for (const b of this.barrels) if (dist(p, b) < reach - 10) this.hitBarrel(b, kn ? 60 : 30, p);
+  }
+  // seeker rounds turn towards the closest enemy ahead of them
+  steer(b, dt) {
+    let best = null, bd = 700; const a = Math.atan2(b.vy, b.vx);
+    for (const q of this.players) if (q.alive && q !== b.owner && this.hostile(b.owner, q)) { const d = Math.hypot(q.x - b.x, q.sy - b.y); if (d < bd && Math.abs(angDiff(a, Math.atan2(q.sy - b.y, q.x - b.x))) < 1.1) { bd = d; best = q; } }
+    if (!best) return; const t = b.w.home * dt, na = a + clamp(angDiff(a, Math.atan2(best.sy - b.y, best.x - b.x)), -t, t), s = Math.hypot(b.vx, b.vy); b.vx = Math.cos(na) * s; b.vy = Math.sin(na) * s;
+  }
   stepBullets(dt) {
     let j = 0;
     for (const b of this.bullets) {
+      const bw = b.w;
+      if (bw.grav) b.vy += bw.grav * dt;
+      if (bw.drag) { const k = Math.max(0, 1 - bw.drag * dt); b.vx *= k; b.vy *= k; }
+      if (bw.home && b.d > 40) this.steer(b, dt);
       const nx = b.x + b.vx * dt, ny = b.y + b.vy * dt, h = this.trace(b.owner, b.x, b.y, nx, ny), t = h ? h.t : 1, ex = lerp(b.x, nx, t), ey = lerp(b.y, ny, t);
-      this.fx.trails.push({ x0: b.x, y0: b.y, x1: ex, y1: ey, t: b.w.big ? .34 : .075, life: b.w.big ? .34 : .075, color: b.w.tracer, w: b.w.big ? 4.5 : b.w.pellets ? 2.2 : 3, a: .95 });
+      if (bw.flame) { if (Math.random() < .6) this.fx.puff({ x: ex, y: ey, vx: b.vx * .2, vy: b.vy * .2 - 20, r: 5 + b.d * .035, grow: 40, life: .3, color: pick(['#ff9a2e', '#ff6a1e', '#ffc04a']), a: .3, add: true, rise: 60 }); if (Math.random() < .06) this.fx.light(ex, ey, 110, '#ff8a3a', .12, .55); }
+      else { const lf = bw.big ? .34 : bw.disc || bw.home ? .14 : .075; this.fx.trails.push({ x0: b.x, y0: b.y, x1: ex, y1: ey, t: lf, life: lf, color: bw.tracer, w: bw.big ? 4.5 : bw.disc ? 7 : bw.bolt ? 3.6 : bw.pellets ? 2.2 : 3, a: .95 }); if ((bw.disc || bw.home) && Math.random() < .4) this.fx.light(ex, ey, 70, bw.tracer, .08, .6); }
       const me = this.me; // near-miss crack
       if (me && me.alive && b.owner !== me && !b.near && Math.abs(ex - me.x) < 60 && Math.abs(ey - me.sy) < 60) { b.near = true; this.fx.addShake(.8); }
       if (h) {
@@ -151,10 +175,18 @@ class Game {
           if (claim) Net.send({ t: 'h', i: h.p.idx, d: +dmg.toFixed(2), h: h.head ? 1 : 0, a: +a.toFixed(3), x: Math.round(ex), y: Math.round(ey), w: WIDX[b.w.id], v: b.volley.id });
         }
         else if (h.b) { if (real) this.hitBarrel(h.b, b.w.dmg, b.owner); if (claim) Net.send({ t: 'hb', x: h.b.x, y: h.b.y, d: b.w.dmg }); this.fx.spark(ex, ey, a + Math.PI, .9, 7, '#ffd9a0'); Sfx.impact(ex, ey, true); }
-        else { const n = this.world.normal(ex, ey); this.fx.impact(ex, ey, n[0], n[1], b.w, h.w.m === 2); }
+        else {
+          const n = this.world.normal(ex, ey);
+          if (bw.bounce && (b.bn | 0) < bw.bounce) { // ricochet off the wall and keep going
+            const dv = b.vx * n[0] + b.vy * n[1]; b.vx -= 2 * dv * n[0]; b.vy -= 2 * dv * n[1]; b.x = ex + n[0] * 3; b.y = ey + n[1] * 3; b.bn = (b.bn | 0) + 1; b.d = d;
+            this.fx.spark(ex, ey, Math.atan2(n[1], n[0]), .9, 6, '#e8eef6', 360, .25); Sfx.impact(ex, ey, true); this.bullets[j++] = b; continue;
+          }
+          if (bw.flame) this.fx.puff({ x: ex, y: ey, vx: n[0] * 40, vy: n[1] * 40 - 30, r: 10, grow: 30, life: .35, color: '#ff8a3a', a: .6, add: true, rise: 50 });
+          else this.fx.impact(ex, ey, n[0], n[1], b.w, h.w.m === 2);
+        }
         continue;
       }
-      b.x = nx; b.y = ny; b.d += Math.hypot(b.vx, b.vy) * dt; if (b.d < 3800) this.bullets[j++] = b;
+      b.x = nx; b.y = ny; b.d += Math.hypot(b.vx, b.vy) * dt; if (b.d < (bw.reach || 3800)) this.bullets[j++] = b;
     }
     this.bullets.length = j;
   }
@@ -193,16 +225,24 @@ class Game {
   }
   stepRockets(dt) {
     let j = 0;
-    if (this.role === 'client') { for (const r of this.rockets) { if (Math.random() < .8) this.fx.puff({ x: r.x, y: r.y, vx: rand(-20, 20), vy: rand(-20, 20), r: 6, grow: 26, life: .75, color: '#8d8790', a: .36, rise: 14 }); this.fx.puff({ x: r.x - Math.cos(r.a) * 12, y: r.y - Math.sin(r.a) * 12, vx: 0, vy: 0, r: 7, grow: 10, life: .1, color: '#ffa04d', a: .9, add: true }); } return; }
+    if (this.role === 'client') { for (const r of this.rockets) { if (r.w.orb) { this.orbFx(r); continue; } if (Math.random() < .8) this.fx.puff({ x: r.x, y: r.y, vx: rand(-20, 20), vy: rand(-20, 20), r: 6, grow: 26, life: .75, color: '#8d8790', a: .36, rise: 14 }); this.fx.puff({ x: r.x - Math.cos(r.a) * 12, y: r.y - Math.sin(r.a) * 12, vx: 0, vy: 0, r: 7, grow: 10, life: .1, color: '#ffa04d', a: .9, add: true }); } return; }
     for (const r of this.rockets) {
       r.t -= dt; const sp = Math.min(r.w.speed, Math.hypot(r.vx, r.vy) + 1500 * dt); r.vx = Math.cos(r.a) * sp; r.vy = Math.sin(r.a) * sp;
       const nx = r.x + r.vx * dt, ny = r.y + r.vy * dt, h = this.trace(r.owner, r.x, r.y, nx, ny);
-      if (Math.random() < .8) this.fx.puff({ x: r.x, y: r.y, vx: rand(-20, 20), vy: rand(-20, 20), r: 6, grow: 26, life: .75, color: '#8d8790', a: .36, rise: 14 });
-      this.fx.puff({ x: r.x - Math.cos(r.a) * 12, y: r.y - Math.sin(r.a) * 12, vx: -r.vx * .1, vy: -r.vy * .1, r: 7, grow: 10, life: .1, color: '#ffa04d', a: .9, add: true });
-      if (h || r.t <= 0) { const t = h ? h.t : 1; this.explode(lerp(r.x, nx, t), lerp(r.y, ny, t), r.w.radius, r.w.dmg, r.owner, 'Comet', h && h.p); continue; }
+      if (r.w.orb) { this.orbFx(r); if (r.w.zap && (r.zt = (r.zt || 0) - dt) <= 0) { r.zt = .2; this.zap(r); } }
+      else { if (Math.random() < .8) this.fx.puff({ x: r.x, y: r.y, vx: rand(-20, 20), vy: rand(-20, 20), r: 6, grow: 26, life: .75, color: '#8d8790', a: .36, rise: 14 });
+      this.fx.puff({ x: r.x - Math.cos(r.a) * 12, y: r.y - Math.sin(r.a) * 12, vx: -r.vx * .1, vy: -r.vy * .1, r: 7, grow: 10, life: .1, color: '#ffa04d', a: .9, add: true }); }
+      if (h || r.t <= 0) { const t = h ? h.t : 1; this.explode(lerp(r.x, nx, t), lerp(r.y, ny, t), r.w.radius, r.w.dmg, r.owner, r.w.name, h && h.p); continue; }
       r.x = nx; r.y = ny; this.rockets[j++] = r;
     }
     this.rockets.length = j;
+  }
+  orbFx(r) { this.fx.puff({ x: r.x + rand(-6, 6), y: r.y + rand(-6, 6), vx: rand(-30, 30), vy: rand(-30, 30), r: 9, grow: 22, life: .35, color: r.w.tracer, a: .55, add: true }); }
+  zap(r) { // a plasma orb shocks enemies it passes near
+    for (const q of this.players) if (q.alive && this.hostile(r.owner, q) && Math.hypot(q.x - r.x, q.sy - r.y) < r.w.zap && !this.world.ray(r.x, r.y, q.sx, q.sy)) {
+      this.damage(q, r.w.zapDps * .2, r.owner, { ang: Math.atan2(q.sy - r.y, q.x - r.x), x: q.x, y: q.sy, how: r.w.name, w: r.w, push: 30 });
+      this.fx.beams.push({ x0: r.x, y0: r.y, x1: q.x, y1: q.sy, t: .14, life: .14, color: r.w.tracer });
+    }
   }
   stepGrenades(dt) {
     let j = 0; const W = this.world;

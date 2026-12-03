@@ -51,7 +51,7 @@ class Renderer {
     for (const p of g.players) if (seen(p) && p !== g.me) p.draw(c);
     if (g.me && seen(g.me)) g.me.draw(c);
     for (const n of g.grenades) { c.save(); c.translate(n.x, n.y); c.rotate(n.r); c.fillStyle = '#10131c'; c.beginPath(); c.arc(0, 0, 6.5, 0, TAU); c.fill(); c.fillStyle = '#5c6b4e'; c.beginPath(); c.arc(0, 0, 5, 0, TAU); c.fill(); c.fillStyle = '#2b3242'; c.fillRect(-2, -9, 4, 4); c.restore(); }
-    for (const r of g.rockets) { c.save(); c.translate(r.x, r.y); c.rotate(r.a); c.fillStyle = '#10131c'; c.fillRect(-11, -4.5, 22, 9); c.fillStyle = '#d4c7b0'; c.fillRect(-9, -3, 14, 6); c.fillStyle = '#e8552f'; path(c, [[5, -3.5], [13, 0], [5, 3.5]]); c.fill(); c.fillRect(-11, -6, 4, 12); c.restore(); }
+    for (const r of g.rockets) { if (r.w && r.w.orb) { const t = g.time * 9, R = 13 + Math.sin(t) * 1.5; c.save(); c.translate(r.x, r.y); c.fillStyle = rgba(r.w.tracer, .35); c.beginPath(); c.arc(0, 0, R + 6, 0, TAU); c.fill(); c.fillStyle = r.w.tracer; c.beginPath(); c.arc(0, 0, R, 0, TAU); c.fill(); c.fillStyle = '#f4ffe9'; c.beginPath(); c.arc(0, 0, R * .5, 0, TAU); c.fill(); c.restore(); continue; } c.save(); c.translate(r.x, r.y); c.rotate(r.a); c.fillStyle = '#10131c'; c.fillRect(-11, -4.5, 22, 9); c.fillStyle = '#d4c7b0'; c.fillRect(-9, -3, 14, 6); c.fillStyle = '#e8552f'; path(c, [[5, -3.5], [13, 0], [5, 3.5]]); c.fill(); c.fillRect(-11, -6, 4, 12); c.restore(); }
     // ---- terrain in front ----
     W.drawTiles(c, v.l, v.t, v.r, v.b);
     c.fillStyle = th.deep; if (v.b > W.H) c.fillRect(v.l, W.H - 1, vw, v.b - W.H + 2); if (v.l < 0) c.fillRect(v.l, v.t, -v.l, vh); if (v.r > W.W) c.fillRect(W.W, v.t, v.r - W.W, vh);
@@ -86,7 +86,7 @@ class Renderer {
     for (const q of g.world.lamps) put(q.x, q.y + 20, q.r, th.lamp, .55);
     for (const q of g.fx.lights) put(q.x, q.y, q.r, q.color, q.a * q.t / q.life);
     for (const p of g.players) if (p.alive) { put(p.x, p.y - 30, 110, p === g.me ? '#ffffff' : p.color, p === g.me ? .5 : .4); if (p.jetLvl > .05) put(p.x - p.face * 10, p.y - 8, 150, '#ff9a4d', .6 * p.jetLvl); }
-    for (const r of g.rockets) put(r.x, r.y, 190, '#ff9a4d', .9);
+    for (const r of g.rockets) put(r.x, r.y, r.w && r.w.orb ? 300 : 190, r.w && r.w.orb ? r.w.tracer : '#ff9a4d', .9);
     for (const b of g.bullets) put(b.x, b.y, 46, b.w.tracer, .4);
     const c = this.c; c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'multiply'; c.imageSmoothingEnabled = true; c.drawImage(this.lm, 0, 0, this.w, this.h); c.globalCompositeOperation = 'source-over';
   }

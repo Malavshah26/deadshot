@@ -51,10 +51,11 @@ const Arsenal = {
 
 // ---------- Armory screen ----------
 let arGun = null, arBusy = false, arBack = 'menu';
-const TIER_BOOST_TEXT = t => {
-  if (!t) return 'The plain gun';
+const TIER_BOOST_TEXT = (t, melee) => {
+  if (!t) return melee ? 'The plain weapon' : 'The plain gun';
   const B = ARS.BOOST[t], out = [];
   if (B.dmg !== 1) out.push('+' + Math.round((B.dmg - 1) * 100) + '% damage');
+  if (melee) return out.join(' · ');
   if (B.reload !== 1) out.push(Math.round((1 - B.reload) * 100) + '% faster reload');
   if (B.mag !== 1) out.push('+' + Math.round((B.mag - 1) * 100) + '% magazine');
   if (B.spread !== 1) out.push(Math.round((1 - B.spread) * 100) + '% tighter spread');
@@ -90,7 +91,7 @@ function drawArmory() {
   ARS.TIERS.forEach((tt, t) => {
     const row = document.createElement('div'); row.className = 'artier' + (t === tier ? ' on' : ''); row.style.setProperty('--t', tt.color);
     const nm = document.createElement('b'), cnt = document.createElement('span'), bo = document.createElement('small');
-    nm.textContent = tt.name; cnt.className = 'cnt'; cnt.textContent = '×' + c[t]; bo.textContent = (t === tier ? 'In use · ' : '') + TIER_BOOST_TEXT(t);
+    nm.textContent = tt.name; cnt.className = 'cnt'; cnt.textContent = '×' + c[t]; bo.textContent = (t === tier ? 'In use · ' : '') + TIER_BOOST_TEXT(t, WEAPONS[arGun].melee);
     row.append(nm, cnt, bo);
     if (t < ARS.TIERS.length - 1) {
       const f = document.createElement('button'); f.type = 'button'; f.className = 'ghost small'; f.textContent = 'Fuse ' + ARS.FUSE + ' → 1 ' + ARS.TIERS[t + 1].name;
