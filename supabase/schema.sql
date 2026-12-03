@@ -6,7 +6,7 @@ create table if not exists public.profiles (
   id uuid primary key references auth.users (id) on delete cascade,
   callsign text not null unique check (char_length(callsign) between 2 and 14 and callsign ~ '^[A-Za-z0-9 _.-]+$'),
   color text not null default '#ffb238' check (color ~ '^#[0-9a-fA-F]{6}$'),
-  primary_weapon text not null default 'warden' check (primary_weapon in ('warden', 'hornet', 'breaker', 'longbow')),
+  primary_weapon text not null default 'warden' check (primary_weapon in ('warden', 'vandal', 'tempest', 'mauler', 'hornet', 'viper', 'breaker', 'ripper', 'ranger', 'longbow')),
   created_at timestamptz not null default now()
 );
 alter table public.profiles enable row level security;
@@ -40,7 +40,7 @@ create table if not exists public.match_results (
   id bigint generated always as identity primary key,
   user_id uuid not null references public.profiles (id) on delete cascade,
   online boolean not null default false,
-  mode text not null check (mode in ('dm', 'tdm', 'lss')),
+  mode text not null check (mode in ('dm', 'tdm', 'lss', 'gun')),
   map text not null check (map in ('ember', 'glacier', 'verdant')),
   kills int not null check (kills between 0 and 200),
   deaths int not null check (deaths between 0 and 200),

@@ -5,8 +5,8 @@ const SKILL = {
   veteran: { name: 'Veteran', react: .32, err: .085, turn: 8.5, see: 900, burst: .7, lead: .75, nade: .3, dodge: .55 },
   deadeye: { name: 'Deadeye', react: .17, err: .042, turn: 13, see: 1050, burst: .9, lead: 1, nade: .5, dodge: .85 },
 };
-const RANGE = { kestrel: 330, hornet: 260, warden: 460, breaker: 130, longbow: 720, goliath: 380, comet: 420, arclight: 520 };
-const WORTH = { kestrel: 1, hornet: 4, breaker: 4, warden: 6, longbow: 5, goliath: 6, comet: 5, arclight: 6 };
+const RANGE = { kestrel: 330, hornet: 260, warden: 460, breaker: 130, longbow: 720, goliath: 380, comet: 420, arclight: 520, vandal: 520, tempest: 480, ranger: 640, mauler: 440, judge: 380, ripper: 110, viper: 230, blade: 34 };
+const WORTH = { kestrel: 1, hornet: 4, breaker: 4, warden: 6, longbow: 5, goliath: 6, comet: 5, arclight: 6, vandal: 6, tempest: 5, ranger: 5, mauler: 6, judge: 3, ripper: 4, viper: 3, blade: 0 };
 
 class Bot {
   constructor(p, skill) { this.p = p; this.s = SKILL[skill]; this.reset(); this.bold = rand(.7, 1.3); }
@@ -47,7 +47,7 @@ class Bot {
       if (!g.grace && this.seenT > s.react && on && this.burstT > 0 && !far && !tooClose && t.prot <= 0) c.fire = p.g.w.auto || p.fireT > 0 || !p.triggerHeld;
       if (!p.g.w.auto && p.triggerHeld) c.fire = false;
       c.ads = d > 420 && p.onGround;
-      if (d < 54) c.melee = true;
+      if (d < 54 || (p.g.w.melee && d < 74)) c.melee = true;
       if (tooClose && p.slots[1 - p.cur]) c.swap = true;
       if (this.nadeT <= 0 && p.nades > 0 && d > 170 && d < 520 && Math.random() < s.nade) { this.nadeT = rand(5, 11); this.nadeHold = .12; } else if (this.nadeT <= 0) this.nadeT = 2;
     } else if (p.g.ammo < p.g.w.mag * .4 && this.seenT <= 0) c.reload = true;

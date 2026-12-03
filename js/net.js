@@ -85,7 +85,7 @@ const Net = {
   snapshot(g) {
     const m = {
       t: 'S', T: +(performance.now() / 1000).toFixed(3), st: g.state, c: +g.count.toFixed(2), cl: +g.clock.toFixed(1), gr: +g.grace.toFixed(1), sc: g.score,
-      P: g.players.map(p => [Math.round(p.x), Math.round(p.y), Math.round(p.vx), Math.round(p.vy), Math.round(p.aim * 1000), flags(p), Math.ceil(p.hp || 0), Math.ceil(p.shield || 0), p.alive && p.g ? WIDX[p.g.w.id] : -1, p.kills, p.deaths, p.alive ? 0 : +Math.max(0, p.respawnT).toFixed(1)]),
+      P: g.players.map(p => [Math.round(p.x), Math.round(p.y), Math.round(p.vx), Math.round(p.vy), Math.round(p.aim * 1000), flags(p), Math.ceil(p.hp || 0), Math.ceil(p.shield || 0), p.alive && p.g ? WIDX[p.g.w.id] : -1, p.kills, p.deaths, p.alive ? 0 : +Math.max(0, p.respawnT).toFixed(1), p.level || 0]),
       R: g.rockets.map(r => [Math.round(r.x), Math.round(r.y), Math.round(r.vx), Math.round(r.vy), +r.a.toFixed(2)]),
       G: g.grenades.map(n => [Math.round(n.x), Math.round(n.y), Math.round(n.vx), Math.round(n.vy), +n.t.toFixed(2)]),
     };
@@ -101,7 +101,7 @@ const Net = {
   // ---- host: messages from clients ----
   hostMsg(cid, m) {
     const peer = this.peers.get(cid); if (!peer || !m) return;
-    if (m.t === 'me') { peer.name = String(m.name || 'Runner').slice(0, 14); peer.color = COLORS.includes(m.color) ? m.color : COLORS[1]; peer.primary = WEAPONS[m.primary] && !WEAPONS[m.primary].rocket ? m.primary : 'warden'; peer.ready = true; this.lobby(); return; }
+    if (m.t === 'me') { peer.name = String(m.name || 'Runner').slice(0, 14); peer.color = COLORS.includes(m.color) ? m.color : COLORS[1]; peer.primary = WEAPONS[m.primary] && !WEAPONS[m.primary].rocket && !WEAPONS[m.primary].melee ? m.primary : 'warden'; peer.ready = true; this.lobby(); return; }
     if (m.t === 'p') { this.to(cid, { t: 'P', c: m.c }); return; }
     if (m.t === 'pp') { peer.ping = m.ms | 0; return; }
     const g = this.game, p = g && g.players.find(q => q.cid === cid); if (!p) return;
@@ -154,8 +154,9 @@ const Net = {
       }
       case 'inv': {
         me.iv = m.iv; me.slots = m.s.map(s => s && WEAPONS[WIDS[s[0]]] ? { w: WEAPONS[WIDS[s[0]]], ammo: s[1], reserve: s[2] < 0 ? Infinity : s[2] } : null); while (me.slots.length < 2) me.slots.push(null);
-        const was = me.cur; me.cur = m.c; if (!me.slots[me.cur]) me.cur = 1 - me.cur; if (m.kind === 'gun' || was !== me.cur) { me.swapT = .22; me.reloadT = 0; me.charge = 0; }
+        const was = me.cur; me.cur = m.c; if (!me.slots[me.cur]) me.cur = 1 - me.cur; if (m.kind === 'gun' || m.kind === 'lvl' || was !== me.cur) { me.swapT = .22; me.burstLeft = 0; me.reloadT = 0; me.charge = 0; }
         me.nades = m.n; me.hp = m.hp; me.shield = m.sh;
+        if (m.kind === 'lvl') { me.level = m.lv; Sfx.swap(); if (WEAPONS[m.id]) g.fx.text(me.x, me.y - 84, 'Level ' + (m.lv + 1) + ' · ' + WEAPONS[m.id].name, '#ffd23e', true); break; }
         const col = { med: '#7dff9a', shield: '#6cc8ff', nade: '#ffb45c', gun: '#ffffff' }[m.kind];
         Sfx.pickup(m.kind !== 'gun'); g.fx.text(m.x, m.y - 44, m.kind === 'gun' ? WEAPONS[m.id].name : { med: '+50 health', shield: 'Shield', nade: '+2 grenades' }[m.kind], col, false);
         break;
@@ -184,7 +185,7 @@ const Net = {
         if (alive && !p.alive) { p.spawn(a[0], a[1], [WIDS[a[8]] || 'kestrel']); p.nb = []; p.out = false; }
         else if (!alive && p.alive) p.alive = false;
       }
-      p.hp = a[6]; p.shield = a[7]; p.kills = a[9]; p.deaths = a[10]; p.out = !!(fl & 128);
+      p.hp = a[6]; p.shield = a[7]; p.kills = a[9]; p.deaths = a[10]; p.level = a[12] || 0; p.out = !!(fl & 128);
       if (p === g.me) { if (!p.alive) p.respawnT = a[11]; return; }
       if (!alive) return;
       const id = WIDS[a[8]]; if (id && (!p.g || p.g.w.id !== id)) { p.slots = [p.gun(id), null]; p.cur = 0; p.swapT = .22; }

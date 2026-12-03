@@ -1,5 +1,17 @@
 'use strict';
 // ---------- keyboard + mouse, and twin-stick touch ----------
+// aim assist strength, from the menu setting
+const ASSIST = { on: { cone: .2, pull: .35, stick: .6, mcone: .045, bullet: .7 }, strong: { cone: .3, pull: .55, stick: .9, mcone: .08, bullet: 1 } };
+function assistCfg() { return typeof opt !== 'undefined' ? ASSIST[opt.assist] || null : ASSIST.on; }
+function assistTarget(g, p, x, y, a, cone, range) {
+  let best = null, bd = cone;
+  for (const q of g.players) {
+    if (q === p || !q.alive || !g.hostile(p, q) || q.prot > 0) continue; const dx = q.sx - x, dy = q.sy - y, r = Math.hypot(dx, dy); if (r > range || r < 20) continue;
+    const ta = Math.atan2(dy, dx), d = angDiff(a, ta), k = Math.abs(d) * (.6 + r / range * .4); // nearer targets win ties
+    if (k < bd && g.world.los(x, y, q.sx, q.sy)) { bd = k; best = { q, d, a: ta }; }
+  }
+  return best;
+}
 const Input = {
   keys: new Set(), taps: [], mx: 0, my: 0, lmb: false, rmb: false, pressed: {}, touch: false, sticks: { L: null, R: null }, aimDir: { x: 1, y: 0 }, aimMag: 0, btns: [], hold: {}, adsToggle: false, on: false,
   init(el) {
@@ -54,7 +66,12 @@ const Input = {
       else if (c.mx && !R) { if (this.aimIdle > .6) this.aimDir = { x: Math.sign(c.mx), y: 0 }; this.aimIdle = (this.aimIdle || 0) + .016; }
       if (R) this.aimIdle = 0;
       let a = Math.atan2(this.aimDir.y, this.aimDir.x);
-      if (R) { let best = null, bd = .16; for (const q of g.players) if (q.alive && g.hostile(p, q) && dist(p, q) < 900) { const d = angDiff(a, Math.atan2(q.sy - p.sy, q.x - p.x)); if (Math.abs(d) < bd && g.world.los(p.sx, p.sy, q.sx, q.sy)) { bd = Math.abs(d); best = d; } } if (best !== null) a += best * .6; } // gentle assist
+      const as = assistCfg();
+      if (R && as) { // aim assist: pull towards the nearest enemy in a small cone, and stay on them as they move
+        const t = assistTarget(g, p, p.sx, p.sy, a, as.cone, 950);
+        if (t) { a += t.d * as.pull; if (this.lockOn === t.q && this.lockA != null) a += angDiff(this.lockA, t.a) * as.stick; this.lockOn = t.q; this.lockA = t.a; } else this.lockOn = null;
+        this.aimDir = { x: Math.cos(a), y: Math.sin(a) };
+      } else this.lockOn = null;
       const reach = 180 + Math.min(1, mag) * 260; c.aimX = p.sx + Math.cos(a) * reach; c.aimY = p.sy + Math.sin(a) * reach;
       c.fire = mag > .62; c.ads = this.adsToggle; c.nade = Object.values(this.hold).includes('nade');
       if (this.take('t_reload')) c.reload = true; if (this.take('t_swap')) c.swap = true; if (this.take('t_melee')) c.melee = true; if (this.take('t_use')) c.use = true;

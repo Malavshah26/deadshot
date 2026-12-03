@@ -136,7 +136,7 @@ class Renderer {
       for (let i = 0; i < 60; i++) { vy += 1050 * .03; const nx = x + vx * .03, ny = y + vy * .03; if (g.world.solid(nx, ny)) { c.globalAlpha = .9; c.strokeStyle = '#ff7a4d'; c.lineWidth = 2; c.beginPath(); c.arc(x, y, 9, 0, TAU); c.stroke(); break; } x = nx; y = ny; c.globalAlpha = .8 - i * .012; if (i % 2) { c.beginPath(); c.arc(x, y, 2.4, 0, TAU); c.fill(); } }
       c.globalAlpha = 1;
     }
-    if (!Input.touch && p.reloadT <= 0 && p.swapT <= 0 && !p.g.w.pellets) { // laser sight: faint from the hip, clear when scoped
+    if (!Input.touch && p.reloadT <= 0 && p.swapT <= 0 && !p.g.w.pellets && !p.g.w.melee) { // laser sight: faint from the hip, clear when scoped
       const m = p.muzzle(), cx = p.ctl.aimX, cy = p.ctl.aimY, a = Math.hypot(cx - m.x, cy - m.y) > 70 ? Math.atan2(cy - m.y, cx - m.x) - p.face * p.kickA : p.shotAng, L = p.g.w.big ? 2000 : 1100;
       const h = g.trace(p, m.x, m.y, m.x + Math.cos(a) * L, m.y + Math.sin(a) * L), t = h ? h.t : 1, ex = m.x + Math.cos(a) * L * t, ey = m.y + Math.sin(a) * L * t, k = .1 + p.adsT * (p.g.w.big ? .32 : .2);
       c.globalCompositeOperation = 'lighter'; c.globalAlpha = k; c.strokeStyle = '#ff3b30'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(m.x, m.y); c.lineTo(ex, ey); c.stroke();

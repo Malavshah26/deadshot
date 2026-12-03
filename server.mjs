@@ -103,7 +103,7 @@ async function verify(token) {
   try { const r = await fetch(SB.url + '/auth/v1/user', { headers: { apikey: SB.anon, authorization: 'Bearer ' + token } }); if (!r.ok) return null; const u = await r.json(); return typeof u.id === 'string' ? u.id : null; }
   catch { return null; }
 }
-const MODES = ['dm', 'tdm', 'lss'], MAPS = ['ember', 'glacier', 'verdant'];
+const MODES = ['dm', 'tdm', 'lss', 'gun'], MAPS = ['ember', 'glacier', 'verdant'];
 async function record(room, players) {
   const mt = room.match; if (!SB.service || !mt || mt.done || !Array.isArray(players)) return;
   const secs = (Date.now() - mt.at) / 1000; mt.done = true;

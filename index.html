@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<meta name="theme-color" content="#0e111c">
+<meta name="theme-color" content="#0b0d10">
 <title>Deadshot</title>
 <link rel="stylesheet" href="style.css">
 </head>
@@ -13,30 +13,39 @@
 
 <section id="loading" class="screen center"><p id="loadText">Loading</p><div class="spin"></div></section>
 
-<section id="menu" class="screen" hidden>
-  <div class="panel">
-    <header><h1>Deadshot</h1><p class="tag">Jetpack gunfights on broken worlds</p>
-      <div id="acct" class="acct" hidden><button id="acctMain" class="who" type="button"><i id="acctDot"></i><b id="acctName">Guest</b><span id="acctHint">Sign in</span></button><button id="acctBoard" class="ghost small" type="button">Leaderboard</button></div>
-    </header>
-    <div class="scroll">
-      <fieldset><legend>Mode</legend><div id="mModes" class="row"></div><p id="bMode" class="blurb"></p></fieldset>
+<section id="menu" class="screen lobby" hidden>
+  <header class="topbar">
+    <div class="brand"><h1>Deadshot</h1><p class="tag">Jetpack gunfights on broken worlds</p></div>
+    <div id="acct" class="acct" hidden><button id="acctBoard" class="ghost small" type="button">Leaderboard</button><button id="acctMain" class="who" type="button"><i id="acctDot"></i><b id="acctName">Guest</b><span id="acctHint">Sign in</span></button></div>
+  </header>
+  <div class="lobbybody">
+    <aside class="col" aria-label="Match">
+      <h3 class="sect">Match</h3>
+      <fieldset><legend>Mode</legend><div id="mModes" class="row modes"></div><p id="bMode" class="blurb"></p></fieldset>
       <fieldset><legend>Map</legend><div id="mMaps" class="row"></div><p id="bMap" class="blurb"></p></fieldset>
-      <fieldset><legend>Primary weapon</legend><div id="mGun" class="row guns"></div><p id="bGun" class="blurb"></p></fieldset>
-      <div class="two">
-        <fieldset><legend>Bots</legend><div id="mSkill" class="row"></div></fieldset>
-        <fieldset><legend>Fighters</legend><div id="mCount" class="row"></div></fieldset>
-      </div>
-      <div class="two">
-        <fieldset><legend><label for="mName">Callsign</label></legend><input id="mName" maxlength="14" autocomplete="off" spellcheck="false"></fieldset>
-        <fieldset><legend>Armour</legend><div id="mColor" class="row swatches"></div></fieldset>
-      </div>
-      <div class="two">
-        <fieldset><legend>Graphics</legend><div id="mQual" class="row"></div></fieldset>
-        <fieldset><legend><label for="mVol">Sound</label></legend><input id="mVol" type="range" min="0" max="1" step="0.05"></fieldset>
+      <fieldset><legend>Bots</legend><div id="mSkill" class="row"></div></fieldset>
+      <fieldset><legend>Fighters</legend><div id="mCount" class="row"></div></fieldset>
+    </aside>
+    <div class="stage" aria-label="Selected weapon">
+      <div class="show">
+        <div class="showhead"><b id="sName"></b><span id="sKind"></span></div>
+        <canvas id="mShow" width="600" height="230" aria-hidden="true"></canvas>
+        <div id="mStats" class="wstats"></div>
+        <p id="bGun" class="blurb"></p>
       </div>
     </div>
-    <footer><button id="play" class="go" type="button">Play</button><button id="onlineBtn" class="ghost" type="button">Online</button><button id="howBtn" class="ghost" type="button">Controls</button></footer>
+    <aside class="col" aria-label="Loadout">
+      <h3 class="sect">Loadout</h3>
+      <fieldset><legend>Primary weapon</legend><div id="mGun" class="row guns"></div></fieldset>
+      <fieldset><legend><label for="mName">Callsign</label></legend><input id="mName" maxlength="14" autocomplete="off" spellcheck="false"></fieldset>
+      <fieldset><legend>Armour</legend><div id="mColor" class="row swatches"></div></fieldset>
+      <h3 class="sect">Settings</h3>
+      <fieldset><legend>Graphics</legend><div id="mQual" class="row"></div></fieldset>
+      <fieldset><legend>Aim assist</legend><div id="mAssist" class="row"></div></fieldset>
+      <fieldset><legend><label for="mVol">Sound</label></legend><input id="mVol" type="range" min="0" max="1" step="0.05"></fieldset>
+    </aside>
   </div>
+  <footer class="startbar"><button id="howBtn" class="ghost" type="button">Controls</button><button id="onlineBtn" class="ghost" type="button">Online</button><button id="play" class="go" type="button">Start</button></footer>
 </section>
 
 <section id="online" class="screen center" hidden>
@@ -104,6 +113,7 @@
       <dl><dt>A D</dt><dd>Run</dd><dt>W or Space</dt><dd>Jump, hold for jetpack</dd><dt>S</dt><dd>Crouch, drop through grating</dd><dt>Mouse</dt><dd>Aim</dd><dt>Left click</dt><dd>Fire</dd><dt>Right click</dt><dd>Scope in</dd><dt>R</dt><dd>Reload</dd><dt>Q, 1, 2, wheel</dt><dd>Swap weapon</dd></dl>
       <dl><dt>E</dt><dd>Take weapon</dd><dt>G</dt><dd>Hold to aim grenade, release to throw</dd><dt>F</dt><dd>Melee</dd><dt>Tab</dt><dd>Scoreboard</dd><dt>Esc</dt><dd>Pause</dd><dt>Touch, left stick</dt><dd>Move, push up to fly</dd><dt>Touch, right stick</dt><dd>Aim, push to the edge to fire</dd></dl>
     </div>
+    <p class="blurb">Gun Game: every kill gives you the next gun; finish with a knife kill (fire to stab). Being knifed costs you a level. Aim assist can be set in the lobby.</p>
     <p class="blurb">Headshots hurt most. Standing still, crouching and scoping tighten your aim; flying and holding the trigger loosen it. Jet fuel refills fastest on the ground. Red barrels explode.</p>
     <button id="helpBack" class="go" type="button">Back</button></div>
 </section>

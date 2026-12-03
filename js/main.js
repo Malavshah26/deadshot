@@ -1,10 +1,11 @@
 'use strict';
 // ---------- boot, menus, main loop ----------
 const $ = id => document.getElementById(id);
-const PRIMARIES = ['warden', 'hornet', 'breaker', 'longbow'];
-const opt = Object.assign({ mode: 'dm', map: 'ember', skill: 'rookie', players: 8, name: 'Runner', color: COLORS[0], primary: 'warden', vol: .7, quality: '' }, store.get('opt', {}));
+const PRIMARIES = ['warden', 'vandal', 'tempest', 'mauler', 'hornet', 'viper', 'breaker', 'ripper', 'ranger', 'longbow'];
+const opt = Object.assign({ mode: 'dm', map: 'ember', skill: 'rookie', players: 8, name: 'Runner', color: COLORS[0], primary: 'warden', vol: .7, quality: '', assist: 'on' }, store.get('opt', {}));
+if (!WEAPONS[opt.primary] || WEAPONS[opt.primary].melee) opt.primary = 'warden';
 if (!QUALITY[opt.quality]) opt.quality = matchMedia('(pointer: coarse)').matches ? 'medium' : 'high';
-let game = null, renderer, hud, paused = false, inMatch = false, last = 0, lastWorld = null, fpsAcc = 0, fpsN = 0, slow = 0, resultShown = false, netKind = null;
+let frameAvg = 0, game = null, renderer, hud, paused = false, inMatch = false, last = 0, lastWorld = null, fpsAcc = 0, fpsN = 0, slow = 0, resultShown = false, netKind = null;
 
 const saveOpt = () => store.set('opt', opt);
 function show(id) { for (const s of ['menu', 'pause', 'result', 'loading', 'help', 'online', 'lobby', 'auth', 'profile', 'board']) $(s).hidden = s !== id; document.body.classList.toggle('playing', !id); Input.on = !id; if (id) Input.clear(); else if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); }
@@ -46,7 +47,21 @@ function showResult() {
 function seg(host, items, cur, on) {
   host.innerHTML = ''; for (const it of items) { const b = document.createElement('button'); b.type = 'button'; b.className = 'seg'; b.setAttribute('aria-pressed', it.k === cur()); if (it.el) b.append(it.el); const s = document.createElement('span'); s.textContent = it.t; b.append(s); b.onclick = () => { Sfx.init(); Sfx.ui(); on(it.k); for (const q of host.children) q.setAttribute('aria-pressed', q === b); saveOpt(); }; host.append(b); }
 }
-function gunThumb(id) { const c = mkCanvas(232, 92); c.className = 'gun'; const x = c.getContext('2d'); x.translate(84, 54); drawGun(x, WEAPONS[id], 2); return c; }
+function gunThumb(id) { const c = mkCanvas(128, 50); c.className = 'gun'; const x = c.getContext('2d'); x.translate(50, 30); drawGun(x, WEAPONS[id], 1.05); return c; }
+// lobby centrepiece: the chosen weapon, large, with its numbers as bars
+function fireRate(w) { return w.burst ? Math.round(w.burst * 60 / (60 / w.rpm + (w.burst - 1) * w.burstGap)) : w.rpm; }
+function showcase() {
+  const gun = opt.mode === 'gun' ? GUN_LADDER[0] : opt.mode === 'lss' ? 'kestrel' : opt.primary, w = WEAPONS[gun], cv = $('mShow'), x = cv.getContext('2d');
+  $('sName').textContent = w.name; $('sKind').textContent = w.kind;
+  x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, cv.width, cv.height);
+  const gr = x.createRadialGradient(300, 175, 8, 300, 175, 250); gr.addColorStop(0, 'rgba(242,194,48,.18)'); gr.addColorStop(1, 'rgba(242,194,48,0)'); x.fillStyle = gr; x.fillRect(0, 0, cv.width, cv.height);
+  x.fillStyle = 'rgba(255,255,255,.08)'; x.fillRect(60, 196, 480, 1);
+  const s = 4.4; x.translate(300 - 12 * s, 118); drawGun(x, w, s);
+  const rate = fireRate(w), per = w.dmg * (w.pellets || 1), range = w.pellets ? w.fall[1] * .5 : Math.min(w.fall[0], 2000);
+  const rows = [['Damage', per / 130, w.pellets ? `${w.dmg}×${w.pellets}` : Math.round(w.dmg)], ['Fire rate', rate / 1000, rate + ' rpm'], ['Range', range / 1600, range > 1200 ? 'Long' : range > 500 ? 'Mid' : 'Short'], ['Accuracy', 1 - w.spread / 8, Math.round((1 - w.spread / 8) * 100)], ['Mobility', (w.move - .74) / .34, Math.round(w.move * 100)], ['Magazine', Math.sqrt(w.mag / 100), w.mag]];
+  const host = $('mStats'); host.innerHTML = '';
+  for (const [n, k, v] of rows) { const d = document.createElement('div'); d.className = 'wstat'; const a = document.createElement('span'), b = document.createElement('b'), i = document.createElement('i'); a.textContent = n; b.textContent = v; i.style.setProperty('--k', Math.round(clamp(k, .04, 1) * 100) + '%'); d.append(a, b, i); host.append(d); }
+}
 function buildMenu() {
   seg($('mModes'), Object.keys(MODES).map(k => ({ k, t: MODES[k].name })), () => opt.mode, k => { opt.mode = k; blurbs(); });
   seg($('mMaps'), Object.keys(MAPS).map(k => ({ k, t: MAPS[k].name })), () => opt.map, k => { if (opt.map === k) return; opt.map = k; blurbs(); withLoading('Building ' + MAPS[k].name, () => { attract(); show('menu'); }); });
@@ -56,16 +71,20 @@ function buildMenu() {
   seg($('mColor'), COLORS.map(k => { const e = document.createElement('i'); e.style.background = k; return { k, t: '', el: e }; }), () => opt.color, k => { opt.color = k; if (Account.profile) Account.saveProfile({ color: k }).catch(() => { }); });
   [...$('mColor').children].forEach((b, i) => b.setAttribute('aria-label', 'Armour colour ' + (i + 1)));
   seg($('mQual'), Object.keys(QUALITY).map(k => ({ k, t: QUALITY[k].name })), () => opt.quality, k => { opt.quality = k; renderer.setQuality(k); });
+  seg($('mAssist'), [{ k: 'off', t: 'Off' }, { k: 'on', t: 'On' }, { k: 'strong', t: 'Strong' }], () => opt.assist, k => { opt.assist = k; });
   $('mName').value = opt.name; $('mName').oninput = e => { opt.name = e.target.value.slice(0, 14); saveOpt(); };
   $('mVol').value = opt.vol; $('mVol').oninput = e => { opt.vol = +e.target.value; Sfx.init(); Sfx.setVol(opt.vol); saveOpt(); };
   blurbs();
 }
-function blurbs() { $('bMode').textContent = MODES[opt.mode].blurb; $('bMap').textContent = MAPS[opt.map].blurb; const w = WEAPONS[opt.primary]; $('bGun').textContent = opt.mode === 'lss' ? 'Last Standing starts everyone with a pistol.' : `${w.kind}. ${Math.round(w.dmg)}${w.pellets ? '×' + w.pellets : ''} damage, ${w.mag} rounds, ${w.rpm} per minute.`; }
+function blurbs() { $('bMode').textContent = MODES[opt.mode].blurb; $('bMap').textContent = MAPS[opt.map].blurb; $('bGun').textContent = opt.mode === 'lss' ? 'Last Standing starts everyone with a pistol. Loot the rest.' : opt.mode === 'gun' ? `Gun Game hands out ${GUN_LADDER.length} weapons in order, ending with the knife. Your loadout is used in other modes.` : 'Your pistol is always your second weapon.'; showcase(); }
 
 // ---- loop ----
 function frame() {
   requestAnimationFrame(frame);
-  const now = performance.now(), dt = clamp((now - last) / 1000, 0, .1); last = now;
+  const now = performance.now(), raw = clamp((now - last) / 1000, 0, .1); last = now;
+  // rAF timestamps wobble by a millisecond or two; stepping by the steady average removes that micro-stutter
+  if (raw > 0) { if (!frameAvg || raw > frameAvg * 1.7 || raw < frameAvg * .55) frameAvg = frameAvg ? frameAvg + (raw - frameAvg) * .1 : raw; else frameAvg += (raw - frameAvg) * .04; }
+  const dt = raw > 0 && frameAvg && raw < frameAvg * 1.35 && raw > frameAvg * .7 ? frameAvg : raw;
   tick(dt);
   if (inMatch && !paused && dt > 0) { // step quality down if the device cannot keep up
     fpsAcc += dt; fpsN++; if (fpsAcc > 2) { const fps = fpsN / fpsAcc; fpsAcc = fpsN = 0; slow = fps < 48 ? slow + 1 : 0; if (slow >= 2 && opt.quality !== 'low' && !document.hidden) { opt.quality = opt.quality === 'high' ? 'medium' : 'low'; renderer.setQuality(opt.quality); slow = 0; } }

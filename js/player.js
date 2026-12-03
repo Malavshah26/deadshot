@@ -13,10 +13,11 @@ class Player {
     this.alive = false; this.respawnT = 0; this.out = false; this.x = 0; this.y = 0; this.vx = this.vy = 0; this.aim = 0; this.face = 1; this.slots = [null, null]; this.cur = 0;
   }
   spawn(x, y, kit) {
-    Object.assign(this, { x, y: y - 1, vx: 0, vy: 0, hp: 100, shield: 0, fuel: 100, fuelLock: false, alive: true, onGround: false, plat: null, dropT: 0, crouch: false, crouchT: 0, fireT: .3, reloadT: 0, bloom: 0, kickA: 0, back: 0, charge: 0, spin: 0, swapT: 0, nades: 2, nadeHold: 0, nadeCd: 0, meleeT: 0, meleeCd: 0, hitT: 0, lastHit: 9, lastFrom: null, prot: 1.6, streak: 0, multi: 0, multiT: 0, phase: 0, jetOn: false, jetLvl: 0, landT: 0, adsT: 0, lastFire: 9, lastFireWas: 9, face: x < this.game.world.W / 2 ? 1 : -1, stepI: 0, triggerHeld: false });
+    Object.assign(this, { x, y: y - 1, vx: 0, vy: 0, hp: 100, shield: 0, fuel: 100, fuelLock: false, alive: true, onGround: false, plat: null, dropT: 0, crouch: false, crouchT: 0, fireT: .3, burstLeft: 0, reloadT: 0, bloom: 0, kickA: 0, back: 0, charge: 0, spin: 0, swapT: 0, nades: 2, nadeHold: 0, nadeCd: 0, meleeT: 0, meleeCd: 0, hitT: 0, lastHit: 9, lastFrom: null, prot: 1.6, streak: 0, multi: 0, multiT: 0, phase: 0, jetOn: false, jetLvl: 0, landT: 0, adsT: 0, lastFire: 9, lastFireWas: 9, face: x < this.game.world.W / 2 ? 1 : -1, stepI: 0, triggerHeld: false });
     this.aim = this.face > 0 ? 0 : Math.PI;
     this.ctl.aimX = x + this.face * 100; this.ctl.aimY = y - 36;
     this.slots = kit.map(id => this.gun(id)); while (this.slots.length < 2) this.slots.push(null);
+    if (this.game.modeId === 'gun') { this.nades = 0; for (const s of this.slots) if (s) s.reserve = s.w.melee ? 0 : Infinity; }
     this.cur = 0;
     for (const s of this.scarf) { s.x = s.px = x; s.y = s.py = y - 40; }
   }
@@ -141,7 +142,7 @@ class Player {
     this.fireT -= dt; this.swapT = Math.max(0, this.swapT - dt); this.nadeCd -= dt; this.meleeCd -= dt; this.meleeT = Math.max(0, this.meleeT - dt);
     this.bloom = Math.max(0, this.bloom - w.recover * dt * (this.lastFire > .12 ? 1 : .35));
     this.kickA = damp(this.kickA, 0, this.bot ? 9 : 11, dt); this.back = damp(this.back, 0, 15, dt);
-    if (c.swap) { c.swap = false; if (this.slots[1 - this.cur]) { this.cur = 1 - this.cur; this.swapT = .16; this.reloadT = 0; this.charge = 0; this.bloom = 0; if (this === g.me) Sfx.swap(); gun = this.g; w = gun.w; } }
+    if (c.swap) { c.swap = false; if (this.slots[1 - this.cur]) { this.cur = 1 - this.cur; this.swapT = .16; this.burstLeft = 0; this.reloadT = 0; this.charge = 0; this.bloom = 0; if (this === g.me) Sfx.swap(); gun = this.g; w = gun.w; } }
     if (c.melee) { c.melee = false; this.melee(); }
     // grenade: hold to aim, release to throw
     if (c.nade && this.nades > 0 && this.nadeCd <= 0) this.nadeHold += dt;
@@ -153,11 +154,12 @@ class Player {
       this.charge = 0; this.spin = Math.max(0, this.spin - dt * 2); return;
     }
     if (c.reload) { c.reload = false; this.startReload(); if (this.reloadT > 0) return; }
-    const want = c.fire && this.swapT <= 0 && this.meleeT <= 0;
+    if (w.melee) { if (c.fire && this.swapT <= 0 && this.meleeCd <= 0) this.melee(); this.triggerHeld = c.fire; this.spin = this.charge = 0; return; }
+    const want = (c.fire || this.burstLeft > 0) && this.swapT <= 0 && this.meleeT <= 0;
     if (w.spin) { this.spin = clamp(this.spin + (want && gun.ammo > 0 ? dt / w.spin : -dt * 1.6), 0, 1); } else this.spin = 0;
     if (w.charge) {
       if (want && gun.ammo > 0 && this.fireT <= 0) { if (!this.charge) Sfx.charge(this.x, this.y, w.charge); this.charge += dt; if (this.charge >= w.charge) { this.charge = 0; this.shoot(); } } else this.charge = 0;
-    } else if (want && this.fireT <= 0 && (w.auto || !this.triggerHeld) && (!w.spin || this.spin >= 1)) {
+    } else if (want && this.fireT <= 0 && (w.auto || !this.triggerHeld || this.burstLeft > 0) && (!w.spin || this.spin >= 1)) {
       if (gun.ammo > 0) this.shoot(); else if (!this.triggerHeld) { if (this === g.me) Sfx.dry(); }
     }
     this.triggerHeld = c.fire;
@@ -166,14 +168,16 @@ class Player {
       else if (this.slots[1 - this.cur] && (this.slots[1 - this.cur].ammo > 0 || this.slots[1 - this.cur].reserve > 0)) c.swap = true;
     }
   }
-  startReload() { const q = this.g; if (this.reloadT > 0 || q.ammo >= q.w.mag || q.reserve <= 0) return; this.reloadT = q.w.reload; Sfx.reload(this.x, this.y, 0); }
+  startReload() { const q = this.g; if (this.reloadT > 0 || q.ammo >= q.w.mag || q.reserve <= 0 || q.w.melee) return; this.burstLeft = 0; this.reloadT = q.w.reload; Sfx.reload(this.x, this.y, 0); }
   nadeVel() { const a = this.aim, d = clamp(Math.hypot(this.ctl.aimX - this.sx, this.ctl.aimY - this.sy), 120, 620), s = 380 + d * .85; return [Math.cos(a) * s + this.vx * .4, Math.sin(a) * s - 130 + this.vy * .25]; }
 
   shoot() {
     const g = this.game, gun = this.g, w = gun.w, m = this.muzzle(), c = this.ctl;
     const toAim = Math.hypot(c.aimX - m.x, c.aimY - m.y) > 70 && Math.abs(angDiff(this.aim, Math.atan2(c.aimY - m.y, c.aimX - m.x))) < .5;
-    const a0 = (toAim ? Math.atan2(c.aimY - m.y, c.aimX - m.x) : this.aim) - this.face * this.kickA;
-    this.fireT = 60 / w.rpm; gun.ammo--; this.lastFireWas = this.lastFire; this.lastFire = 0; this.prot = 0;
+    let a0 = (toAim ? Math.atan2(c.aimY - m.y, c.aimX - m.x) : this.aim) - this.face * this.kickA;
+    if (this === g.me && !w.rocket) { const as = assistCfg(); if (as) { const t = assistTarget(g, this, m.x, m.y, a0, Input.touch ? as.cone : as.mcone, 1100); if (t) a0 += t.d * as.bullet; } } // bullet magnetism
+    this.fireT = 60 / w.rpm; gun.ammo--;
+    if (w.burst) { this.burstLeft = this.burstLeft > 0 ? this.burstLeft - 1 : w.burst - 1; if (gun.ammo <= 0) this.burstLeft = 0; if (this.burstLeft > 0) this.fireT = w.burstGap; } this.lastFireWas = this.lastFire; this.lastFire = 0; this.prot = 0;
     const blocked = g.world.ray(this.sx, this.sy, m.x, m.y), ox = blocked ? this.sx : m.x, oy = blocked ? this.sy : m.y;
     const n = w.pellets || 1; this.shots++;
     const angs = [];
@@ -186,9 +190,9 @@ class Player {
     if (this === g.me) { g.fx.addShake(w.shake); g.camKick(a0, w.shake); } else g.fx.addShake(w.shake * .25, this.x, this.y);
   }
   melee() {
-    if (this.meleeCd > 0) return; const g = this.game; this.meleeCd = .55; this.meleeT = .22; this.reloadT = 0; Sfx.melee(this.x, this.y); this.vx += Math.cos(this.aim) * 160;
+    if (this.meleeCd > 0) return; const g = this.game, kn = this.g && this.g.w.melee ? this.g.w : null; this.meleeCd = kn ? .42 : .55; this.meleeT = .22; this.reloadT = 0; Sfx.melee(this.x, this.y); this.vx += Math.cos(this.aim) * 160;
     if (g.role === 'client') { Net.send({ t: 'k' }); return; }
-    for (const p of g.players) if (p !== this && p.alive && g.hostile(this, p) && dist(this, p) < 62 && Math.abs(angDiff(this.aim, Math.atan2(p.sy - this.sy, p.sx - this.sx))) < 1.1) g.damage(p, 48, this, { ang: this.aim, x: p.x, y: p.sy, how: 'Melee', push: 260 });
+    for (const p of g.players) if (p !== this && p.alive && g.hostile(this, p) && dist(this, p) < (kn ? 78 : 62) && Math.abs(angDiff(this.aim, Math.atan2(p.sy - this.sy, p.sx - this.sx))) < 1.1) g.damage(p, kn ? kn.dmg : 48, this, { ang: this.aim, x: p.x, y: p.sy, how: 'Melee', push: kn ? 140 : 260, w: kn || undefined });
     for (const b of g.barrels) if (dist(this, b) < 60) g.hitBarrel(b, 30, this);
   }
 

@@ -4,6 +4,7 @@ const MODES = {
   dm: { name: 'Free-for-all', blurb: 'Everyone for themselves. First to the kill target wins.', time: 300, goal: 15 },
   tdm: { name: 'Team Clash', blurb: 'Blue against Orange. Team kills count.', time: 360, goal: 30 },
   lss: { name: 'Last Standing', blurb: 'Drop in with a pistol, loot, outrun the storm. One life.', time: 0, goal: 0 },
+  gun: { name: 'Gun Game', blurb: 'Every kill swaps your gun for the next one. Finish with a knife kill. Get knifed and you drop a level.', time: 420, goal: 15 },
 };
 const BOT_NAMES = ['Vex', 'Juno', 'Sable', 'Moth', 'Rook', 'Tansy', 'Kestrelle', 'Onyx', 'Brakk', 'Pike', 'Lumen', 'Nyx', 'Cinder', 'Oslo', 'Wren', 'Dax', 'Quill', 'Harrow'];
 const ZONE = [{ wait: 22, shrink: 22, r: 1150, dps: 3 }, { wait: 18, shrink: 20, r: 650, dps: 5 }, { wait: 14, shrink: 18, r: 320, dps: 8 }, { wait: 10, shrink: 20, r: 60, dps: 13 }];
@@ -17,15 +18,15 @@ class Game {
     const roster = o.roster || makeRoster(o, this.attract ? [] : [{ name: o.name, color: o.color, primary: o.primary, me: true }]);
     roster.forEach((r, i) => {
       const p = new Player(this, { name: r.name, color: r.color, team: r.team, helm: r.helm, primary: r.primary, human: r.type !== 'bot', cid: r.cid, idx: i });
-      if (r.type === 'me') this.me = p;
+      p.level = 0; if (r.type === 'me') this.me = p;
       else if (this.role === 'client' || r.type === 'remote') p.puppet = true;
       else p.bot = new Bot(p, o.skill);
       this.players.push(p);
     });
     const G = o.mode === 'lss';
     if (G) world.spawns.forEach((s, i) => { if (i % 2) this.pickups.push({ x: s.x + 30, y: s.y, kind: i % 6 === 1 ? 'shield' : 'gun', id: LOOT[i % LOOT.length], on: true, t: 0 }); });
-    world.gunPads.forEach((s, i) => this.pickups.push({ x: s.x, y: s.y, kind: 'gun', id: LOOT[(i * 3 + (Math.random() * 2 | 0)) % LOOT.length], on: true, t: 0, pad: true }));
-    world.itemPads.forEach((s, i) => this.pickups.push({ x: s.x, y: s.y, kind: ['med', 'shield', 'nade', 'med', 'shield'][i % 5], on: true, t: 0, pad: true }));
+    if (o.mode !== 'gun') world.gunPads.forEach((s, i) => this.pickups.push({ x: s.x, y: s.y, kind: 'gun', id: LOOT[(i * 3 + (Math.random() * 2 | 0)) % LOOT.length], on: true, t: 0, pad: true }));
+    world.itemPads.forEach((s, i) => this.pickups.push({ x: s.x, y: s.y, kind: ['med', 'shield', o.mode === 'gun' ? 'med' : 'nade', 'med', 'shield'][i % 5], on: true, t: 0, pad: true }));
     world.barrelSpots.forEach(s => this.barrels.push({ x: s.x, y: s.y - 17, hp: 36, t: 0 }));
     if (G) {
       const s = pick(world.spots.filter(q => q.x > 800 && q.x < world.W - 800)); this.zone = { x: world.W / 2, y: world.H / 2, r: 2300, tx: s.x, ty: s.y - 60, tr: ZONE[0].r, i: 0, t: ZONE[0].wait, shrinking: false, sx: 0, sy: 0, sr: 0 };
@@ -37,6 +38,7 @@ class Game {
   hostile(a, b) { return a !== b && (this.modeId !== 'tdm' || a.team !== b.team); }
   kit(p) {
     if (this.modeId === 'lss') return ['kestrel'];
+    if (this.modeId === 'gun') return [GUN_LADDER[Math.min(p.level || 0, GUN_LADDER.length - 1)]];
     return [p.primary || pick(['warden', 'hornet', 'breaker', 'warden', 'longbow']), 'kestrel'];
   }
   spawnPlayer(p, first) {
@@ -254,7 +256,7 @@ class Game {
     const s = o.blast ? 520 : 240; this.ragdolls.push(new Ragdoll(p, [Math.cos(o.ang) * s, Math.sin(o.ang) * s])); if (this.ragdolls.length > 10) this.ragdolls.shift();
     this.fx.blood(p.x, p.y - 30, o.ang, p.color, 24); this.fx.ring(p.x, p.y - 28, 55, p.color, .3, 4); this.fx.smoke(p.x, p.y - 20, 5, {});
     if (this.role === 'host') Net.event(['x', p.idx, p.killer ? p.killer.idx : -1, o.w ? WIDX[o.w.id] : -1, o.how || '', o.head ? 1 : 0, +(o.ang || 0).toFixed(2), o.blast ? 1 : 0]);
-    if (this.role !== 'client') for (const g of p.slots) if (g && g.w.id !== 'kestrel' && (g.ammo + g.reserve > 0)) this.pickups.push({ x: p.x + rand(-14, 14), y: p.y - 20, vy: -160, kind: 'gun', id: g.w.id, ammo: g.ammo, reserve: g.reserve, on: true, life: 24, fall: true });
+    if (this.role !== 'client' && this.modeId !== 'gun') for (const g of p.slots) if (g && g.w.id !== 'kestrel' && (g.ammo + g.reserve > 0)) this.pickups.push({ x: p.x + rand(-14, 14), y: p.y - 20, vy: -160, kind: 'gun', id: g.w.id, ammo: g.ammo, reserve: g.reserve, on: true, life: 24, fall: true });
     if (this.modeId === 'lss') { if (p === this.me) this.place = this.players.filter(q => q.alive).length + 1; if (this.role !== 'client') this.pickups.push({ x: p.x, y: p.y - 24, vy: -200, kind: Math.random() < .5 ? 'med' : 'shield', on: true, life: 40, fall: true }); p.out = true; }
     const how = o.w ? o.w.name : o.how || '';
     this.feed.push({ a: from && from !== p ? from : null, b: p, how, w: o.w, head: o.head, t: 6 }); if (this.feed.length > 5) this.feed.shift();
@@ -269,7 +271,26 @@ class Game {
       if (!this.firstBlood) { this.firstBlood = true; if (from !== this.me && !this.attract) { this.say('First strike', from.name); this.ann.small = true; } }
     } else { if (this.modeId !== 'lss') p.kills = Math.max(0, p.kills - 1); }
     if (p === this.me) { this.say(p.killer ? 'Taken out by ' + p.killer.name : 'You went down', how); this.ann.small = true; this.fx.addShake(12); }
+    if (this.modeId === 'gun' && this.role !== 'client') this.gunKill(p, from, o);
     if (this.role !== 'client') this.checkWin();
+  }
+  // ---- Gun Game ladder ----
+  gunKill(p, from, o) {
+    const L = GUN_LADDER.length;
+    if (from && from !== p) {
+      if (o.how === 'Melee' && p.level > 0) { p.level--; if (p === this.me) { this.say('Set back a level', 'Knifed by ' + from.name); this.ann.small = true; } }
+      if (this.state === 'end') return;
+      from.level++;
+      if (from.level >= L) { from.level = L; this.winner = from; this.finish(); return; }
+      this.giveLevel(from);
+    } else if (p.level > 0) p.level--; // falling or blowing yourself up costs a level
+  }
+  giveLevel(p) {
+    const w = WEAPONS[GUN_LADDER[p.level]];
+    p.slots = [{ w, ammo: w.mag, reserve: w.melee ? 0 : Infinity }, null]; p.cur = 0; p.swapT = .3; p.reloadT = 0; p.charge = 0; p.spin = 0; p.burstLeft = 0; p.bloom = 0;
+    if (p.cid != null) { p.iv = (p.iv || 0) + 1; Net.to(p.cid, { t: 'inv', iv: p.iv, s: [[WIDX[w.id], w.mag, w.melee ? 0 : -1], null], c: 0, n: p.nades, hp: Math.ceil(p.hp), sh: Math.ceil(p.shield), kind: 'lvl', id: w.id, lv: p.level, x: Math.round(p.x), y: Math.round(p.y) }); }
+    if (p === this.me) { Sfx.swap(); this.fx.text(p.x, p.y - 84, 'Level ' + (p.level + 1) + ' · ' + w.name, '#ffd23e', true); }
+    if (p.level === GUN_LADDER.length - 1) this.say(p.name + ' has the knife', 'One knife kill wins', true, true);
   }
   checkWin() {
     if (this.attract || this.state === 'end') return;
@@ -287,7 +308,7 @@ class Game {
     if (this.role === 'host') Net.event(['end', this.ranked().map(p => p.idx), this.winner ? this.winner.idx : -1, this.score, this.players.map(p => [p.kills, p.deaths, Math.round(p.dmgDone), p.hits, p.heads, p.best, p.shots])]);
     this.won = win; this.say(win ? 'Victory' : win === null ? 'Draw' : this.modeId === 'lss' ? 'Match over' : 'Defeat', this.modeId === 'lss' && this.winner && !win ? this.winner.name + ' survived' : ''); this.ann.t = 4; Sfx.horn();
   }
-  ranked() { if (this.rankOrder) return this.rankOrder.map(i => this.players[i]).filter(Boolean); return this.players.slice().sort((a, b) => this.modeId === 'lss' ? (b.alive - a.alive) || ((b.deathT || 0) - (a.deathT || 0)) : b.kills - a.kills || a.deaths - b.deaths); }
+  ranked() { if (this.rankOrder) return this.rankOrder.map(i => this.players[i]).filter(Boolean); return this.players.slice().sort((a, b) => this.modeId === 'lss' ? (b.alive - a.alive) || ((b.deathT || 0) - (a.deathT || 0)) : this.modeId === 'gun' ? (b.level - a.level) || b.kills - a.kills || a.deaths - b.deaths : b.kills - a.kills || a.deaths - b.deaths); }
   say(t, sub, all, small) { this.ann = { text: t, sub: sub || '', t: 2, small: !!small }; if (all && this.role === 'host') Net.event(['a', t, sub || '', small ? 1 : 0, 1]); }
 
   // ---------------- pickups ----------------

@@ -87,6 +87,7 @@ This makes the confirmation and password-reset emails link back to your game. By
 - Everyone online plays through your Render server, so pick a Render region near your players.
 - Updating the game: push to GitHub and Render redeploys on its own.
 - The match host's browser runs the simulation. The server checks results (time played, kills per second, one row per account), but a determined cheater who hosts could still bend their own numbers. Remove a bad row in Supabase's **Table Editor → match_results**.
+- **Updating an existing database:** if you ran `schema.sql` before Gun Game was added, also run [supabase/002_gun_game.sql](supabase/002_gun_game.sql) once in the SQL Editor. Without it, Gun Game results and the new primary weapons can't be saved.
 - To run it locally with accounts: set the same three variables, then `node server.mjs`. In PowerShell: `$env:SUPABASE_URL="..."; $env:SUPABASE_ANON_KEY="..."; $env:SUPABASE_SERVICE_ROLE_KEY="..."; node server.mjs`.
 
 ## Modes and maps
@@ -96,10 +97,23 @@ This makes the confirmation and password-reset emails link back to your game. By
 | Free-for-all | First to 15 kills, 5 minutes |
 | Team Clash | Blue vs Orange, first team to 30 kills, 6 minutes |
 | Last Standing | Drop in with a pistol, 18 s to loot before weapons unlock, one life, shrinking storm |
+| Gun Game | Every kill swaps your gun for the next of 15, ending with the combat knife. A knife kill on the last level wins. Get knifed, fall or blow yourself up and you drop a level. 7 minutes; highest level wins on time |
 
 Maps: **Ember Canyon** (sunset mesas and mine tunnels), **Glacier Rift** (hollow ice peak under the aurora), **Verdant Works** (overgrown factory with multi-floor buildings).
 
-Weapons: Kestrel pistol, Hornet SMG, Warden rifle, Breaker shotgun, Longbow sniper, Goliath rotary gun, Comet launcher, Arclight charge beam, plus frag grenades and melee.
+Weapons (16):
+
+| Type | Weapons |
+|---|---|
+| Rifles | Warden (assault), Vandal (battle rifle), Tempest (3-round burst) |
+| Close range | Hornet SMG, Viper machine pistol, Breaker pump shotgun, Ripper double-barrel |
+| Long range | Ranger marksman rifle, Longbow sniper |
+| Heavy | Mauler light machine gun, Goliath rotary gun, Comet launcher, Arclight charge beam |
+| Sidearms | Kestrel pistol, Judge revolver, combat knife (Gun Game) |
+
+Plus frag grenades and melee. Pick your primary in the lobby's Loadout panel; the lobby shows each weapon's damage, fire rate, range, accuracy, mobility and magazine.
+
+**Aim assist** (lobby → Settings): *On* pulls your aim gently towards an enemy near your crosshair and keeps it there as they move (touch), and bends shots that only just miss (mouse and touch). *Strong* does more; *Off* turns it off.
 
 ## Controls
 

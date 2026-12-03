@@ -61,9 +61,67 @@ const WEAPONS = {
     snd: { f: 2200, d: .45, v: .7, thump: 70, zap: true },
     art(g) { g.poly([[-25, -11], [-7, -10], [-6, 0], [-25, 2]], BONE); g.poly([[-3, -1], [4, -1], [1, 10], [-5, 10]], DARK); g.box(-8, -12, 27, 13, BONE, 3); g.box(18, -12, 28, 4, POLY, 1); g.box(18, -3, 28, 4, POLY, 1); g.glow(-4, -8, 18, 5, '#4fd6c4'); g.glow(20, -7, 25, 2, '#7df9e0'); g.box(43, -13, 4, 6, DARK, 1); g.box(43, -4, 4, 6, DARK, 1); },
   },
+  vandal: {
+    name: 'Vandal', kind: 'Battle rifle', dmg: 24, head: 1.6, rpm: 460, auto: true, mag: 20, reserve: 100, reload: 2.0,
+    speed: 2800, spread: 1.0, bloom: .9, bloomMax: 6, recover: 12, kick: 2.2, push: 18, shake: 2.6, fall: [800, 1600, .7],
+    tracer: '#ffcf70', adsZoom: 1.2, adsSpread: .32, move: .94, hold: 10, muz: [49, -5], fore: [26, 1],
+    snd: { f: 950, d: .17, v: .62, thump: 95 },
+    art(g) { g.poly([[-25, -9], [-8, -8], [-8, -1], [-17, 1], [-25, 5]], SAND); g.poly([[-3, -1], [4, -1], [1, 10], [-5, 10]], DARK); g.box(-8, -11, 30, 11, DARK, 2); g.box(21, -10, 16, 9, SAND, 2); g.box(36, -7, 11, 4, STEEL, 1); g.box(45, -8, 4, 6, DARK, 1); g.poly([[7, 0], [14, 0], [16, 14], [9, 14]], SAND); g.box(0, -17, 13, 6, DARK, 2); g.box(2, -12, 3, 2, DARK); g.glow(11, -16, 1.5, 4, '#ff5a3c'); },
+  },
+  tempest: {
+    name: 'Tempest', kind: 'Burst rifle', dmg: 19, head: 1.6, rpm: 230, auto: false, burst: 3, burstGap: .068, mag: 30, reserve: 120, reload: 1.9,
+    speed: 2600, spread: .7, bloom: .5, bloomMax: 4, recover: 14, kick: 1.5, push: 12, shake: 1.8, fall: [650, 1400, .65],
+    tracer: '#ffd27a', adsZoom: 1.15, adsSpread: .35, move: .97, hold: 10, muz: [40, -5], fore: [19, 1],
+    snd: { f: 1150, d: .12, v: .52, thump: 115 },
+    art(g) { g.box(-26, -10, 46, 12, '#4b5a70', 4); g.box(-28, -10, 3, 12, DARK, 1); g.poly([[-17, 2], [-10, 2], [-9, 14], [-16, 14]], DARK); g.poly([[-3, -1], [4, -1], [1, 10], [-5, 10]], DARK); g.box(-14, -14, 28, 3, DARK, 1); g.box(-4, -19, 12, 6, DARK, 2); g.glow(2, -18, 4, 2, '#4fd6c4'); g.box(20, -7, 16, 4, STEEL, 1); g.box(34, -8, 4, 6, DARK, 1); g.box(8, -5, 10, 3, '#3a475a', 1); },
+  },
+  ranger: {
+    name: 'Ranger', kind: 'Marksman rifle', dmg: 40, head: 1.8, rpm: 220, auto: false, mag: 10, reserve: 40, reload: 2.0,
+    speed: 3400, spread: .5, bloom: 2.2, bloomMax: 5, recover: 10, kick: 4, push: 26, shake: 3.6, fall: [1500, 2600, .8],
+    tracer: '#d6f3ff', adsZoom: 1.32, adsSpread: .08, move: .93, hold: 9, muz: [55, -5], fore: [27, 1],
+    snd: { f: 820, d: .3, v: .8, thump: 80 },
+    art(g) { g.poly([[-27, -9], [-8, -8], [-7, -1], [-15, 0], [-22, 5], [-27, 5]], '#3f4a3a'); g.poly([[-3, -1], [4, -1], [1, 10], [-5, 10]], DARK); g.box(-8, -10, 30, 9, DARK, 2); g.box(21, -9, 20, 8, '#3f4a3a', 2); g.box(40, -7, 12, 3.5, STEEL, 1); g.box(50, -8, 5, 5.5, DARK, 1); g.box(6, -1, 7, 10, DARK, 1); g.box(-3, -18, 24, 5, DARK, 2); g.box(18, -19.5, 6, 8, DARK, 2); g.box(0, -13, 3, 3, DARK); g.box(12, -13, 3, 3, DARK); g.glow(21, -18.5, 2, 5, '#9fe8ff'); },
+  },
+  mauler: {
+    name: 'Mauler', kind: 'Light machine gun', dmg: 15, head: 1.4, rpm: 700, auto: true, mag: 80, reserve: 160, reload: 3.6,
+    speed: 2400, spread: 1.8, bloom: .35, bloomMax: 7, recover: 9, kick: 1.1, push: 12, shake: 2, fall: [600, 1300, .6],
+    tracer: '#ffb35c', adsZoom: 1.1, adsSpread: .5, move: .84, hold: 8, muz: [52, -5], fore: [27, 2],
+    snd: { f: 900, d: .15, v: .6, thump: 95 },
+    art(g) { g.poly([[-27, -9], [-8, -9], [-8, 0], [-18, 2], [-27, 5]], DARK); g.poly([[-3, 0], [4, 0], [1, 11], [-5, 11]], DARK); g.box(-8, -12, 32, 13, '#4a5440', 2); g.box(2, -17, 16, 4, DARK, 1); g.box(4, -14, 2, 3, DARK); g.box(14, -14, 2, 3, DARK); g.box(23, -10, 18, 8, STEEL, 1); g.box(26, -8, 2, 3, DARK); g.box(31, -8, 2, 3, DARK); g.box(36, -8, 2, 3, DARK); g.box(40, -7, 12, 3.5, DARK, 1); g.box(1, 1, 17, 12, '#4a5440', 2); g.box(36, -2, 2, 12, DARK); g.box(40, -2, 2, 12, DARK); },
+  },
+  judge: {
+    name: 'Judge', kind: 'Revolver', dmg: 46, head: 1.8, rpm: 130, auto: false, mag: 6, reserve: 36, reload: 2.2,
+    speed: 2600, spread: .8, bloom: 3, bloomMax: 7, recover: 9, kick: 6, push: 30, shake: 4, fall: [500, 1100, .6],
+    tracer: '#ffe3a8', adsZoom: 1.05, adsSpread: .4, move: 1.02, hold: 15, muz: [32, -6], fore: [2, 2],
+    snd: { f: 600, d: .3, v: .85, thump: 70 },
+    art(g) { g.poly([[-4, -2], [3, -2], [0, 10], [-7, 9]], WOOD); g.box(-5, -9, 14, 9, STEEL, 2); g.box(1, -10, 10, 9, '#7b8496', 3); g.box(3, -7, 6, 1, DARK); g.box(10, -9, 22, 5, STEEL, 1); g.box(10, -5, 14, 3, DARK, 1); g.box(-7, -12, 4, 4, DARK, 1); g.box(28, -11, 3, 2, DARK); },
+  },
+  ripper: {
+    name: 'Ripper', kind: 'Double-barrel', dmg: 11, pellets: 10, head: 1.2, rpm: 210, auto: false, mag: 2, reserve: 20, reload: 1.8,
+    speed: 1700, spread: 7.2, bloom: 1, bloomMax: 2, recover: 8, kick: 9, push: 48, shake: 8, fall: [160, 420, .25],
+    tracer: '#ffa060', adsZoom: 1.0, adsSpread: .8, move: .99, hold: 9, muz: [41, -6], fore: [15, 1],
+    snd: { f: 420, d: .34, v: .95, thump: 60 },
+    art(g) { g.poly([[-26, -4], [-8, -8], [-7, -2], [-15, 2], [-26, 6]], WOOD); g.poly([[-4, -2], [3, -2], [0, 7], [-6, 6]], WOOD); g.box(-8, -9, 14, 9, STEEL, 2); g.box(5, -9, 35, 4, DARK, 1); g.box(5, -5, 35, 4, STEEL, 1); g.box(6, -2, 15, 4, WOOD, 2); g.box(38, -10, 2, 1.5, '#ffd23e'); g.box(-3, -11, 4, 3, DARK, 1); },
+  },
+  viper: {
+    name: 'Viper', kind: 'Machine pistol', dmg: 12, head: 1.5, rpm: 1000, auto: true, mag: 24, reserve: 120, reload: 1.2,
+    speed: 2000, spread: 2.4, bloom: .6, bloomMax: 8, recover: 15, kick: 1.0, push: 8, shake: 1.2, fall: [240, 620, .45],
+    tracer: '#bff5ff', adsZoom: 1.0, adsSpread: .65, move: 1.04, hold: 14, muz: [24, -6], fore: [7, 3],
+    snd: { f: 1700, d: .08, v: .38, thump: 170 },
+    art(g) { g.box(-15, -6, 9, 3, DARK, 1); g.poly([[-3, -1], [4, -1], [2, 10], [-5, 10]], DARK); g.box(-6, -10, 22, 7, '#2f3a4c', 2); g.box(-6, -3, 20, 4, POLY, 1); g.box(15, -10, 8, 6, STEEL, 1); g.box(-4, 9, 5, 10, DARK, 1); g.box(6, 0, 5, 6, DARK, 1); g.glow(0, -8, 7, 1.4, '#7df9e0'); },
+  },
+  blade: {
+    name: 'Combat knife', kind: 'Knife', melee: true, dmg: 120, head: 1, rpm: 110, auto: true, mag: 1, reserve: 0, reload: 1,
+    speed: 0, spread: 0, bloom: 0, bloomMax: 0, recover: 10, kick: 0, push: 0, shake: 0, fall: [0, 1, 1],
+    tracer: '#ffffff', adsZoom: 1.0, adsSpread: 1, move: 1.1, hold: 12, muz: [31, -1], fore: [0, 1],
+    snd: { f: 900, d: .1, v: .3, thump: 0 },
+    art(g) { g.box(-8, -2.5, 3, 5, STEEL, 1); g.box(-5, -3, 11, 6, DARK, 2); g.box(-3, -3, 1, 6, POLY); g.box(1, -3, 1, 6, POLY); g.box(5, -6, 2.5, 12, STEEL, 1); g.poly([[7, -3], [26, -3], [32, 0], [7, 2.5]], '#c7ced8'); g.box(9, -1.6, 14, 1, '#8e98a8'); },
+  },
 };
 for (const id in WEAPONS) WEAPONS[id].id = id;
-const LOOT = ['hornet', 'warden', 'breaker', 'longbow', 'goliath', 'comet', 'arclight'];
+const LOOT = ['hornet', 'warden', 'breaker', 'longbow', 'goliath', 'comet', 'arclight', 'vandal', 'tempest', 'ranger', 'mauler', 'judge', 'ripper', 'viper'];
+// Gun Game: every kill moves you one step down this list; a knife kill on the last step wins
+const GUN_LADDER = ['warden', 'vandal', 'goliath', 'hornet', 'breaker', 'tempest', 'mauler', 'arclight', 'ranger', 'ripper', 'longbow', 'viper', 'judge', 'kestrel', 'blade'];
 
 // ----- bake each gun into a sprite (4x so it stays crisp when the camera zooms) -----
 const GUN_SCALE = 4, GUN_OX = 44, GUN_OY = 30, GUN_W = 116, GUN_H = 62;
@@ -93,6 +151,8 @@ function bakeGuns() {
     gr.addColorStop(0, 'rgba(255,240,215,.25)'); gr.addColorStop(.5, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(5,8,20,.5)');
     x.fillStyle = gr; x.fillRect(-GUN_OX, -GUN_OY, GUN_W, GUN_H);
     w.sprite = c; w.glowSprite = gl;
+    const sil = mkCanvas(c.width, c.height), z = sil.getContext('2d'); z.drawImage(c, 0, 0); z.globalCompositeOperation = 'source-in'; z.fillStyle = '#fff'; z.fillRect(0, 0, c.width, c.height); w.sil = sil; // flat white, for the HUD
   }
 }
 function drawGun(ctx, w, s = 1) { ctx.drawImage(w.sprite, -GUN_OX * s, -GUN_OY * s, GUN_W * s, GUN_H * s); }
+function drawSil(ctx, w, s = 1) { ctx.drawImage(w.sil, -GUN_OX * s, -GUN_OY * s, GUN_W * s, GUN_H * s); }
