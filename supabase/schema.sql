@@ -80,4 +80,12 @@ from public.player_stats s join public.profiles p on p.id = s.user_id
 where s.online_matches > 0
 order by s.online_wins desc, s.online_kills desc, kd desc;
 
-grant select on public.player_stats, public.leaderboard to anon, authenticated;
+-- ---------- who may touch what (needed when "Grant API access to new tables automatically" is off) ----------
+-- row-level security above still decides which rows each player can see or change
+grant usage on schema public to anon, authenticated, service_role;
+grant select on public.profiles, public.match_results to anon, authenticated;
+grant update (callsign, color, primary_weapon) on public.profiles to authenticated;
+grant insert on public.match_results to authenticated;
+grant select, insert, update, delete on public.profiles, public.match_results to service_role;
+grant usage on all sequences in schema public to authenticated, service_role;
+grant select on public.player_stats, public.leaderboard to anon, authenticated, service_role;
