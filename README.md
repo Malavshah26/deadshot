@@ -119,13 +119,15 @@ Eight original heroes, picked under **Fighter** in the Loadout panel. Your armou
 | Fighter | Look |
 |---|---|
 | Bulwark | Siege mech with a visor, antennae, shoulder wheels and twin exhaust stacks |
-| Corvus | Crow scout: steel beak, feather cloak, wings that open when flying |
-| Ignis | Phoenix knight: flame crest, fire wings and a burning tail |
+| Corvus | Crow scout: swept-back crest, long beak, cyan targeting visor, blue scarf, wings that open when flying |
+| Ignis | Phoenix flyer: flame-feather crest, hooked beak, flight goggles pushed up, red scarf, burning tail |
 | Ronin | Masked swordsman with a white mane and lacquered armour |
-| Skarn | Raider in a horned skull mask, wolf-fur cloak and a round shield |
-| Aurum | Golden knight with horns, a glowing visor and a cape |
-| Drako | Young dragon: horns, bat wings and a spade-tipped tail |
+| Skarn | Horned snow owl: curled ram horns, orange eyes, olive field vest and green scarf |
+| Aurum | Golden helmet with horns and a glowing visor, and a pink reactor jetpack |
+| Drako | Young dragon: webbed frills, swept horns, big amber eyes, bat wings and a spade-tipped tail |
 | Shade | Hooded rogue with a headband and scarf |
+
+Everyone except Bulwark wears field kit: a twin-nozzle jetpack, a vest with pouches, knee pads, shin guards and arm guards in their armour colour. In flight they pull their knees up.
 
 The heroes look different but play the same; your class decides your bonus and ultimate. Their art is in `js/heroes.js`.
 

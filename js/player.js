@@ -236,11 +236,12 @@ class Player {
   pose() {
     const f = this.face, sp = this.vx * f, run = clamp(Math.abs(this.vx) / 260, 0, 1), cr = this.crouchT, land = this.landT / .18;
     const bob = this.onGround ? Math.abs(Math.sin(this.phase)) * 2.6 * run : 0, breathe = Math.sin(this.game.time * 2.2 + this.x) * .6 * (1 - run);
-    const lean = clamp(sp / 300, -1, 1) * (this.onGround ? .16 : .26) + cr * .12;
+    const tuck = this.onGround ? 0 : clamp(.35 + this.jetLvl * .9, 0, 1); // knees pulled up in flight
+    const lean = clamp(sp / 300, -1, 1) * (this.onGround ? .16 : .26) + cr * .12 + tuck * .1;
     const hip = [0, -(27 - cr * 11 - land * 5) - bob], ch = [hip[0] + Math.sin(lean) * 16, hip[1] - Math.cos(lean) * (16 - cr * 2.5) - breathe];
-    const head = [ch[0] + Math.sin(lean) * 5 + 1.5 + cr * 2, ch[1] - 15 + cr * .8 + land * 1.5];
+    const head = [ch[0] + Math.sin(lean) * 5 + 2 + cr * 2, ch[1] - 17 + cr * 1.2 + land * 1.5];
     const foot = k => {
-      if (!this.onGround) return k ? [5 - sp * .022, hip[1] + 17 + clamp(this.vy * .006, -3, 5)] : [-6 - sp * .03, hip[1] + 22 + clamp(this.vy * .006, -3, 3)];
+      if (!this.onGround) { const fr = k ? [5 - sp * .022, hip[1] + 17 + clamp(this.vy * .006, -3, 5)] : [-6 - sp * .03, hip[1] + 22 + clamp(this.vy * .006, -3, 3)], tu = k ? [7 - sp * .01, hip[1] + 14] : [-1 - sp * .015, hip[1] + 18]; return [lerp(fr[0], tu[0], tuck), lerp(fr[1], tu[1], tuck)]; }
       const p = this.phase + (k ? 0 : Math.PI);
       return [lerp(k ? 6 : -6, Math.sin(p) * 13, run) + cr * (k ? 4 : -3), -Math.max(0, Math.cos(p)) * 9 * run];
     };
@@ -277,17 +278,22 @@ class Player {
     const hr = W(0, 3), hf0 = W(w.fore[0], w.fore[1] + 2), hf = [lerp(hf0[0], p.hip[0] + 6, pull), lerp(hf0[1], p.hip[1] - 2, pull)];
     // wings, then the back arm, the pack, legs and torso
     if (H.wings) { c.save(); c.translate(p.ch[0], p.ch[1]); c.rotate(p.lean); drawWings(c, H, P, q); c.restore(); }
-    const e1 = ik(sh[0] - 1, sh[1], hf[0], hf[1], 11, 12, 1), ac = P[H.arm[1]]; limb(c, [sh[0] - 1, sh[1]], e1, hf, 6.4, ac, ac); if (H.joints) circ(c, e1[0], e1[1], 2.6, P.s); drawHand(c, hf, H, P, true);
+    const e1 = ik(sh[0] - 1, sh[1], hf[0], hf[1], 11, 12, 1), ac = P[H.arm[1]]; limb(c, [sh[0] - 1, sh[1]], e1, hf, 6.4, ac, ac); if (H.joints) circ(c, e1[0], e1[1], 2.6, P.s); else plate(c, e1, hf, .34, .86, 7.4, 6.6, P.dk); drawHand(c, hf, H, P, true);
     c.save(); c.translate(p.ch[0], p.ch[1]); c.rotate(p.lean); drawPack(c, H, P); c.restore();
-    const lw = H.legW || 7.4, lb = P[H.leg[1]], lf = P[H.leg[0]];
+    const lw = H.legW || 8, lb = P[H.leg[1]], lf = P[H.leg[0]];
     limb(c, [p.hip[0] - 2, p.hip[1]], p.kA, [p.fA[0], p.fA[1] - 3], lw - .2, lb, lb); drawFoot(c, p.fA, H, P, true);
     limb(c, [p.hip[0] + 2, p.hip[1]], p.kB, [p.fB[0], p.fB[1] - 3], lw + .2, lf, lf); drawFoot(c, p.fB, H, P, false);
     if (H.joints) { circ(c, p.kA[0], p.kA[1], 3.4, INK); circ(c, p.kA[0], p.kA[1], 2.2, P.s); circ(c, p.kB[0], p.kB[1], 3.6, INK); circ(c, p.kB[0], p.kB[1], 2.4, P.mL); }
-    c.save(); c.translate(p.ch[0], p.ch[1]); c.rotate(p.lean); c.scale(1.1, 1.05); drawTorso(c, H, P); c.restore();
+    else { // shin guards and knee pads
+      plate(c, p.kA, [p.fA[0], p.fA[1] - 3], .22, .78, lw + 1.6, lw + .6, P.dk); plate(c, p.kB, [p.fB[0], p.fB[1] - 3], .22, .78, lw + 2, lw + 1, P.col, P.lt);
+      for (const [k, f, bk] of [[p.kA, p.fA, 1], [p.kB, p.fB, 0]]) { const a = Math.atan2(f[1] - k[1], f[0] - k[0]); c.save(); c.translate(k[0], k[1]); c.rotate(a); rrPath(c, -3.2, -4.4, 6.6, 8.8, 2.4); inked(c, bk ? P.dk : P.lt, 1.8); c.restore(); }
+    }
+    c.save(); c.translate(p.ch[0], p.ch[1]); c.rotate(p.lean); c.scale(1.1, 1.05); drawTorso(c, H, P); drawRig(c, H, P); c.restore();
     // head
-    c.save(); c.translate(p.head[0], p.head[1] - 2); c.rotate(clamp(a, -.7, .7) * .32 + p.lean * .4); c.scale(1.02, 1.02); // readable heads, heroic bodies
+    c.save(); c.translate(p.head[0], p.head[1] - 2); c.rotate(clamp(a, -.7, .7) * .32 + p.lean * .4); c.scale(1.06, 1.06); // big, readable heads
     drawHead(c, H, P, { t, look: a, blink: ((t + (this.idx || 0) * 1.37) % 3.7) < .12, hurt: this.hitT > .04, fire: this.lastFire < .12 && !w.melee, swing: this.meleeT > 0 });
     c.restore();
+    if (H.scarf) { c.save(); c.translate(p.ch[0], p.ch[1]); c.rotate(p.lean); c.scale(1.1, 1.05); drawScarf(c, H, P); c.restore(); }
     // gun
     c.save(); c.translate(sh[0], sh[1]); c.rotate(wa); c.translate(bx, by); drawGun(c, w); c.restore();
     if (this.meleeT > 0 && w.slash && w.swing) { // the swing's trail, and the hammer's ground shock
@@ -300,7 +306,7 @@ class Player {
       c.save(); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round'; c.strokeStyle = rgba('#ffffff', .8 * (1 - swingK)); c.lineWidth = 3; c.beginPath(); c.moveTo(sh[0] + ca * (bx + 20), sh[1] + sa * (bx + 20)); c.lineTo(sh[0] + ca * (bx + 58), sh[1] + sa * (bx + 58)); c.stroke(); c.restore();
     }
     // front arm
-    const e2 = ik(sh[0] + 1, sh[1] + 1, hr[0], hr[1], 10, 11, 1), af = P[H.arm[0]]; limb(c, [sh[0] + 1, sh[1] + 1], e2, hr, 6.8, af, af); if (H.joints) { circ(c, e2[0], e2[1], 3, INK); circ(c, e2[0], e2[1], 1.9, P.s); } drawHand(c, hr, H, P, false);
+    const e2 = ik(sh[0] + 1, sh[1] + 1, hr[0], hr[1], 10, 11, 1), af = P[H.arm[0]]; limb(c, [sh[0] + 1, sh[1] + 1], e2, hr, 6.8, af, af); if (H.joints) { circ(c, e2[0], e2[1], 3, INK); circ(c, e2[0], e2[1], 1.9, P.s); } else plate(c, e2, hr, .32, .86, 8.4, 7.4, P.col, P.lt); drawHand(c, hr, H, P, false);
     drawShoulder(c, H, P, sh);
     c.restore();
     this._gw = { sh, wa, bx, by, head: p.head, lean: p.lean, ch: p.ch, a };
@@ -310,10 +316,13 @@ class Player {
     c.save(); c.translate(this.x, this.y); c.scale(f, 1);
     c.save(); c.translate(q.sh[0], q.sh[1]); c.rotate(q.wa); c.translate(q.bx, q.by); c.globalAlpha = .8; c.drawImage(w.glowSprite, -GUN_OX, -GUN_OY, GUN_W, GUN_H); if (w.tier > 2 && this.alive) drawTierFx(c, w, t); c.restore();
     if (H.glow && this.alive) { const [gx, gy, gw, gh, gc] = H.glow, col = gc[0] === '#' ? gc : heroPal(this.color, H)[gc]; c.save(); c.translate(q.head[0], q.head[1] - 2); c.rotate(clamp(q.a, -.7, .7) * .32 + q.lean * .4); c.scale(1.02, 1.02); c.globalAlpha = .55; c.drawImage(glowSprite(col), gx, gy, gw, gh); c.restore(); }
+    if (H.pack === 'reactor' && this.alive) { c.save(); c.translate(q.ch[0], q.ch[1]); c.rotate(q.lean); c.globalAlpha = .6 + Math.sin(t * 5) * .12; c.drawImage(glowSprite('#ff4fb4'), -28, -14, 23, 23); c.restore(); }
     if (H.wings === 'fire' && this.jetLvl > .05) { c.save(); c.translate(q.ch[0], q.ch[1]); c.rotate(q.lean); c.globalAlpha = .5 * this.jetLvl; c.drawImage(glowSprite('#ff9a3c'), -46, -36, 46, 44); c.restore(); }
     if (this.jetLvl > .05) {
       c.save(); c.translate(q.ch[0], q.ch[1]); c.rotate(q.lean); const l = this.jetLvl * (20 + Math.sin(t * 70 + this.x) * 5 + rand(5));
-      c.globalAlpha = .95; c.drawImage(glowSprite('#ff8a3c', 1), -19.5, 13, 13, l * 1.7); c.drawImage(glowSprite('#fff0c0', 1), -16, 16, 6, l * .95); c.globalAlpha = .5; c.drawImage(glowSprite('#ff9d52'), -37, 2, 48, 48); c.restore();
+      if (H.pack === 'stacks') { c.globalAlpha = .95; c.drawImage(glowSprite('#ff8a3c', 1), -19.5, 13, 13, l * 1.7); c.drawImage(glowSprite('#fff0c0', 1), -16, 16, 6, l * .95); }
+      else { c.globalAlpha = .95; for (const [nx, ny] of JET_NOZ) { const k = 1 + Math.sin(t * 61 + nx) * .12; c.drawImage(glowSprite('#ff8a3c', 1), nx - 4.6, ny - 2, 9.2, l * 1.45 * k); c.drawImage(glowSprite('#fff0c0', 1), nx - 2, ny - 1, 4, l * .8 * k); } }
+      c.globalAlpha = .5; c.drawImage(glowSprite('#ff9d52'), -40, 4, 50, 50); c.restore();
     }
     if (this.ultT > 0 || this.ultOn) { const col = CLASSES[this.cls] ? CLASSES[this.cls].color : '#ffd23e'; c.globalAlpha = .55 + Math.sin(t * 18) * .15; c.drawImage(glowSprite(col), -40, -78, 80, 90); c.globalAlpha = .9; c.strokeStyle = col; c.lineWidth = 2.5; c.beginPath(); c.ellipse(0, -2, 26 + Math.sin(t * 9) * 3, 7, 0, 0, TAU); c.stroke(); }
     if (this.prot > 0) { c.globalAlpha = .25 + Math.sin(t * 14) * .08; c.strokeStyle = this.color; c.lineWidth = 2.4; c.beginPath(); c.ellipse(0, -31, 27, 38, 0, 0, TAU); c.stroke(); }
@@ -353,6 +362,7 @@ function drawHeroCard(c, o) {
   p.color = o.color; p.helm = o.helm; p.tiers = o.tiers || null; p.alive = true; p.face = 1; p.onGround = true; p.ring = null; p.idx = 0;
   if (!p.slots[0] || p.slots[0].w.id !== o.gun || (p.slots[0].w.tier | 0) !== (o.tier | 0)) p.slots = [{ w: tierGun(o.gun, o.tier | 0), ammo: 1, reserve: 0 }, null];
   p.cur = 0; p.x = 0; p.y = 0; p.vx = 0; p.vy = 0; p.hitT = 0; p.meleeT = 0; p.reloadT = 0; p.swapT = 0; p.lastFire = 9; p.jetLvl = 0; p.prot = 0;
+  if (o.fly) { p.onGround = false; p.jetLvl = 1; p.vx = 140; p.vy = -60; }
   p.aim = -.12 + Math.sin(fake.time * .8) * .06;
   if (o.dt) p.anim(o.dt);
   p.x = 0; p.y = 0; const s = o.s, L = 120, T = 135;
