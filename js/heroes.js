@@ -1,58 +1,74 @@
 'use strict';
-// ---------- heroes: eight original fighters, each with its own head, armour, back gear and a trailing part ----------
-// The armour colour you pick (or your team's colour) is always the main garment, so friend and foe still read at a glance.
-// Palette keys: col/lt/dk = armour colour; m/mL/mD = the hero's own material; s/sD = a second material; see heroPal.
+// ---------- heroes: eight fighters drawn after the player's own artwork (js/heroart.js holds the portraits) ----------
+// Each fighter has a fixed colour scheme from its art; in a match the outline (green you, blue allies, red enemies) tells sides apart.
+// Palette keys: m = dark under-armour, pl = chest plate, tr = trim, col/lt/dk = limb plates, cape/capeD = cape top/tips, eye = eye glow.
+// Fields: plates: false drops limb guards, pack: back gear ('none' here; flight is on boot flames),
+// jet: [outer, core] flame colours, glows: [frame 'head' | 'body', x, y, w, h, colour or key], aura: particle style, ring: ground ring colour,
+// face: [x, y, size] of the head square in the portrait cell (fractions), tc: ragdoll torso key.
 const HEROES = [
   {
-    id: 'bulwark', name: 'Bulwark', blurb: 'Siege mech. Wheels on the shoulders, exhaust stacks on the back.',
-    arm: ['m', 'mD'], leg: ['m', 'mD'], legW: 8.4, joints: true, rig: false, hand: 'mech', foot: 'mech', torso: 'mech', pack: 'stacks', shoulder: 'wheel', glow: [1, -8, 16, 9, 'visor'],
-    pal: col => ({ m: '#a9b4c6', mL: '#e6ecf5', mD: '#5f6a82', s: '#2c3244', sD: '#1c2030', visor: mix(col, '#c8fbff', .65) }),
+    id: 'infernus', name: 'Infernus', title: 'The Flame Warden', blurb: 'Horned warlord wrapped in fire. The flames never go out.', tail: 'cape', tc: 'pl',
+    arm: ['m', 'mD'], leg: ['m', 'mD'], hand: 'gaunt', foot: 'sabaton', pack: 'none', shoulder: 'spike', aura: 'fire', ring: '#ff6a1a', face: [.5, .3, .6],
+    jet: ['#ff6a1a', '#fff0b0'], glows: [['head', -4, -2, 16, 9, 'eye'], ['head', -22, -42, 40, 36, '#ff5a12']],
+    pal: () => ({ col: '#c8282a', lt: '#ff6a4a', dk: '#5a0c12', m: '#24202a', mL: '#3e3844', mD: '#121016', pl: '#2e2830', plL: '#4e4554', plD: '#141118', tr: '#ff4a2a', gem: '#ffb03a', eye: '#ffb02a',
+      cape: '#e0302a', capeD: '#3a060c', boot: '#1c1a20', bootL: '#3a3440', hand: '#2a2630', handD: '#18161c', horn: '#1e1b24', beltC: '#5a1010' }),
   },
   {
-    id: 'corvus', name: 'Corvus', blurb: 'Crow scout. Swept-back crest, a targeting visor, sees you first.', tail: 'feathers', wings: 'crow', scarf: true, vest: true,
-    arm: ['col', 'mD'], leg: ['pants', 'pantsD'], hand: 'glove', foot: 'talon', torso: 'corvus', pack: 'jet', shoulder: 'feather', glow: [-1, -9, 13, 9, 'eye'],
-    pal: () => ({ m: '#283046', mL: '#4a5679', mD: '#151a29', s: '#9aa3ba', sD: '#566079', eye: '#5ff2ff', beak: '#8a93a8', beakD: '#3a404f', scarf: '#2f62c8', pack: '#2c313c', packL: '#4a5160', glove: '#2b3043', gloveD: '#1d2030', gear: '#2f3a42', gearL: '#4a5864', gearD: '#1d252c', web: '#1a1f27' }),
+    id: 'frostbane', name: 'Frostbane', title: 'The Arctic Phantom', blurb: 'Hooded phantom in a fur-trimmed cloak. Ice follows it everywhere.', tail: 'cape', scarf: true, tc: 'm',
+    arm: ['m', 'mD'], leg: ['m', 'mD'], hand: 'gaunt', foot: 'sabaton', pack: 'none', shoulder: 'fur', aura: 'ice', ring: '#4fc8ff', face: [.5, .3, .62],
+    jet: ['#3fb8ff', '#e8fbff'], glows: [['head', -4, -2, 16, 9, 'eye']],
+    pal: () => ({ col: '#e8eef6', lt: '#ffffff', dk: '#8aa4c0', m: '#1e2230', mL: '#363c52', mD: '#10121a', pl: '#e8eef6', plL: '#ffffff', plD: '#94aac4', tr: '#5fd0ff', gem: '#4fc8ff', eye: '#4fd8ff',
+      cape: '#f4f8fc', capeD: '#6f9cc8', boot: '#e0e8f2', bootL: '#ffffff', hand: '#e8eef6', handD: '#9fb2c8', scarf: '#2f9be8', fur: '#ffffff', furD: '#b0bed2', hood: '#f2f6fb', hoodL: '#ffffff', hoodD: '#9fb4cc', beltC: '#2a3044' }),
   },
   {
-    id: 'ignis', name: 'Ignis', blurb: 'Phoenix flyer. Flame crest, flight goggles, never stays down.', tail: 'flame', wings: 'fire', scarf: true, vest: true,
-    arm: ['col', 'dk'], leg: ['pants', 'pantsD'], hand: 'glove', foot: 'talon', torso: 'ignis', pack: 'jet', shoulder: 'flame', glow: [-18, -38, 34, 32, '#ff9a3c'],
-    pal: () => ({ m: '#ff8a2a', mL: '#ffc04a', mD: '#cf3f1d', s: '#ffd34a', sD: '#c98a1a', scarf: '#b8302a', glove: '#3a2a22', gloveD: '#2a1d17', pack: '#4a3a30', packL: '#6e5a4a', gear: '#6b4a2e', gearL: '#8e6640', gearD: '#4a321f', web: '#3a2618' }),
+    id: 'voidreaper', name: 'Voidreaper', title: 'The Shadow Operative', blurb: 'Crescent-horned shadow with a void crystal for a crown.', tail: 'cape', scarf: true, tc: 'pl',
+    arm: ['m', 'mD'], leg: ['m', 'mD'], hand: 'gaunt', foot: 'sabaton', pack: 'none', shoulder: 'void', aura: 'void', ring: '#a45cff', face: [.5, .33, .62],
+    jet: ['#a45cff', '#f0e0ff'], glows: [['head', -4, -2, 16, 9, 'eye'], ['head', 2, -20, 14, 14, '#b06aff']],
+    pal: () => ({ col: '#6a32c0', lt: '#a874ff', dk: '#2e1458', m: '#221c2c', mL: '#3a3048', mD: '#100c16', pl: '#2c2438', plL: '#4a3e5e', plD: '#15101c', tr: '#a45cff', gem: '#c07aff', eye: '#c88cff',
+      cape: '#2a1e3a', capeD: '#8a3cff', boot: '#1e1828', bootL: '#3a3048', hand: '#241c2e', handD: '#140f1a', scarf: '#7a2ee0', hood: '#2e2638', hoodL: '#4a3e58', hoodD: '#120e18', beltC: '#3a1e5a' }),
   },
   {
-    id: 'ronin', name: 'Ronin', blurb: 'Masked swordsman with a wild white mane.', tail: 'mane',
-    arm: ['m', 'mD'], leg: ['pants', 'pantsD'], hand: 'glove', foot: 'boot', torso: 'ronin', pack: 'jet', shoulder: 'sode',
-    pal: () => ({ m: '#30333f', mL: '#4c5163', mD: '#1d1f29', s: '#eef1f7', sD: '#aab2c6', skin: '#e9b48e', glove: '#2a2c38', gloveD: '#1d1f29', boot: '#1f212b', bootL: '#2f3240', gear: '#3b3436', gearL: '#564c4e', gearD: '#262123', web: '#1d1a1c' }),
+    id: 'thunderfang', name: 'Thunderfang', title: 'The Storm Vanguard', blurb: 'Storm knight in white and gold. Lightning answers when it shouts.', tail: 'cape', tc: 'pl',
+    arm: ['m', 'mD'], leg: ['m', 'mD'], hand: 'gaunt', foot: 'sabaton', pack: 'none', shoulder: 'gold', aura: 'storm', ring: '#3fc0ff', face: [.5, .32, .62],
+    jet: ['#3fc0ff', '#e8fbff'], glows: [['head', -4, -2, 16, 9, 'eye'], ['head', -11, -5, 13, 13, '#3fc0ff']],
+    pal: () => ({ col: '#eef0f6', lt: '#ffffff', dk: '#9aa4b8', m: '#1c1e28', mL: '#343846', mD: '#0e1016', pl: '#f2f4f8', plL: '#ffffff', plD: '#a4acc0', tr: '#e8b84a', gem: '#3fc0ff', eye: '#4fdcff',
+      cape: '#f2f4f8', capeD: '#8a98b4', boot: '#eceef4', bootL: '#ffffff', hand: '#2a2c36', handD: '#181a22', gold: '#f0c050', goldD: '#a06a14', hair: '#f6f8fc', hairD: '#9eaabe', beltC: '#2a2c36' }),
   },
   {
-    id: 'skarn', name: 'Skarn', blurb: 'Horned snow owl in olive field kit. Big horns, bigger stare.', tail: 'scarf', scarf: true, vest: true,
-    arm: ['col', 'dk'], leg: ['pants', 'pantsD'], hand: 'glove', foot: 'talon', torso: 'skarn', pack: 'jet', shoulder: 'steel', glow: [2, -7, 8, 8, '#ff8f1f'],
-    pal: () => ({ m: '#ece6da', mL: '#ffffff', mD: '#b9b1a3', s: '#3a3530', sD: '#24201d', scarf: '#66763a', glove: '#3d3a2c', gloveD: '#2b291f', boot: '#4a4430', bootL: '#6a6248', pack: '#4a4a3a', packL: '#6a6a54', gear: '#5d6440', gearL: '#7b8458', gearD: '#40462c', web: '#30331f' }),
+    id: 'verdantis', name: 'Verdantis', title: 'The Nature Sentinel', blurb: 'Antlered warden of the deep woods, cloaked in living leaves.', tail: 'leafcape', tc: 'pl',
+    arm: ['m', 'mD'], leg: ['m', 'mD'], hand: 'gaunt', foot: 'sabaton', pack: 'none', shoulder: 'leaf', aura: 'leaf', ring: '#8ad03a', face: [.5, .36, .66],
+    jet: ['#8ad03a', '#f0ffd0'], glows: [['head', -4, -2, 16, 9, 'eye']],
+    pal: () => ({ col: '#6a4a2a', lt: '#9a7a4a', dk: '#3a2614', m: '#2a2018', mL: '#44342a', mD: '#16110c', pl: '#5a4028', plL: '#7e5e3c', plD: '#2a1c10', tr: '#8ad03a', gem: '#9bff3a', eye: '#b0ff3a',
+      cape: '#86c83e', capeD: '#264a12', hood: '#4f8a2a', hoodL: '#7cb84a', hoodD: '#1c3410', antler: '#d2b88e', antlerD: '#7a6040', boot: '#3a2a1a', bootL: '#5e4630', hand: '#3a2a1c', handD: '#22180e', beltC: '#3a2614' }),
   },
   {
-    id: 'aurum', name: 'Aurum', blurb: 'Golden knight. The visor glows when it is angry, which is always.', tail: 'cape',
-    arm: ['m', 'mD'], leg: ['m', 'mD'], hand: 'gold', foot: 'boot', torso: 'aurum', pack: 'reactor', shoulder: 'gold', glow: [1, -7, 16, 9, '#ffa63a'],
-    pal: () => ({ m: '#e7b23a', mL: '#ffe58c', mD: '#9f6914', s: '#f4ead6', sD: '#c9b994', boot: '#8a5a12', bootL: '#c48d22', pack: '#3a3440', packL: '#5a5266', glove: '#e7b23a', gloveD: '#9f6914', gear: '#3a3328', gearL: '#5a4e3a', gearD: '#26211a', web: '#1f1a14' }),
+    id: 'nebulon', name: 'Nebulon', title: 'The Cosmic Archivist', blurb: 'Haloed keeper of the stars, trailed by tiny planets.', tail: 'starcape', tc: 'pl',
+    arm: ['m', 'mD'], leg: ['m', 'mD'], hand: 'gaunt', foot: 'sabaton', pack: 'none', shoulder: 'nebula', aura: 'cosmic', ring: '#a45cff', face: [.5, .38, .66],
+    jet: ['#a45cff', '#f0e0ff'], glows: [['head', -4, -2, 16, 9, 'eye'], ['head', -16, -30, 30, 14, '#ffd24a']],
+    pal: () => ({ col: '#4a3a8a', lt: '#7a6ac0', dk: '#241a4a', m: '#1e1a30', mL: '#342e4e', mD: '#100e1a', pl: '#3a2e6e', plL: '#5e4ea0', plD: '#1a1238', tr: '#f0c050', gem: '#4fb8ff', eye: '#cc80ff',
+      cape: '#34287a', capeD: '#8a46ff', hood: '#5a4a9a', hoodL: '#7e6ec4', hoodD: '#241a48', gold: '#f0c050', goldD: '#9a6a14', boot: '#c8962a', bootL: '#f4cc66', hand: '#2a2440', handD: '#18142a', beltC: '#2a2050' }),
   },
   {
-    id: 'drako', name: 'Drako', blurb: 'Young dragon. Small wings, long tail, big attitude.', tail: 'dragon', wings: 'dragon',
-    arm: ['col', 'dk'], leg: ['col', 'dk'], hand: 'claw', foot: 'claw', torso: 'drako', pack: 'jet', shoulder: 'spike', glow: [3, -9, 8, 8, '#ffd34a'],
-    pal: col => ({ m: mix(col, '#1d1433', .5), s: '#f6d9a2', sD: '#d9ae6a', horn: '#f4ead6', fin: mix(mix(col, '#ffffff', .3), '#d08cff', .3), gear: '#34323f', gearL: '#4d4a5c', gearD: '#22212b', web: '#1a1922' }),
+    id: 'crimsonhowl', name: 'Crimsonhowl', title: 'The Blood Hunter', blurb: 'White-maned wolf with war paint and a blood-red cape.', tail: 'cape', tc: 'pl',
+    arm: ['m', 'mD'], leg: ['m', 'mD'], hand: 'gaunt', foot: 'sabaton', pack: 'none', shoulder: 'fur', aura: 'blood', ring: '#ff2a2a', face: [.5, .34, .66],
+    jet: ['#ff3030', '#ffd8d0'], glows: [['head', -4, -2, 16, 9, 'eye']],
+    pal: () => ({ col: '#b81a24', lt: '#ff5a5a', dk: '#4a0a10', m: '#221c22', mL: '#3a3038', mD: '#110d11', pl: '#2c2228', plL: '#4a3c44', plD: '#140f12', tr: '#e8282a', gem: '#ff3a3a', eye: '#ff4a2a',
+      cape: '#c81c26', capeD: '#320508', fur: '#f6f6f8', furD: '#9a9aa8', boot: '#241c22', bootL: '#3e3238', hand: '#2a2228', handD: '#171216', beltC: '#4a0a10' }),
   },
   {
-    id: 'shade', name: 'Shade', blurb: 'Hooded rogue. Quiet feet, loud guns.', tail: 'scarf',
-    arm: ['m', 'mD'], leg: ['m', 'mD'], hand: 'glove', foot: 'boot', torso: 'shade', pack: 'jet', shoulder: 'none',
-    pal: col => ({ m: mix(col, '#232838', .66), mL: mix(col, '#3a4258', .45), mD: mix(col, '#12141e', .78), s: '#262b3b', skin: '#d9a47e', glove: '#262b3b', gloveD: '#1a1d29', boot: '#1f2333', bootL: '#343b50' }),
+    id: 'radiantex', name: 'Radiantex', title: 'The Light Exorcist', blurb: 'Winged exorcist in white and gold, crowned by a halo.', tail: 'cape', wings: 'angel', tc: 'pl',
+    arm: ['m', 'mD'], leg: ['m', 'mD'], hand: 'gaunt', foot: 'sabaton', pack: 'none', shoulder: 'gold', aura: 'holy', ring: '#ffd24a', face: [.5, .37, .62],
+    jet: ['#ffc83a', '#fffbe0'], glows: [['head', -4, -2, 16, 9, 'eye'], ['head', -16, -32, 30, 16, '#ffd24a']],
+    pal: () => ({ col: '#f4efe2', lt: '#ffffff', dk: '#c4b088', m: '#1e1c24', mL: '#34303c', mD: '#100e14', pl: '#f6f2e8', plL: '#ffffff', plD: '#c4b48c', tr: '#f0c040', gem: '#3fb8ff', eye: '#ffc83a',
+      cape: '#f6f2e8', capeD: '#d2b878', hood: '#f6f4ee', hoodL: '#ffffff', hoodD: '#b8b0a0', gold: '#f2c444', goldD: '#9a7010', boot: '#f2eee4', bootL: '#ffffff', hand: '#f2eee4', handD: '#b8ae98', beltC: '#3a3428' }),
   },
 ];
 // trailing parts, simulated as a short rope in Player.anim. at: where it hangs from
 const TAILS = {
   scarf: { at: 'neck', grav: 420, push: 160, L: 5.4, W: [6.2, 5.8, 5.4, 5, 4.6, 4.2], col: 'scarf' },
-  cape: { at: 'neck', grav: 520, push: 130, L: 5.8, W: [12, 15, 16.5, 17, 16, 13], col: 'dk', in: 'col' },
-  fur: { at: 'neck', grav: 520, push: 120, L: 5.2, W: [12, 14, 14.5, 13.5, 11.5, 8], col: 'm', in: 'mL', tuft: true },
-  feathers: { at: 'neck', grav: 470, push: 150, L: 5.6, W: [10, 12, 12.5, 11.5, 9, 5.5], col: 'm', in: 'mL', notch: true },
-  mane: { at: 'head', grav: 280, push: 230, L: 5.2, W: [11, 10.5, 9, 7.5, 5.5, 3.2], col: 's', in: 'sD' },
-  flame: { at: 'hip', grav: -200, push: 230, L: 5.4, W: [6, 8, 8.5, 7.5, 5.5, 3], flame: true },
-  dragon: { at: 'hip', grav: 300, push: 200, L: 5.8, W: [8.5, 7.5, 6.4, 5.2, 4, 2.6], col: 'col', in: 'lt', spade: true },
+  cape: { at: 'neck', grav: 460, push: 220, L: 6.4, W: [12, 17, 21, 24, 26, 27], cape: true },
+  leafcape: { at: 'neck', grav: 460, push: 220, L: 6.4, W: [12, 17, 21, 24, 26, 27], cape: true, leaves: true },
+  starcape: { at: 'neck', grav: 460, push: 220, L: 6.4, W: [12, 17, 21, 24, 26, 27], cape: true, stars: true },
 };
 const _pal = new Map();
 function heroPal(col, H, flash = 0) {
@@ -62,17 +78,17 @@ function heroPal(col, H, flash = 0) {
     col, lt: mix(col, '#ffffff', .42), dk: mix(col, '#1d1433', .34), pants: mix(col, '#1a1d2e', .55), pantsD: mix(col, '#12141f', .68),
     boot: '#2a2f42', bootL: '#4a5270', glove: '#3a4058', gloveD: '#2a2e42', metal: '#c9d1dd', metalD: '#7d889b', pack: '#4b546c', packL: '#6f7a96',
     skin: '#f1c29a', hair: '#2a1a24', white: '#ffffff', m: '#555', mL: '#888', mD: '#333', s: '#ddd', sD: '#aaa',
-    gear: '#3d4356', gearL: '#565d74', gearD: '#262a37', web: '#1f2330', beak: '#565d70', beakD: '#22262f',
+    eye: '#ffd23e', gold: '#f0c050', goldD: '#9a6a14', hand: '#2a2630', handD: '#18161c', beltC: '#2a2630', fur: '#ffffff', furD: '#b0bed2',
   };
   Object.assign(p, H.pal ? H.pal(col) : {});
   if (!p.scarf) p.scarf = p.col;
-  if (!p.skinD) p.skinD = mix(p.skin, '#5a2a1a', .25);
   for (const k in p) p[k] = f(p[k]);
   if (_pal.size > 400) _pal.clear(); _pal.set(key, p); return p;
 }
 
 // ---- small drawing helpers ----
 function vgrad(c, y0, y1, a, b, d) { const g = c.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, a); g.addColorStop(d ? .5 : 1, b); if (d) g.addColorStop(1, d); return g; }
+function lgrad(c, x0, y0, x1, y1, stops) { const g = c.createLinearGradient(x0, y0, x1, y1); stops.forEach((s, i) => g.addColorStop(i / (stops.length - 1), s)); return g; }
 function inked(c, fill, lw = 3.2) { c.lineWidth = lw; c.strokeStyle = INK; c.stroke(); c.fillStyle = fill; c.fill(); }
 // a feather / leaf / flame tongue from (x, y) pointing at angle a, length l, half-width w
 function leafPath(c, x, y, l, w, a) {
@@ -81,117 +97,120 @@ function leafPath(c, x, y, l, w, a) {
   c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(p1[0], p1[1], p2[0], p2[1]); c.quadraticCurveTo(p3[0], p3[1], x, y); c.closePath();
 }
 function leaf(c, x, y, l, w, a, fill, lw = 1.6) { leafPath(c, x, y, l, w, a); inked(c, fill, lw); }
-// a horn as a tapered curve through points
-function horn(c, pts, w0, col, colD) {
-  for (const [ex, cl] of [[3, INK], [0, col]]) {
-    c.strokeStyle = cl; c.lineCap = 'round';
-    for (let i = 1; i < pts.length; i++) { c.lineWidth = w0 * (1 - (i - 1) / pts.length) + ex; c.beginPath(); c.moveTo(pts[i - 1][0], pts[i - 1][1]); c.lineTo(pts[i][0], pts[i][1]); c.stroke(); }
+// a leaf filled with a gradient along its length
+function gleaf(c, x, y, l, w, a, c0, c1, lw = 1.6) { leafPath(c, x, y, l, w, a); c.lineWidth = lw; c.strokeStyle = INK; c.stroke(); c.fillStyle = lgrad(c, x, y, x + Math.cos(a) * l, y + Math.sin(a) * l, [c0, c1]); c.fill(); }
+// a tongue of fire, red at the root and pale at the tip
+function fireTongue(c, x, y, l, w, a, lw = 1.7) {
+  leafPath(c, x, y, l, w, a); c.lineWidth = lw; c.strokeStyle = INK; c.stroke();
+  c.fillStyle = lgrad(c, x, y, x + Math.cos(a) * l, y + Math.sin(a) * l, ['#b8201a', '#ff5a1a', '#ffa02a', '#ffe27a']); c.fill();
+}
+// a closed shape through points, rounded except at points flagged sharp ([x, y, 1])
+function blob(c, pts) {
+  const n = pts.length, mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], s = mid(pts[n - 1], pts[0]);
+  c.beginPath(); c.moveTo(s[0], s[1]);
+  for (let i = 0; i < n; i++) { const p = pts[i], m = mid(p, pts[(i + 1) % n]); if (p[2]) { c.lineTo(p[0], p[1]); c.lineTo(m[0], m[1]); } else c.quadraticCurveTo(p[0], p[1], m[0], m[1]); }
+  c.closePath();
+}
+// a horn: a tapered, pointed shape along points; fill may be a colour or a gradient
+function horn(c, pts, w0, fill, ridge) {
+  const n = pts.length, L = [], R = [];
+  for (let i = 0; i < n; i++) {
+    const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy) || 1, w = w0 * .62 * (1 - i / (n - 1)) ** .85;
+    L.push([pts[i][0] - dy / d * w, pts[i][1] + dx / d * w]); R.push([pts[i][0] + dy / d * w, pts[i][1] - dx / d * w]);
   }
-  c.strokeStyle = colD; c.lineWidth = 1.1; c.beginPath(); for (let i = 1; i < pts.length - 1; i++) { const q = pts[i]; c.moveTo(q[0] - 1.5, q[1] - 1); c.lineTo(q[0] + 1.5, q[1] + 1); } c.stroke();
+  L[0][2] = R[0][2] = 1; const tip = pts[n - 1];
+  blob(c, [...L.slice(0, n - 1), [tip[0], tip[1], 1], ...R.slice(0, n - 1).reverse()]); c.lineJoin = 'round'; inked(c, fill, 2.2);
+  if (ridge) { c.strokeStyle = ridge; c.lineWidth = 1.1; c.beginPath(); c.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < n - 1; i++) c.lineTo((pts[i][0] + L[i][0]) / 2, (pts[i][1] + L[i][1]) / 2); c.stroke(); }
+}
+// a spiky ring of fur or hair: points alternate between r and r * (1 + spike) over angles a0..a1, closed through the centre
+function fluff(c, cx, cy, rx, ry, a0, a1, n, spike, fill, lw = 2.4) {
+  const pts = [];
+  for (let i = 0; i <= n; i++) { const a = lerp(a0, a1, i / n), k = i % 2 ? 1 + spike : 1; pts.push([cx + Math.cos(a) * rx * k, cy + Math.sin(a) * ry * k, i % 2]); }
+  pts.push([cx, cy]); blob(c, pts); inked(c, fill, lw);
 }
 function xEye(c, x, y, col = INK) { c.strokeStyle = col; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x - 2, y - 2); c.lineTo(x + 2, y + 2); c.moveTo(x + 2, y - 2); c.lineTo(x - 2, y + 2); c.stroke(); }
-// a sharp, narrow eye (ronin, shade)
-function sharpEye(c, o, x, y, s = 1, iris = INK) {
-  if (o.dead) return xEye(c, x, y);
-  if (o.blink || o.hurt) { c.strokeStyle = INK; c.lineWidth = 1.6; c.beginPath(); c.moveTo(x - 2.4, y + .4); c.lineTo(x + 2.4, y - .2); c.stroke(); return; }
-  const ly = clamp(Math.sin(o.look || 0), -1, 1) * .6;
-  path(c, [[x - 2.8 * s, y - 1.4], [x + 2.6 * s, y - 2.2], [x + 2.2 * s, y + 1.2], [x - 2.4 * s, y + .9]]); c.fillStyle = '#ffffff'; c.fill(); c.lineWidth = 1.2; c.strokeStyle = INK; c.stroke();
-  circ(c, x + .8, y - .4 + ly, 1.45 * s, iris); circ(c, x + 1.2, y - 1 + ly, .5, '#ffffff');
+// a fierce glowing eye: flat angry brow sloping down toward the nose (inner = +1 when the nose is to the right)
+function fierceEye(c, o, x, y, w, h, inner, col) {
+  if (o.dead) return xEye(c, x, y, '#4a4f5e');
+  const ly = clamp(Math.sin(o.look || 0), -1, 1) * .5;
+  if (o.blink || o.hurt) { c.strokeStyle = col; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x - inner * w, y - h * .35 + ly); c.lineTo(x + inner * w, y + h * .25 + ly); c.stroke(); return; }
+  c.save(); c.translate(x, y + ly);
+  c.beginPath(); c.moveTo(-inner * w, -h * .7); c.lineTo(inner * w, h * .1); c.quadraticCurveTo(inner * w * .3, h * 1.25, -inner * w * .75, h * .45); c.quadraticCurveTo(-inner * w * 1.05, h * .1, -inner * w, -h * .7); c.closePath();
+  c.fillStyle = col; c.fill(); c.lineWidth = .9; c.strokeStyle = rgba('#000000', .55); c.stroke();
+  c.beginPath(); c.ellipse(inner * w * .12, h * .08, w * .4, h * .34, 0, 0, TAU); c.fillStyle = mix(col, '#ffffff', .8); c.fill();
+  c.restore();
+}
+// the dark face inside a hood or helm, with a faint rim of the eye colour
+function voidFace(c, x, y, rx, ry, col, rot = 0) {
+  c.beginPath(); c.ellipse(x, y, rx, ry, rot, 0, TAU); c.fillStyle = vgrad(c, y - ry, y + ry, '#1c1a26', '#07070c'); c.fill();
+  c.lineWidth = 1.2; c.strokeStyle = rgba(col, .45); c.beginPath(); c.ellipse(x, y, rx - .8, ry - .8, rot, -1.2, 1.4); c.stroke();
+}
+function gem(c, x, y, s, col) {
+  path(c, [[x, y - s * 1.4], [x + s, y], [x, y + s * 1.2], [x - s, y]]); inked(c, lgrad(c, x - s, y - s, x + s, y + s, [mix(col, '#ffffff', .7), col, mix(col, '#000000', .45)]), 1.2);
+  c.fillStyle = 'rgba(255,255,255,.75)'; c.beginPath(); c.moveTo(x - s * .3, y - s * .6); c.lineTo(x, y - s * 1.1); c.lineTo(x + s * .15, y - s * .4); c.fill();
+}
+function halo(c, x, y, rx, ry, rot, col, colD) {
+  c.lineCap = 'round'; c.beginPath(); c.ellipse(x, y, rx, ry, rot, 0, TAU);
+  c.strokeStyle = INK; c.lineWidth = 3.8; c.stroke(); c.strokeStyle = colD; c.lineWidth = 2.4; c.stroke(); c.strokeStyle = col; c.lineWidth = 1.3; c.stroke();
+}
+function sparkle(c, x, y, r, col) { c.fillStyle = col; c.beginPath(); c.moveTo(x, y - r); c.quadraticCurveTo(x, y, x + r * .8, y); c.quadraticCurveTo(x, y, x, y + r); c.quadraticCurveTo(x, y, x - r * .8, y); c.quadraticCurveTo(x, y, x, y - r); c.fill(); }
+// glowing seams: lava cracks, lightning, runes
+function glowLines(c, lines, col, lw = 1.3) {
+  c.lineCap = c.lineJoin = 'round';
+  for (const [w, cl] of [[lw + 1.8, 'rgba(10,4,10,.55)'], [lw, col], [lw * .4, mix(col, '#ffffff', .65)]]) {
+    c.strokeStyle = cl; c.lineWidth = w; c.beginPath();
+    for (const L of lines) { c.moveTo(L[0][0], L[0][1]); for (let i = 1; i < L.length; i++) c.lineTo(L[i][0], L[i][1]); }
+    c.stroke();
+  }
 }
 
-// ---- trailing parts ----
+// ---- the cape: a filled strip along the rope with a tattered end ----
 function drawTail(c, s, H, P) {
   const T = TAILS[H.tail]; if (!T) return; const n = s.length, W = T.W;
+  for (const q of s) if (!Number.isFinite(q.x) || !Number.isFinite(q.y)) return; // a rope that has not settled yet
   c.lineCap = 'round'; c.lineJoin = 'round';
-  if (T.flame) { // phoenix tail: hot near the body, red at the tips
-    const cols = ['#ffe680', '#ffc23e', '#ff9a32', '#ff7a2a', '#ef5a2a', '#d23f2a'];
-    c.strokeStyle = INK; for (let i = 1; i < n; i++) { c.lineWidth = W[i - 1] + 3; c.beginPath(); c.moveTo(s[i - 1].x, s[i - 1].y); c.lineTo(s[i].x, s[i].y); c.stroke(); }
-    for (let i = n - 1; i >= 1; i--) { c.strokeStyle = cols[i - 1]; c.lineWidth = W[i - 1]; c.beginPath(); c.moveTo(s[i - 1].x, s[i - 1].y); c.lineTo(s[i].x, s[i].y); c.stroke(); }
-    const e = s[n - 1], d = s[n - 2], a = Math.atan2(e.y - d.y, e.x - d.x);
-    for (const k of [-.5, .5]) leaf(c, e.x, e.y, 10, 2.6, a + k, '#ff7a2a', 1.4);
-    return;
-  }
-  const col = P[T.col], inner = T.in ? P[T.in] : null;
-  for (const [ex, cl] of [[3.4, INK], [0, col]]) { c.strokeStyle = cl; for (let i = 1; i < n; i++) { c.lineWidth = W[i - 1] + ex; c.beginPath(); c.moveTo(s[i - 1].x, s[i - 1].y); c.lineTo(s[i].x, s[i].y); c.stroke(); } }
-  if (inner) { c.strokeStyle = inner; c.globalAlpha = .55; for (let i = 1; i < n; i++) { c.lineWidth = W[i - 1] * .35; c.beginPath(); c.moveTo(s[i - 1].x, s[i - 1].y - 1); c.lineTo(s[i].x, s[i].y - 1); c.stroke(); } c.globalAlpha = 1; }
-  if (T.notch || T.tuft) { // feather or fur ends hanging off the edge
-    for (let i = 2; i < n; i++) { const a = Math.atan2(s[i].y - s[i - 1].y, s[i].x - s[i - 1].x); leaf(c, s[i].x, s[i].y, W[i - 1] * .9, W[i - 1] * .28, a + .5, i % 2 ? P.m : P.mD, 1.2); }
-  }
-  if (T.spade) { const e = s[n - 1], d = s[n - 2], a = Math.atan2(e.y - d.y, e.x - d.x); leaf(c, e.x - Math.cos(a) * 2, e.y - Math.sin(a) * 2, 11, 4.4, a, P.dk, 1.6); for (let i = 1; i < n - 1; i++) leaf(c, s[i].x, s[i].y, 5, 1.8, Math.atan2(s[i + 1].y - s[i - 1].y, s[i + 1].x - s[i - 1].x) - Math.PI / 2, P.s, 1); }
-  if (H.tail === 'scarf') { c.strokeStyle = 'rgba(0,0,0,.16)'; c.lineWidth = 2; for (let i = 2; i < n; i += 2) { c.beginPath(); c.moveTo(s[i].x - 2, s[i].y - 2); c.lineTo(s[i].x + 2, s[i].y + 2); c.stroke(); } }
+  if (!T.cape) { for (const [ex, cl] of [[3.4, INK], [0, P[T.col]]]) { c.strokeStyle = cl; for (let i = 1; i < n; i++) { c.lineWidth = W[i - 1] + ex; c.beginPath(); c.moveTo(s[i - 1].x, s[i - 1].y); c.lineTo(s[i].x, s[i].y); c.stroke(); } } return; }
+  const L = [], R = [], dir = i => { const a = s[Math.max(0, i - 1)], b = s[Math.min(n - 1, i + 1)]; return Math.atan2(b.y - a.y, b.x - a.x); };
+  for (let i = 0; i < n; i++) { const a = dir(i), w = (i ? W[i - 1] : W[0] * .55) / 2, nx = -Math.sin(a), ny = Math.cos(a); L.push([s[i].x + nx * w, s[i].y + ny * w]); R.push([s[i].x - nx * w, s[i].y - ny * w]); }
+  const e = s[n - 1], a = dir(n - 1), ca = Math.cos(a), sa = Math.sin(a), teeth = [];
+  for (let j = 1; j < 8; j++) { const k = j / 8, x = lerp(L[n - 1][0], R[n - 1][0], k), y = lerp(L[n - 1][1], R[n - 1][1], k), d = j % 2 ? 9 + (j % 3) * 2 : -1; teeth.push([x + ca * d, y + sa * d, j % 2]); }
+  if (T.leaves) for (let i = 2; i < n; i++) for (const side of [L, R]) gleaf(c, side[i][0], side[i][1], 9, 2.8, dir(i) + (side === L ? .9 : -.9), P.cape, P.capeD, 1.2);
+  const shape = () => blob(c, [[L[0][0], L[0][1], 1], ...L.slice(1, n - 1), [L[n - 1][0], L[n - 1][1], 1], ...teeth, [R[n - 1][0], R[n - 1][1], 1], ...R.slice(1, n - 1).reverse(), [R[0][0], R[0][1], 1]]);
+  shape(); c.lineWidth = 2.6; c.strokeStyle = INK; c.stroke(); c.fillStyle = lgrad(c, s[0].x, s[0].y, e.x + ca * 8, e.y + sa * 8, [P.cape, P.cape, P.capeD]); c.fill();
+  c.save(); shape(); c.clip();
+  c.strokeStyle = 'rgba(0,0,0,.2)'; c.lineWidth = 2; for (const k of [.3, .7]) { c.beginPath(); for (let i = 1; i < n; i++) { const x = lerp(L[i][0], R[i][0], k), y = lerp(L[i][1], R[i][1], k); i > 1 ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); }
+  c.strokeStyle = 'rgba(255,255,255,.22)'; c.lineWidth = 1.4; c.beginPath(); for (let i = 1; i < n; i++) { const x = lerp(L[i][0], R[i][0], .12), y = lerp(L[i][1], R[i][1], .12); i > 1 ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke();
+  if (T.stars) for (let i = 0; i < 6; i++) { const q = s[1 + (i % (n - 1))], tw = .5 + .5 * Math.sin(i * 7.3 + (s[0].x + s[0].y) * .02); sparkle(c, q.x + Math.sin(i * 3.1) * 5, q.y + Math.cos(i * 2.3) * 4, 1.6 + tw, rgba('#ffffff', .5 + tw * .4)); }
+  c.restore();
+  if (H.id === 'thunderfang') { c.strokeStyle = P.tr; c.lineWidth = 1.4; c.beginPath(); c.moveTo(R[1][0], R[1][1]); for (let i = 2; i < n; i++) c.lineTo(R[i][0], R[i][1]); c.stroke(); }
 }
 
 // ---- wings, drawn in the torso's frame (x forward) behind everything else ----
 function drawWings(c, H, P, q) {
-  const s = clamp(q.jet * 1.3 + (q.air ? .25 : 0), 0, 1), flap = Math.sin(q.t * (8 + 8 * s)) * (.08 + .22 * s);
-  if (H.wings === 'dragon') {
-    const r = [-6, -9], L = [23, 28, 21], tips = L.map((l, i) => { const a = lerp(1.9 + i * .3, 2.75 + i * .42, s) + flap; return [r[0] + Math.cos(a) * l * (.75 + .25 * s), r[1] + Math.sin(a) * l * (.75 + .25 * s)]; });
-    c.beginPath(); c.moveTo(r[0], r[1]); c.lineTo(tips[0][0], tips[0][1]);
-    for (let i = 1; i < 3; i++) { const a = tips[i - 1], b = tips[i]; c.quadraticCurveTo((a[0] + b[0]) / 2 * .8 + r[0] * .2, (a[1] + b[1]) / 2 * .8 + r[1] * .2, b[0], b[1]); }
-    c.closePath(); inked(c, mix(P.col, '#ff9a5a', .25), 2.6);
-    c.save(); c.clip(); c.fillStyle = 'rgba(20,10,40,.22)'; c.fillRect(r[0] - 30, r[1], 40, 30); c.restore();
-    for (const t of tips) { c.strokeStyle = INK; c.lineWidth = 3.4; c.beginPath(); c.moveTo(r[0], r[1]); c.lineTo(t[0], t[1]); c.stroke(); c.strokeStyle = P.lt; c.lineWidth = 1.5; c.stroke(); circ(c, t[0], t[1], 1.6, P.s); }
-    return;
-  }
-  const fire = H.wings === 'fire', n = 5;
-  for (let i = n - 1; i >= 0; i--) {
-    const a = lerp(1.75 + i * .2, 3.3 + i * .24, s) + flap * (1 + i * .15), l = (fire ? 15 : 16) + i * 2.6 + s * 4;
-    if (fire) { leafPath(c, -8, -7, l, 3.6, a); c.lineWidth = 1.6; c.strokeStyle = INK; c.stroke(); const g = c.createLinearGradient(-8, -7, -8 + Math.cos(a) * l, -7 + Math.sin(a) * l); g.addColorStop(0, '#ff7a2a'); g.addColorStop(.6, '#ffb83e'); g.addColorStop(1, '#fff0a0'); c.fillStyle = g; c.fill(); }
-    else leaf(c, -8, -7, l, 3.4, a, i % 2 ? P.m : P.mL, 1.6);
+  const s = clamp(q.jet * 1.3 + (q.air ? .25 : 0), 0, 1), flap = Math.sin(q.t * (5 + 8 * s)) * (.06 + .16 * s);
+  for (const far of [1, 0]) { // two big feathered wings fanned out behind the back
+    c.save(); c.translate(-9 + far * 4, -5 - far * 3); if (far) c.globalAlpha = .9;
+    for (let row = 0; row < 3; row++) for (let i = 7 - row; i >= 0; i--) {
+      const a = lerp(-1.25 - row * .15, -3.35 + row * .12, i / 7) - s * .2 + flap * (1 + i * .1), l = (row === 0 ? 38 : row === 1 ? 27 : 16) - Math.abs(i - 2.5) * (row ? 1.2 : 2) + s * 5;
+      const c0 = far ? P.hoodD : '#ffffff', c1 = row === 0 ? (far ? P.goldD : P.gold) : far ? mix(P.hoodD, P.goldD, .3) : '#f6ead0';
+      gleaf(c, 0, 0, l, row === 0 ? 4 : 4.8, a, c0, c1, 1.6);
+    }
+    c.restore();
   }
 }
 
-// ---- back gear in the torso's frame ----
-// nozzle centres of the jetpack, for the flames in Player.drawGlow
+// ---- back gear (none: everyone flies on boot flames) ----
 const JET_NOZ = [[-19.6, 19], [-13.4, 19]];
-function drawPack(c, H, P) {
-  if (H.pack === 'stacks') { // twin exhaust stacks
-    rr(c, -19, -6.5, 12, 22, 4.5, INK); rr(c, -17.4, -5, 8.8, 18.6, 3.4, P.s);
-    for (const x of [-21, -14.6]) {
-      rr(c, x - 1.5, -19, 7.4, 36, 2.6, INK); c.fillStyle = vgrad(c, -18, 16, P.mL, P.m, P.mD); rrPath(c, x, -17.5, 4.4, 33, 1.6); c.fill();
-      c.fillStyle = 'rgba(255,255,255,.45)'; c.fillRect(x + .8, -16, 1.1, 28); rr(c, x - 1, -20.5, 6.4, 3.4, 1.2, P.sD); rr(c, x - .5, 6, 5.4, 2.4, .8, P.col);
-    }
-    return;
-  }
-  const pk = P.pack, pkL = P.packL, pkD = mix(pk, '#000000', .38);
-  // twin nozzles under the pack
-  for (const [nx] of JET_NOZ) { path(c, [[nx - 2.6, 12.5], [nx + 2.6, 12.5], [nx + 3.4, 19], [nx - 3.4, 19]]); inked(c, vgrad(c, 12.5, 19, '#8a92a6', '#4a5062', '#2a2e3a'), 2.2); c.fillStyle = '#ff9a3c'; c.fillRect(nx - 2.8, 17.8, 5.6, 1.2); }
-  // fuel tank on the far side
-  rrPath(c, -27, -5, 6.4, 17, 3.2); c.lineWidth = 2.4; c.strokeStyle = INK; c.stroke(); { const g = c.createLinearGradient(-27, 0, -20.6, 0); g.addColorStop(0, pkD); g.addColorStop(.45, pkL); g.addColorStop(1, pk); c.fillStyle = g; c.fill(); }
-  c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(-27, 1, 6.4, 1.2); c.fillRect(-27, 6, 6.4, 1.2);
-  // the pack body
-  rrPath(c, -24, -10.5, 15.6, 24, 4.2); inked(c, vgrad(c, -10.5, 13.5, pkL, pk, pkD), 3);
-  rr(c, -20.5, -13, 8.6, 3.6, 1.4, INK); rr(c, -19.6, -12.2, 6.8, 2, .8, pkL); // handle
-  c.save(); rrPath(c, -24, -10.5, 15.6, 24, 4.2); c.clip();
-  c.fillStyle = 'rgba(255,255,255,.16)'; c.fillRect(-23, -9.6, 2, 21);
-  c.fillStyle = 'rgba(0,0,0,.28)'; c.fillRect(-24, 2.6, 16, 1.2); for (let y = 5.5; y < 12; y += 2.2) c.fillRect(-21.4, y, 9.6, 1); // vents
-  c.restore();
-  if (H.pack === 'reactor') { // a glowing turbine on the side of the pack
-    circ(c, -16.4, -2.4, 7.4, INK); { const g = c.createRadialGradient(-16.4, -2.4, 1, -16.4, -2.4, 6.4); g.addColorStop(0, '#ffd2ef'); g.addColorStop(.35, '#ff4fb4'); g.addColorStop(.75, '#7a1e5a'); g.addColorStop(1, '#2a1424'); c.fillStyle = g; c.beginPath(); c.arc(-16.4, -2.4, 6.2, 0, TAU); c.fill(); }
-    c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = 1; for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; c.beginPath(); c.moveTo(-16.4 + Math.cos(a) * 2, -2.4 + Math.sin(a) * 2); c.lineTo(-16.4 + Math.cos(a + .5) * 5.6, -2.4 + Math.sin(a + .5) * 5.6); c.stroke(); }
-    c.strokeStyle = '#b9a07a'; c.lineWidth = 1.4; c.beginPath(); c.arc(-16.4, -2.4, 6.6, 0, TAU); c.stroke();
-  } else { rr(c, -18.6, -7.6, 5, 3.2, 1, INK); rr(c, -18, -7, 3.8, 2, .6, P.col); } // status light
-}
-// ---- tactical rig over the torso: pack strap, vest, pouches (same frame as drawTorso) ----
-function drawRig(c, H, P) {
-  if (H.rig === false) return;
-  const pouch = (x, y, w, h) => { rrPath(c, x, y, w, h, 1.6); inked(c, vgrad(c, y, y + h, P.gearL, P.gear, P.gearD), 1.5); c.fillStyle = P.gearD; c.fillRect(x + .5, y + 2.3, w - 1, 1.1); rr(c, x + w / 2 - .8, y + 2.8, 1.6, 1.8, .4, INK); };
-  if (H.vest) { c.save(); torsoPath(c); c.clip(); path(c, [[-1.5, -12], [15, -12], [15, 11], [-.5, 11]]); c.fillStyle = vgrad(c, -12, 11, P.gearL, P.gear, P.gearD); c.fill(); c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(-1.5, -12, 1.4, 23); c.fillStyle = 'rgba(255,255,255,.12)'; c.fillRect(.2, -9, 12, 1); c.restore(); }
-  c.lineCap = 'round'; c.strokeStyle = INK; c.lineWidth = 5.4; c.beginPath(); c.moveTo(-8.5, -10); c.quadraticCurveTo(1, -8.5, 3.6, -1.2); c.stroke(); c.strokeStyle = P.web; c.lineWidth = 3; c.stroke();
-  rr(c, 1.6, -3.4, 4.4, 3.4, 1, INK); rr(c, 2.3, -2.7, 3, 2, .6, '#9aa1b2');
-  pouch(-.8, 1.6, 5.6, 7.4); pouch(5.2, 1.3, 5.6, 7.4);
-  pouch(-12, 9.6, 7.6, 8.6);
-  rr(c, -7, -9.5, 3.4, 5, 1, INK); circ(c, -5.3, -8.4, .9, P.col); // radio
-}
+function drawPack() { }
 // ---- a scarf wrapped up to the chin, drawn over the head's lower edge ----
 function drawScarf(c, H, P) {
   const sc = P.scarf, scD = mix(sc, '#000000', .35);
-  c.beginPath(); c.ellipse(1.5, -8, 10.6, 4, -.06, 0, TAU); inked(c, vgrad(c, -12, -4, mix(sc, '#ffffff', .25), sc, scD), 2.6);
+  c.beginPath(); c.ellipse(1.5, -8, 11, 4.2, -.06, 0, TAU); inked(c, vgrad(c, -12, -4, mix(sc, '#ffffff', .3), sc, scD), 2.6);
   c.strokeStyle = 'rgba(0,0,0,.22)'; c.lineWidth = 1.1; c.beginPath(); c.moveTo(-6, -10); c.quadraticCurveTo(0, -7.6, 8, -9.6); c.moveTo(-5, -7); c.quadraticCurveTo(1, -5, 9, -6.6); c.stroke();
-  leaf(c, -8, -7, 8, 2.8, 2.5, scD, 1.6);
+  gleaf(c, -8, -7, 10, 3, 2.5, sc, scD, 1.6);
 }
 // a strip of armour along part of a limb segment (knee pads, shin guards, bracers)
-function plate(c, a, b, t0, t1, w0, w1, fill, hi) { // a flat, slightly tapered guard from t0 to t1 along a -> b
+function plate(c, a, b, t0, t1, w0, w1, fill, hi) {
   const x0 = lerp(a[0], b[0], t0), y0 = lerp(a[1], b[1], t0), x1 = lerp(a[0], b[0], t1), y1 = lerp(a[1], b[1], t1), L = Math.hypot(x1 - x0, y1 - y0) || 1, nx = -(y1 - y0) / L, ny = (x1 - x0) / L;
   const h0 = w0 / 2, h1 = w1 / 2; c.beginPath(); c.moveTo(x0 + nx * h0, y0 + ny * h0); c.lineTo(x1 + nx * h1, y1 + ny * h1); c.lineTo(x1 - nx * h1, y1 - ny * h1); c.lineTo(x0 - nx * h0, y0 - ny * h0); c.closePath();
   c.lineJoin = 'round'; inked(c, fill, 2);
@@ -200,295 +219,231 @@ function plate(c, a, b, t0, t1, w0, w1, fill, hi) { // a flat, slightly tapered 
 
 // ---- torso, in its own frame: x forward, y down, about -10.5 (neck) to 15.5 (hips) ----
 function drawTorso(c, H, P) {
-  const body = (top, mid, bot) => { torsoPath(c); c.lineWidth = 3.4; c.strokeStyle = INK; c.stroke(); c.fillStyle = vgrad(c, -10, 16, top, mid, bot); c.fill(); };
-  const belt = (col, buckle) => { c.fillStyle = INK; c.fillRect(-12, 10.4, 25, 4.4); c.fillStyle = col; c.fillRect(-11, 11.1, 23, 3); if (buckle) { rr(c, 2.4, 9.9, 5.6, 5.4, 1.4, INK); rr(c, 3.3, 10.8, 3.8, 3.6, .8, buckle); } };
-  const side = () => { c.fillStyle = 'rgba(18,8,40,.24)'; c.beginPath(); c.ellipse(-11, 5, 6, 15, 0, 0, TAU); c.fill(); };
-  switch (H.torso) {
-    case 'mech': {
-      path(c, [[-12, -11], [11, -11], [14.5, -3], [10, 8], [9, 15.5], [-8, 15.5], [-10, 8], [-14, -3]]); inked(c, vgrad(c, -11, 16, P.mL, P.m, P.mD), 3.4);
-      c.save(); c.clip();
-      path(c, [[-11, -10], [12, -10], [13.5, -3.5], [1.5, 2], [-13, -3.5]]); inked(c, vgrad(c, -10, 2, P.lt, P.col, P.dk), 1.6);
-      c.fillStyle = INK; c.fillRect(.6, -10, 1.4, 11.5); c.fillStyle = 'rgba(255,255,255,.45)'; c.fillRect(-8, -8.6, 7, 1.3); c.fillRect(3.5, -8.6, 7, 1.3);
-      c.fillStyle = P.s; for (const y of [5, 8.4, 11.8]) c.fillRect(-8, y, 17, 1.7);
-      c.restore();
-      circ(c, 1.3, 4.2, 3.4, INK); circ(c, 1.3, 4.2, 2.3, P.visor); circ(c, .7, 3.6, .8, '#ffffff');
-      return;
-    }
-    case 'corvus': {
-      body(P.lt, P.col, P.dk); c.save(); c.clip(); side(); c.restore(); belt(P.mD, P.s);
-      c.strokeStyle = P.mD; c.lineWidth = 2.6; c.beginPath(); c.moveTo(-7, -8); c.lineTo(8, 10); c.stroke();
-      for (let i = 0; i < 7; i++) leaf(c, -11 + i * 3.4, -10.5 + Math.abs(i - 3) * .4, 10 - Math.abs(i - 3) * .8, 2.6, Math.PI / 2 + (i - 3) * .08, i % 2 ? P.m : P.mL, 1.3);
-      return;
-    }
-    case 'ignis': {
-      body(P.lt, P.col, P.dk); c.save(); c.clip(); side(); c.restore(); belt(P.sD, P.mL);
-      path(c, [[2.5, 6], [-1.5, 1], [.5, -3], [1.6, .4], [3.2, -6], [5.6, -1.5], [6.6, -4], [8.2, 1.5], [6.6, 6]]); inked(c, vgrad(c, -6, 6, '#fff0a0', '#ffb83e', '#ff7a2a'), 1.4);
-      for (let i = 0; i < 5; i++) leaf(c, -8 + i * 3.6, -9.5, 7, 2.2, -Math.PI / 2 - .5 + i * .12, i % 2 ? '#ffb83e' : '#ff7a2a', 1.2);
-      return;
-    }
-    case 'ronin': {
-      body(P.mL, P.m, P.mD);
-      c.save(); torsoPath(c); c.clip(); side();
-      path(c, [[-12, -12], [12, -12], [12, -3], [-12, -3]]); c.fillStyle = vgrad(c, -12, -3, P.lt, P.col); c.fill(); c.fillStyle = INK; c.fillRect(-12, -3.6, 25, 1.3);
-      for (let y = 0; y < 10; y += 3.2) { c.fillStyle = 'rgba(0,0,0,.4)'; c.fillRect(-12, y, 25, 1.1); c.fillStyle = P.col; for (let x = -9; x < 11; x += 4) c.fillRect(x, y - 1.2, 1.1, 2.4); }
-      c.restore();
-      c.fillStyle = INK; c.fillRect(-12, 9.6, 25, 5.4); c.fillStyle = '#ece6d8'; c.fillRect(-11, 10.3, 23, 4); c.fillStyle = P.col; c.fillRect(-11, 11.6, 23, 1.4);
-      return;
-    }
-    case 'skarn': {
-      body(P.lt, P.col, P.dk); c.save(); c.clip(); side(); c.restore(); belt('#3a3a28', '#c9d1dd');
-      return;
-    }
-    case 'aurum': {
-      body(P.mL, P.m, P.mD);
-      c.save(); torsoPath(c); c.clip(); side();
-      path(c, [[-3, -1], [7, -1], [8, 17], [-4, 17]]); inked(c, vgrad(c, -1, 17, P.lt, P.col, P.dk), 1.6);
-      c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(-8, -6); c.quadraticCurveTo(1, -2, 10, -6); c.stroke();
-      c.restore();
-      path(c, [[2, 1.5], [4.2, 4.5], [2, 7.5], [-.2, 4.5]]); inked(c, P.mL, 1.3); belt(P.mD, P.mL);
-      return;
-    }
-    case 'drako': {
-      body(P.lt, P.col, P.dk);
-      c.save(); torsoPath(c); c.clip(); side();
-      c.beginPath(); c.ellipse(7, 4, 7, 14, 0, 0, TAU); c.fillStyle = vgrad(c, -10, 16, P.s, P.sD); c.fill(); c.lineWidth = 1.4; c.strokeStyle = INK; c.stroke();
-      c.fillStyle = 'rgba(120,70,20,.35)'; for (let y = -6; y < 14; y += 3.4) c.fillRect(1, y, 14, 1);
-      c.strokeStyle = 'rgba(10,5,30,.25)'; c.lineWidth = 1; for (let y = -8; y < 14; y += 4) for (let x = -11; x < 0; x += 4) { c.beginPath(); c.arc(x + (y % 8 ? 2 : 0), y, 2, 0, Math.PI); c.stroke(); }
-      c.restore(); belt('#5a3c28', '#c9d1dd');
-      return;
-    }
-    case 'shade': {
-      body(P.mL, P.m, P.mD);
-      c.save(); torsoPath(c); c.clip(); side();
-      c.strokeStyle = P.col; c.lineWidth = 3.6; c.beginPath(); c.moveTo(-9, -9); c.lineTo(9, 10); c.stroke();
-      c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(-2, -10); c.lineTo(5, -1); c.lineTo(10, -10); c.stroke();
-      c.restore(); belt(P.col, P.mL); rr(c, -9, 8, 5, 6, 1.2, INK); rr(c, -8.2, 8.8, 3.4, 4.4, .8, '#5a3c28');
-      return;
-    }
+  torsoPath(c); c.lineWidth = 3.4; c.strokeStyle = INK; c.stroke(); c.fillStyle = vgrad(c, -10, 16, P.mL, P.m, P.mD); c.fill();
+  const chest = [[-1.5, -11], [12, -11], [13.6, -3], [10, 5.6], [1, 5.6], [-3, -3]];
+  c.save(); torsoPath(c); c.clip();
+  c.fillStyle = 'rgba(10,6,20,.3)'; c.beginPath(); c.ellipse(-11, 5, 6, 15, 0, 0, TAU); c.fill();
+  path(c, chest); inked(c, vgrad(c, -11, 6, P.plL, P.pl, P.plD), 1.6);
+  path(c, chest); c.strokeStyle = P.tr; c.lineWidth = .9; c.stroke();
+  c.strokeStyle = 'rgba(255,255,255,.3)'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(1, -8.6); c.quadraticCurveTo(7, -9.6, 11.4, -8.2); c.stroke();
+  c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 1; c.beginPath(); c.moveTo(5.5, -10.5); c.lineTo(5.5, 5); c.moveTo(1, 8.2); c.lineTo(12, 8.2); c.stroke();
+  switch (H.id) { // per-fighter detail on the chest
+    case 'infernus': glowLines(c, [[[2, 1.5], [5, -1], [8, 1.5]], [[-9, -4], [-6, -1], [-8, 3]]], '#ff5a1a', .9); break;
+    case 'voidreaper': c.fillStyle = rgba(P.tr, .5); c.fillRect(-12, 6.4, 25, 1.4); break;
+    case 'verdantis': for (const [x, y, a] of [[1, -6, -.4], [7, -3, .3], [3, 2, -.2]]) gleaf(c, x, y, 7, 2.2, a, P.cape, P.capeD, 1); break;
+    case 'nebulon': for (const [x, y] of [[2, -6], [9, -2], [4, 2]]) sparkle(c, x, y, 1.6, rgba('#ffffff', .8)); break;
   }
-  body(P.lt, P.col, P.dk); belt(INK, '#ffd23e');
+  c.restore();
+  gem(c, 5.6, -2, 2.2, P.gem);
+  c.fillStyle = INK; c.fillRect(-12, 10.4, 25, 4.4); c.fillStyle = P.beltC; c.fillRect(-11, 11.1, 23, 3); c.fillStyle = P.tr; c.fillRect(-11, 11.1, 23, .8);
+  rr(c, 2.4, 9.9, 5.6, 5.4, 1.4, INK); rr(c, 3.3, 10.8, 3.8, 3.6, .8, P.tr);
+  switch (H.id) { // collars and hanging pieces
+    case 'infernus': for (const [x, a, l] of [[-9, -2.4, 9], [-5, -2.1, 8], [-1, -1.85, 7]]) gleaf(c, x, -9, l, 2.3, a, P.plL, P.mD, 1.3); break;
+    case 'nebulon': path(c, [[-1, 13], [9, 13], [8.4, 23], [4, 20.5], [-.4, 23]]); inked(c, vgrad(c, 13, 23, P.pl, P.plD), 1.8); c.strokeStyle = P.gold; c.lineWidth = 1.2; c.beginPath(); c.moveTo(0, 14); c.lineTo(.4, 21.4); c.moveTo(8, 14); c.lineTo(7.6, 21.4); c.stroke(); gem(c, 4.2, 16.5, 1.6, P.gem); break;
+    case 'thunderfang': case 'radiantex': c.strokeStyle = P.gold; c.lineWidth = 1.6; c.beginPath(); c.moveTo(-10, -9.6); c.quadraticCurveTo(1, -12, 12, -9.4); c.stroke(); break;
+    case 'verdantis': for (const [x, a] of [[-10, 2.2], [-4, 1.9], [2, 1.7], [7, 1.45]]) gleaf(c, x, 13, 9, 2.6, a, P.cape, P.capeD, 1.3); break;
+  }
+  // the cloak off the shoulders, wrapped over the back of the body (the long cape flies out from the neck behind)
+  const tr = P.gold && /thunderfang|radiantex|nebulon/.test(H.id) ? P.gold : P.tr;
+  const cl = () => { c.beginPath(); c.moveTo(.5, -11.8); c.quadraticCurveTo(-11, -13, -14, -4); c.quadraticCurveTo(-15.6, 7, -13, 17.5); c.lineTo(-10.4, 14.6); c.lineTo(-8.2, 18.6); c.lineTo(-6, 14.2); c.lineTo(-4, 16.4); c.quadraticCurveTo(-5.4, 2, -.6, -6.2); c.closePath(); };
+  if (H.tail) {
+    if (H.id === 'verdantis') for (const [y, a] of [[-2, 2.6], [5, 2.4], [12, 2.1]]) gleaf(c, -13.5, y, 8, 2.6, a, P.cape, P.capeD, 1.2);
+    cl(); c.lineJoin = 'round'; inked(c, lgrad(c, 0, -12, -9, 18, [mix(P.cape, '#ffffff', .12), P.cape, P.capeD]), 2.2);
+    c.save(); cl(); c.clip(); c.strokeStyle = 'rgba(0,0,0,.22)'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(-8, -8); c.quadraticCurveTo(-11, 4, -9.4, 15); c.stroke();
+    c.strokeStyle = 'rgba(255,255,255,.25)'; c.lineWidth = 1.1; c.beginPath(); c.moveTo(-3, -11); c.quadraticCurveTo(-11, -10, -12.6, -2); c.stroke();
+    if (H.id === 'nebulon') for (const [x, y] of [[-9, -1], [-11, 8], [-7, 12]]) sparkle(c, x, y, 1.5, rgba('#ffffff', .85));
+    c.restore();
+    c.strokeStyle = tr; c.lineWidth = 1.3; c.beginPath(); c.moveTo(-4.4, 15.6); c.quadraticCurveTo(-5.8, 2, -1.2, -6.6); c.stroke();
+    if (H.id === 'infernus' || H.id === 'crimsonhowl') glowLines(c, [[[-12.5, 16.5], [-11.5, 10], [-12.6, 4]]], H.id === 'infernus' ? '#ff6a1a' : '#ff2a3a', .8);
+  }
 }
 
 // ---- front shoulder (over the front arm) ----
 function drawShoulder(c, H, P, sh) {
-  const [x, y] = sh;
+  c.save(); c.translate(sh[0], sh[1]); c.scale(.8, .8); c.translate(-sh[0], -sh[1]); drawShoulder0(c, H, P, sh); c.restore();
+}
+function drawShoulder0(c, H, P, sh) {
+  const [x, y] = sh, pad = (fill, rim) => { c.beginPath(); c.ellipse(x, y - .5, 8.4, 7, 0, Math.PI * 1.02, Math.PI * 2); c.lineTo(x + 7.8, y + 3.8); c.quadraticCurveTo(x, y + 6.4, x - 8.4, y + 3.2); c.closePath(); inked(c, fill, 2.4); if (rim) { c.strokeStyle = rim; c.lineWidth = 1.6; c.beginPath(); c.moveTo(x - 7.4, y + 2.6); c.quadraticCurveTo(x, y + 5, x + 7, y + 3); c.stroke(); } c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = 1.2; c.beginPath(); c.ellipse(x, y - .5, 6.4, 5, 0, Math.PI * 1.15, Math.PI * 1.55); c.stroke(); };
   switch (H.shoulder) {
-    case 'wheel': {
-      circ(c, x - .5, y - 1, 8.6, INK); circ(c, x - .5, y - 1, 7.2, '#262a36');
-      c.strokeStyle = 'rgba(255,255,255,.18)'; c.lineWidth = 1.6; for (let i = 0; i < 10; i++) { const a = i / 10 * TAU; c.beginPath(); c.moveTo(x - .5 + Math.cos(a) * 5.4, y - 1 + Math.sin(a) * 5.4); c.lineTo(x - .5 + Math.cos(a) * 7, y - 1 + Math.sin(a) * 7); c.stroke(); }
-      circ(c, x - .5, y - 1, 4.6, P.mL); circ(c, x - .5, y - 1, 3, P.col); for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; circ(c, x - .5 + Math.cos(a) * 3.8, y - 1 + Math.sin(a) * 3.8, .7, INK); } circ(c, x - 1.3, y - 1.9, .9, '#ffffff');
-      return;
-    }
-    case 'gold': {
-      c.beginPath(); c.ellipse(x, y - .5, 9, 7.5, 0, Math.PI * 1.02, Math.PI * 2.0); c.lineTo(x + 8, y + 4); c.quadraticCurveTo(x, y + 6.5, x - 9, y + 3); c.closePath(); inked(c, vgrad(c, y - 8, y + 6, P.mL, P.m, P.mD), 2.6);
-      c.strokeStyle = 'rgba(80,40,0,.55)'; c.lineWidth = 1.1; c.beginPath(); c.moveTo(x - 7.5, y + .5); c.quadraticCurveTo(x, y + 2.8, x + 7.5, y + .8); c.stroke(); circ(c, x - 2, y - 4, 1.2, '#fff6c8');
-      return;
-    }
-    case 'steel': {
-      for (let i = 2; i >= 0; i--) { rrPath(c, x - 7.5 + i * .4, y - 6 + i * 3.6, 14, 6, 3); inked(c, vgrad(c, y - 6 + i * 3.6, y + i * 3.6, '#dfe5ee', '#8d97aa'), 1.8); }
-      circ(c, x + 3, y - 3.5, .9, INK);
-      return;
-    }
-    case 'sode': {
-      rrPath(c, x - 6.5, y - 4, 12.5, 12, 2.2); inked(c, vgrad(c, y - 4, y + 8, P.mL, P.m), 2.2);
-      c.fillStyle = P.col; for (let yy = y - 1; yy < y + 8; yy += 3) { c.fillRect(x - 5.6, yy, 10.8, 1); } circ(c, x, y - 3.5, 3, INK); circ(c, x, y - 3.5, 1.8, P.col);
-      return;
-    }
-    case 'feather': {
-      for (let i = 0; i < 3; i++) leaf(c, x + 2 - i * 2.2, y - 3 + i, 11 - i, 2.8, Math.PI / 2 + .35 + i * .22, i % 2 ? P.mL : P.m, 1.3);
-      circ(c, x + .5, y - .5, 5, INK); circ(c, x + .5, y - .5, 3.6, P.m);
-      return;
-    }
-    case 'flame': {
-      for (let i = 0; i < 2; i++) leaf(c, x - 1, y - 2, 10 - i * 2, 2.6, -Math.PI / 2 - .9 - i * .4, i ? '#ffb83e' : '#ff7a2a', 1.3);
-      c.beginPath(); c.ellipse(x, y - .5, 7, 5.6, 0, Math.PI, TAU); c.closePath(); inked(c, vgrad(c, y - 6, y, '#ffe58c', '#d39a2a'), 2.2);
-      return;
-    }
-    case 'spike': {
-      for (const dx of [-3, 2]) { path(c, [[x + dx - 2, y - 4], [x + dx - 1, y - 11], [x + dx + 2.4, y - 4]]); inked(c, P.horn, 1.4); }
-      c.beginPath(); c.ellipse(x, y - .5, 7.4, 6, 0, 0, TAU); inked(c, vgrad(c, y - 6, y + 5, P.lt, P.col, P.dk), 2.4);
-      return;
-    }
+    case 'spike':
+      for (const [dx, a, l] of [[-4, -2.3, 11], [.5, -1.95, 9.5], [4, -1.6, 7]]) gleaf(c, x + dx, y - 3, l, 2.5, a, P.plL, P.mD, 1.4);
+      pad(vgrad(c, y - 7, y + 6, P.plL, P.pl, P.plD), P.tr); return;
+    case 'fur': pad(vgrad(c, y - 7, y + 6, P.plL, P.pl, P.plD), P.tr); fluff(c, x, y - 4, 8.6, 3.4, Math.PI * .98, Math.PI * 2.02, 9, .32, vgrad(c, y - 9, y - 2, '#ffffff', P.fur, P.furD), 1.6); return;
+    case 'void': pad(vgrad(c, y - 7, y + 6, P.plL, P.pl, P.plD), P.tr); gem(c, x, y - 2.5, 2.2, P.gem); return;
+    case 'gold':
+      pad(vgrad(c, y - 7, y + 6, '#ffffff', P.pl, P.plD), P.gold); c.strokeStyle = P.gold; c.lineWidth = 1.4; c.beginPath(); c.ellipse(x, y - .5, 8.4, 7, 0, Math.PI * 1.05, Math.PI * 1.95); c.stroke(); gem(c, x, y - 2.4, 1.8, P.gem); return;
+    case 'leaf':
+      for (const [dx, a] of [[-4, 2.4], [-1, 2.0], [3, 1.6]]) gleaf(c, x + dx, y, 10, 3, a, P.cape, P.capeD, 1.4);
+      pad(vgrad(c, y - 7, y + 6, P.plL, P.pl, P.plD), P.tr); return;
+    case 'nebula': pad(vgrad(c, y - 7, y + 6, P.plL, P.pl, P.plD), P.gold); sparkle(c, x - 1, y - 2.5, 2.2, '#ffe9a0'); return;
   }
-  circ(c, x + .5, y - .5, 5.6, INK); circ(c, x + .5, y - .5, 4, P[H.arm[0]]); circ(c, x - .4, y - 1.8, 1.4, 'rgba(255,255,255,.4)');
+  circ(c, x + .5, y - .5, 5.6, INK); circ(c, x + .5, y - .5, 4, P[H.arm[0]]);
 }
 function drawHand(c, p, H, P, back) {
   const [x, y] = p;
-  switch (H.hand) {
-    case 'mech': rr(c, x - 5, y - 5, 10, 10, 2.8, INK); rr(c, x - 3.6, y - 3.6, 7.2, 7.2, 1.8, back ? P.mD : P.m); c.fillStyle = INK; c.fillRect(x - 3.6, y - .4, 7.2, 1); return;
-    case 'gold': circ(c, x, y, 5, INK); circ(c, x, y, 3.6, back ? P.mD : P.m); circ(c, x - .9, y - 1, 1.1, '#fff6c8'); return;
-    case 'claw': circ(c, x, y, 4.8, INK); circ(c, x, y, 3.4, back ? P.dk : P.col); c.strokeStyle = INK; c.lineWidth = 2.6; c.beginPath(); c.moveTo(x + 2, y + 1); c.lineTo(x + 5, y + 3); c.stroke(); c.strokeStyle = P.horn; c.lineWidth = 1.3; c.stroke(); return;
-    case 'wrap': circ(c, x, y, 4.6, INK); circ(c, x, y, 3.2, back ? P.skinD : P.skin); c.strokeStyle = '#ece4d0'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(x - 3, y - 1); c.lineTo(x + 3, y + 1); c.moveTo(x - 3, y + 1.6); c.lineTo(x + 2, y + 3); c.stroke(); return;
-  }
+  if (H.hand === 'gaunt') { circ(c, x, y, 5, INK); c.fillStyle = vgrad(c, y - 4, y + 4, back ? P.handD : mix(P.hand, '#ffffff', .2), back ? P.handD : P.hand); c.beginPath(); c.arc(x, y, 3.6, 0, TAU); c.fill(); c.strokeStyle = P.tr; c.lineWidth = 1; c.beginPath(); c.arc(x, y, 2.4, -1.2, 1.2); c.stroke(); return; }
   glove(c, p, P, back);
 }
 function drawFoot(c, f, H, P, back) {
-  switch (H.foot) {
-    case 'mech': {
-      rrPath(c, f[0] - 7, f[1] - 10, 18, 10.5, 3); c.lineWidth = 2.6; c.strokeStyle = INK; c.stroke(); c.fillStyle = back ? P.mD : P.m; c.fill();
-      c.fillStyle = back ? P.dk : P.col; c.fillRect(f[0] + 4, f[1] - 8.5, 5.5, 4.5); c.fillStyle = INK; c.fillRect(f[0] - 6.5, f[1] - 2.4, 17, 2.4); return;
-    }
-    case 'talon': {
-      c.lineCap = 'round';
-      for (const [ex, cl] of [[2.6, INK], [0, back ? P.sD : P.s]]) { c.strokeStyle = cl; c.lineWidth = 2.4 + ex; c.beginPath(); c.moveTo(f[0], f[1] - 4); c.lineTo(f[0] + 8, f[1] - .6); c.moveTo(f[0], f[1] - 4); c.lineTo(f[0] + 4, f[1]); c.moveTo(f[0], f[1] - 4); c.lineTo(f[0] - 4.5, f[1] - .4); c.stroke(); }
-      circ(c, f[0], f[1] - 5, 4.4, INK); circ(c, f[0], f[1] - 5, 3, back ? P.pantsD : P.pants); return;
-    }
-    case 'claw': {
-      c.beginPath(); c.ellipse(f[0] + 2, f[1] - 3.6, 7.6, 4.4, 0, 0, TAU); inked(c, back ? P.dk : P.col, 2.4);
-      for (const dx of [5, 8.4]) { path(c, [[f[0] + dx, f[1] - 2.6], [f[0] + dx + 3.6, f[1] - .4], [f[0] + dx, f[1] - .2]]); inked(c, P.horn, 1); } return;
-    }
+  if (H.foot === 'sabaton') {
+    rrPath(c, f[0] - 6.5, f[1] - 10, 16.5, 10.5, [4, 6, 2, 2]); c.lineWidth = 2.6; c.strokeStyle = INK; c.stroke(); c.fillStyle = vgrad(c, f[1] - 10, f[1], back ? P.boot : P.bootL, back ? mix(P.boot, '#000000', .3) : P.boot); c.fill();
+    c.fillStyle = INK; c.fillRect(f[0] - 6, f[1] - 2.4, 15.6, 2.4); c.fillStyle = P.tr; c.fillRect(f[0] - 5.4, f[1] - 6.4, 9, 1.2);
+    if (!back) { c.fillStyle = 'rgba(255,255,255,.4)'; c.fillRect(f[0] + 2, f[1] - 8.6, 4, 1.2); }
+    return;
   }
   drawBootH(c, f, P, back);
 }
 
 // ---- heads: centre (0, 0), radius about 12, facing +x ----
 function drawHead(c, H, P, o) {
-  const R = 12, ring = r => { c.beginPath(); c.arc(0, 0, r, 0, TAU); }, t = o.t || 0;
+  const t = o.t || 0, fl = i => Math.sin(t * 9 + i * 1.7) * .08, E = (x1, y1, x2, y2, w = 2.6, h = 2) => { fierceEye(c, o, x1, y1, w, h, 1, P.eye); fierceEye(c, o, x2, y2, w * .9, h * .95, -1, P.eye); };
+  const hood = (pts, g) => { blob(c, pts); inked(c, g, 3.4); };
   c.lineJoin = c.lineCap = 'round';
   switch (H.id) {
-    case 'bulwark': {
-      path(c, [[-10, -6], [-13, -22], [-11, -22.5], [-6, -9]]); inked(c, P.mD, 2.6); path(c, [[-6.5, -9], [-8.5, -25], [-6, -25.5], [-2, -11]]); inked(c, P.m, 2.6); circ(c, -7.2, -25.4, 2.4, INK); circ(c, -7.2, -25.4, 1.4, P.visor);
-      path(c, [[-12.5, -6], [-8, -13], [7, -13.5], [12.5, -7.5], [13.5, 4], [9.5, 11.5], [-6, 12], [-12.5, 6]]); inked(c, vgrad(c, -14, 12, P.lt, P.col, P.dk), 3.4);
-      path(c, [[-5, -13.2], [5, -13.4], [3.4, -9], [-3.4, -9]]); c.fillStyle = P.lt; c.fill();
-      path(c, [[.5, -6.5], [13.6, -6.5], [13.6, 4], [10, 11], [.5, 11], [-1.5, 3]]); inked(c, vgrad(c, -6, 11, P.mL, P.m, P.mD), 2);
-      path(c, [[1, -6.8], [14, -6.8], [14, -1.4], [2, -.8]]); c.fillStyle = '#0b111e'; c.fill();
-      if (o.dead) { xEye(c, 5, -3.8, P.mL); xEye(c, 10.5, -3.8, P.mL); }
-      else { const ly = clamp(Math.sin(o.look || 0), -1, 1) * .6, hh = o.blink || o.hurt ? 1 : 2.6; rr(c, 3, -4.8 + ly, 4.4, hh, 1, P.visor); rr(c, 9, -4.8 + ly, 4, hh, 1, P.visor); }
-      c.fillStyle = o.fire ? P.visor : P.s; for (let i = 0; i < 4; i++) c.fillRect(3.4 + i * 2.3, 3, 1.2, 5);
-      circ(c, -5, 1.5, 5, INK); circ(c, -5, 1.5, 3.7, P.m); circ(c, -5, 1.5, 1.8, P.col); circ(c, -5.8, .6, .8, '#ffffff');
+    case 'infernus': { // black horned helm, a flame-shaped red mask, fire streaming off the crown
+      [[-10, -2, 17, 4.4, -2.9], [-9, -8, 24, 5.4, -2.5], [-5, -12, 28, 5.6, -2.1], [0, -13, 22, 4.8, -1.75], [5, -12, 14, 3.6, -1.4]].forEach(([x, y, l, w, a], i) => fireTongue(c, x, y, l, w, a + fl(i)));
+      horn(c, [[-6, -6], [-12, -12], [-13, -20], [-9, -27]], 6.4, vgrad(c, -27, -6, '#4a4450', P.horn), 'rgba(255,90,40,.5)');
+      hood([[13.5, -3], [13, 5], [8, 11.5], [-1, 12.5], [-9, 9.5], [-12.5, 2], [-11, -7], [-5, -12], [4, -12.6], [11, -9]], vgrad(c, -13, 13, P.plL, P.pl, P.plD));
+      voidFace(c, 7, 2.4, 6.6, 7, P.eye);
+      blob(c, [[1, -1.6, 1], [5, -2.6], [7.4, -4.4], [9.6, -2.6], [14, -1.8, 1], [13, -7], [9, -12], [7.6, -17, 1], [4.2, -12.6], [-1, -9]]); inked(c, lgrad(c, 0, -17, 4, 0, ['#ffe0a0', '#ff4a1a', '#a8141a']), 1.8);
+      leafPath(c, 7.4, -3.6, 12, 2.2, -1.75 + fl(9)); c.fillStyle = lgrad(c, 7, -4, 6, -15, ['#ffffff', '#ffe27a']); c.fill();
+      E(4.2, .6, 10.6, .2, 2.8, 2.1);
+      horn(c, [[3, -9], [8, -15], [9, -23], [5, -30]], 6.8, vgrad(c, -30, -9, '#5a5260', P.horn), 'rgba(255,90,40,.5)');
       return;
     }
-    case 'corvus': { // crow: swept-back crest, long beak, a targeting visor
-      [[-3, -10, -1.95, 15], [-6.5, -8.6, -2.25, 19], [-9.5, -6.4, -2.55, 21], [-11.4, -3, -2.8, 18], [-12, 1, -3.02, 15], [-11, 5, -3.25, 11]].forEach(([x, y, a, l], i) => {
-        const w = a + Math.sin(t * 3 + i) * .04; leafPath(c, x, y, l, 3.3, w); c.lineWidth = 2; c.strokeStyle = INK; c.stroke(); c.fillStyle = i % 2 ? P.m : P.mD; c.fill();
-        c.strokeStyle = 'rgba(120,150,255,.35)'; c.lineWidth = 1; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(w) * l * .8, y + Math.sin(w) * l * .8); c.stroke(); });
-      c.beginPath(); c.ellipse(-.5, 0, 12.4, 11.6, 0, 0, TAU); inked(c, vgrad(c, -12, 12, P.mL, P.m, P.mD), 3.4);
-      c.save(); c.beginPath(); c.ellipse(-.5, 0, 12.4, 11.6, 0, 0, TAU); c.clip();
-      c.fillStyle = 'rgba(0,0,0,.25)'; c.beginPath(); c.ellipse(-7, 6, 9, 7, 0, 0, TAU); c.fill();
-      c.strokeStyle = 'rgba(140,165,255,.22)'; c.lineWidth = 1; for (const [x, y] of [[-8, -5], [-4, -1], [-9, 2], [-6, 5.5], [-2, 7.5], [-3, -6.5], [-10, -1.5], [1, 4]]) { c.beginPath(); c.arc(x, y, 3, .2, 1.9); c.stroke(); }
+    case 'frostbane': { // tall pointed white hood, an empty face with icy eyes
+      const pts = [[13.5, 1], [12.5, 9], [5, 13], [-6, 12.5], [-12.5, 6], [-13, -4], [-9.5, -12], [-5, -24, 1], [2.5, -14], [10, -9.5]];
+      hood(pts, vgrad(c, -24, 13, P.hoodL, P.hood, P.hoodD));
+      c.save(); blob(c, pts); c.clip();
+      c.fillStyle = 'rgba(70,110,160,.25)'; c.beginPath(); c.ellipse(-8, 4, 9, 12, 0, 0, TAU); c.fill();
+      c.strokeStyle = rgba(P.tr, .7); c.lineWidth = .9; c.beginPath(); c.moveTo(-5, -20); c.lineTo(-6, -13); c.lineTo(-3, -9); c.moveTo(-10, -3); c.lineTo(-7, 1); c.lineTo(-9, 5); c.stroke(); c.restore();
+      voidFace(c, 7, 1.6, 7.4, 8.8, P.eye);
+      c.strokeStyle = '#ffffff'; c.lineWidth = 2.2; c.beginPath(); c.ellipse(7, 1.6, 8.2, 9.6, 0, -2.2, 1.3); c.stroke();
+      E(4.4, 0, 10.4, -.4);
+      return;
+    }
+    case 'voidreaper': { // dark hood with a void crystal and two crescent horns
+      const hg = vgrad(c, -30, -6, '#e8c4ff', '#a050ff', '#4a1a8a');
+      horn(c, [[-6, -6], [-14, -11], [-17, -20], [-13, -29], [-7, -33]], 7.4, hg, 'rgba(255,255,255,.5)');
+      hood([[13.5, 0], [12.5, 9], [5, 13], [-6, 12.5], [-12.5, 6], [-16, 0, 1], [-12, -5], [-12, -11], [-4, -14.5], [6, -13.5], [11, -9]], vgrad(c, -15, 13, P.hoodL, P.hood, P.hoodD));
+      c.fillStyle = '#c8282a'; leafPath(c, -3, -12.5, 9, 1.6, -2.5); c.fill();
+      voidFace(c, 7, 2.2, 7, 8.2, P.eye);
+      E(4.4, .8, 10.4, .4);
+      gem(c, 7.6, -9.6, 3, P.gem);
+      horn(c, [[3, -10], [8, -16], [10, -25], [6, -33], [1, -36]], 7.4, hg, 'rgba(255,255,255,.5)');
+      return;
+    }
+    case 'thunderfang': { // swept silver hair, a gold V crest with a blue gem, a glowing ear ring
+      [[-3, -9, 22, 5, -2.55], [-7, -4, 20, 4.8, -2.85], [-9, 2, 15, 4.2, -3.1], [1, -12, 22, 5, -2.2], [5, -12.5, 17, 4.4, -1.85]].forEach(([x, y, l, w, a], i) => gleaf(c, x, y, l, w, a + Math.sin(t * 4 + i) * .03, P.hair, P.hairD, 1.8));
+      hood([[13.5, -1], [13, 6], [8, 11.5], [-1, 12.5], [-9, 9.5], [-12, 2], [-10.5, -7], [-4, -11.6], [5, -12], [11, -8]], vgrad(c, -13, 13, P.hair, '#d6dce8', P.hairD));
+      voidFace(c, 7.2, 2.4, 6.8, 7.4, P.eye);
+      E(4.4, 1.4, 10.4, 1, 2.6, 2);
+      blob(c, [[1, -3.6, 1], [7.6, -5.6], [14.2, -3.4, 1], [13.6, -6.8], [9.6, -9], [12, -18, 1], [6.4, -11], [2.6, -16, 1], [2.6, -8]]); inked(c, lgrad(c, 0, -18, 6, -3, ['#fff2b0', P.gold, P.goldD]), 1.8);
+      gem(c, 7.6, -7.6, 2.4, P.gem);
+      circ(c, -4, 1.5, 6.6, INK); c.fillStyle = lgrad(c, -10, -4, 2, 7, ['#fff2b0', P.gold, P.goldD]); c.beginPath(); c.arc(-4, 1.5, 5.4, 0, TAU); c.fill();
+      circ(c, -4, 1.5, 3.6, '#0a1420'); { const g = c.createRadialGradient(-4, 1.5, .3, -4, 1.5, 3.2); g.addColorStop(0, '#ffffff'); g.addColorStop(.4, P.gem); g.addColorStop(1, '#0a3a66'); c.fillStyle = g; c.beginPath(); c.arc(-4, 1.5, 3, 0, TAU); c.fill(); }
+      gleaf(c, 2, -12, 14, 3.6, -1.55, P.hair, P.hairD, 1.6);
+      return;
+    }
+    case 'verdantis': { // green hood, branching antlers, green eyes in the dark
+      const ag = vgrad(c, -34, -8, '#f0dcb4', P.antler, P.antlerD), antler = (beam, tines, w) => { for (const tn of tines) horn(c, tn, w * .6, ag); horn(c, beam, w, ag, 'rgba(90,60,30,.45)'); };
+      const pts = [[13.5, 1], [12.5, 9], [5, 13], [-6, 12.5], [-12.5, 6], [-13, -4], [-9, -11.5], [0, -15, 1], [6, -12.5], [11, -8.5]];
+      antler([[-5, -8], [-10, -15], [-13, -23], [-11, -31]], [[[-10, -15], [-16, -18], [-21, -17]], [[-12.5, -22], [-18, -26], [-20, -31]]], 5.4);
+      hood(pts, vgrad(c, -15, 13, P.hoodL, P.hood, P.hoodD));
+      c.save(); blob(c, pts); c.clip(); for (const [x, y, a] of [[-8, -6, -1.2], [-10, 2, -2.2], [-4, -11, -.8]]) gleaf(c, x, y, 8, 2.4, a, P.hoodL, P.hood, 1); c.restore();
+      voidFace(c, 7, 1.8, 7.2, 8.4, P.eye);
+      c.strokeStyle = P.antlerD; c.lineWidth = 2; c.beginPath(); c.ellipse(7, 1.8, 8, 9.2, 0, -2.3, 1.3); c.stroke();
+      E(4.4, .6, 10.4, .2);
+      antler([[3, -10], [5, -18], [3, -26], [6, -33]], [[[5, -17], [11, -21], [15, -20]], [[3.6, -25], [-1, -30], [-2, -34]]], 5.6);
+      return;
+    }
+    case 'nebulon': { // gold-trimmed cosmic hood, a halo and a star gem
+      const pts = [[13.5, 1], [12.5, 9], [5, 13], [-6, 12.5], [-12.5, 6], [-13, -4], [-9, -11.5], [-2, -17, 1], [5, -13], [11, -8.5]];
+      hood(pts, vgrad(c, -17, 13, P.hoodL, P.hood, P.hoodD));
+      c.save(); blob(c, pts); c.clip();
+      c.strokeStyle = P.gold; c.lineWidth = 1.2; c.beginPath(); c.moveTo(-10, -2); c.lineTo(-6, -4); c.lineTo(-7, -8); c.moveTo(-4, 6); c.lineTo(-8, 8); c.moveTo(-2, -12); c.lineTo(-4, -8); c.lineTo(-1, -6); c.stroke();
+      for (const [x, y] of [[-8, 3], [-3, -9]]) sparkle(c, x, y, 1.4, '#ffe9a0');
       c.restore();
-      const open = o.fire || o.swing ? .3 : 0;
-      c.save(); c.translate(7, 3); c.rotate(open); path(c, [[0, -.5], [13, .4], [0, 3.2]]); inked(c, P.beakD, 2); c.restore();
-      c.beginPath(); c.moveTo(4.5, -5.6); c.quadraticCurveTo(16, -4.6, 24.5, 1.2); c.quadraticCurveTo(25.6, 3.5, 23, 3.4); c.quadraticCurveTo(15, 2.6, 6.5, 3.4); c.closePath(); inked(c, vgrad(c, -5, 4, P.beak, P.beakD), 2.4);
-      c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = 1; c.beginPath(); c.moveTo(8.5, -4); c.quadraticCurveTo(16, -3, 22, .6); c.stroke(); circ(c, 10, -2.4, .7, INK);
-      // visor: strap round the head, then the lens
-      c.strokeStyle = INK; c.lineWidth = 4.4; c.beginPath(); c.moveTo(-11.8, -2.5); c.quadraticCurveTo(-5, -7, .5, -4.6); c.stroke(); c.strokeStyle = '#2c313f'; c.lineWidth = 2.4; c.stroke();
-      rrPath(c, -.8, -8, 11, 7.8, 3.2); inked(c, vgrad(c, -8, 0, '#5a6276', '#2e3442'), 2.2);
-      const lit = o.dead ? .12 : o.blink || o.hurt ? .45 : 1;
-      rrPath(c, 1, -6.6, 7.6, 4.8, 2.2); c.fillStyle = vgrad(c, -6.6, -1.8, mix('#0a2a33', mix(P.eye, '#ffffff', .55), lit), mix('#06161c', P.eye, lit)); c.fill();
-      if (!o.dead) { c.fillStyle = 'rgba(255,255,255,.75)'; c.fillRect(2.2, -5.8, 2.6, 1); circ(c, 5.6 + clamp(Math.sin(o.look || 0), -1, 1) * .3, -4.2, .9, rgba('#ffffff', .8 * lit)); } else xEye(c, 4.8, -4.2, '#5a6276');
-      circ(c, -1.6, -4.4, 1.1, '#9aa3b8');
-      path(c, [[-10, 6], [-7, 13], [-4, 9], [-1, 14], [2, 9.5], [5.5, 12.5], [6, 7]]); inked(c, P.m, 1.6);
+      voidFace(c, 7, 1.8, 7.2, 8.4, P.eye);
+      c.strokeStyle = INK; c.lineWidth = 4; c.beginPath(); c.ellipse(7, 1.8, 8.2, 9.4, 0, -2.4, 1.35); c.stroke(); c.strokeStyle = P.gold; c.lineWidth = 2.2; c.stroke();
+      E(4.4, .6, 10.4, .2);
+      gem(c, 8.2, -7.2, 2.2, P.gem);
+      halo(c, -2, -19.5, 13, 3.6, -.22, '#fff2b0', P.gold);
+      for (let i = 0; i < 3; i++) { const a = t * 1.6 + i * 2.1; sparkle(c, -2 + Math.cos(a) * 13, -19.5 + Math.sin(a) * 3.6 - 1, 1.8, '#fff6cc'); }
       return;
     }
-    case 'ignis': { // phoenix: a crest of flame feathers, hooked beak, flight goggles pushed up
-      const fl = (x, y, l, w, a) => { leafPath(c, x, y, l, w, a); c.lineWidth = 1.8; c.strokeStyle = INK; c.stroke(); const g = c.createLinearGradient(x, y, x + Math.cos(a) * l, y + Math.sin(a) * l); g.addColorStop(0, '#d8341f'); g.addColorStop(.45, '#ff7a22'); g.addColorStop(.8, '#ffc23e'); g.addColorStop(1, '#fff3a8'); c.fillStyle = g; c.fill(); };
-      [[-10.5, 3, 12, 3.4, -3.08], [-10.5, -2, 16, 3.8, -2.82], [-8.6, -6.5, 21, 4.2, -2.52], [-5.5, -9.6, 24, 4.4, -2.2], [-1.5, -11.2, 21, 4.2, -1.9], [2.6, -11, 15, 3.6, -1.6]].forEach(([x, y, l, w, a], i) => fl(x, y, l, w, a + Math.sin(t * 8 + i * 1.3) * .07));
-      c.beginPath(); c.ellipse(-.5, 0, 12, 11.4, 0, 0, TAU); inked(c, vgrad(c, -12, 12, P.mL, P.m, P.mD), 3.4);
-      c.save(); c.beginPath(); c.ellipse(-.5, 0, 12, 11.4, 0, 0, TAU); c.clip();
-      c.fillStyle = 'rgba(120,20,10,.28)'; c.beginPath(); c.ellipse(-7.5, 5, 9, 8, 0, 0, TAU); c.fill();
-      c.fillStyle = 'rgba(255,220,120,.45)'; c.beginPath(); c.ellipse(4, 5.5, 6, 4, 0, 0, TAU); c.fill();
-      c.strokeStyle = 'rgba(150,30,10,.35)'; c.lineWidth = 1; for (const [x, y] of [[-8, -3], [-5, 1], [-9, 4], [-4, 6], [-1, -4], [-6, -6.5]]) { c.beginPath(); c.arc(x, y, 2.8, .2, 1.9); c.stroke(); }
-      c.restore();
-      for (const [y, l] of [[3.5, 9], [7.5, 8]]) leaf(c, -9.5, y, l, 2.4, 2.95, '#ffb23a', 1.3);
-      path(c, [[-.5, -6.6], [11.5, -5.4], [12, -3], [1, -3.6]]); inked(c, P.mD, 1.4);
-      if (o.dead) xEye(c, 6, -1.4);
-      else if (o.blink || o.hurt) { c.strokeStyle = INK; c.lineWidth = 1.6; c.beginPath(); c.moveTo(3.4, -1.4); c.lineTo(8.6, -1.6); c.stroke(); }
-      else { c.beginPath(); c.ellipse(6, -1.3, 2.9, 2.3, -.1, 0, TAU); inked(c, '#ffd23e', 1.2); circ(c, 6.9, -1.2 + clamp(Math.sin(o.look || 0), -1, 1) * .4, 1.25, INK); circ(c, 7.2, -1.8, .45, '#ffffff'); }
-      const open = o.fire || o.swing ? .32 : 0;
-      c.save(); c.translate(9.4, 3.2); c.rotate(open); path(c, [[0, 0], [5.6, -.2], [1.4, 3.4]]); inked(c, '#b8791a', 1.6); c.restore();
-      c.beginPath(); c.moveTo(8.2, -3.8); c.quadraticCurveTo(15.6, -4.2, 18.6, 1); c.quadraticCurveTo(19.6, 4.8, 16.4, 6.6); c.quadraticCurveTo(16.6, 3.5, 14.6, 2.7); c.lineTo(9, 3.3); c.closePath(); inked(c, vgrad(c, -4, 6, '#ffe27a', '#d89a22'), 2.2);
-      c.strokeStyle = 'rgba(255,255,255,.5)'; c.lineWidth = 1; c.beginPath(); c.moveTo(10, -2.6); c.quadraticCurveTo(15, -2.6, 17, .6); c.stroke();
-      // goggles on the forehead
-      c.strokeStyle = INK; c.lineWidth = 4.2; c.beginPath(); c.moveTo(-10.5, -6.5); c.quadraticCurveTo(-2, -12.8, 10.5, -9.6); c.stroke(); c.strokeStyle = '#5a3a22'; c.lineWidth = 2.4; c.stroke();
-      for (const [x, y] of [[1.2, -11.4], [8, -10.2]]) { circ(c, x, y, 4, INK); circ(c, x, y, 3.1, '#a3a9b5'); const g = c.createRadialGradient(x - .8, y - .8, .3, x, y, 2.3); g.addColorStop(0, '#e8fbff'); g.addColorStop(.5, '#6fb3cf'); g.addColorStop(1, '#2a4a66'); c.fillStyle = g; c.beginPath(); c.arc(x, y, 2.2, 0, TAU); c.fill(); }
+    case 'crimsonhowl': { // white-maned wolf with war paint and red eyes
+      fluff(c, -2, -1, 14, 13, Math.PI * .55, Math.PI * 1.75, 16, .45, vgrad(c, -18, 14, '#ffffff', P.fur, P.furD), 2.6);
+      const ear = (b0, tip, b1) => { path(c, [b0, tip, b1]); inked(c, vgrad(c, tip[1], b0[1], '#3a3036', '#1e181c'), 2); path(c, [[lerp(b0[0], tip[0], .25), lerp(b0[1], tip[1], .25)], [lerp(tip[0], (b0[0] + b1[0]) / 2, .2), lerp(tip[1], (b0[1] + b1[1]) / 2, .2)], [lerp(b1[0], tip[0], .25), lerp(b1[1], tip[1], .25)]]); c.fillStyle = '#b81a24'; c.fill(); };
+      ear([-6, -8], [-9, -24], [-1, -11]);
+      blob(c, [[12, -4], [12.5, 4], [7, 10.5], [-1, 12], [-9, 9], [-12, 1], [-10, -8], [-3, -12.5], [6, -11.5]]); inked(c, vgrad(c, -12, 12, '#ffffff', '#e6e6ec', P.furD), 3.2);
+      blob(c, [[5, -1], [17.5, .4], [19.6, 3], [17, 6.4], [7, 8.4], [4, 5]]); inked(c, vgrad(c, -1, 9, '#ffffff', '#cfd0d8'), 2);
+      circ(c, 18.4, 1.9, 2.2, INK); circ(c, 17.8, 1.3, .7, '#5a5a66');
+      if (o.fire || o.swing) { path(c, [[9, 6], [17, 5], [15, 9], [10, 9]]); inked(c, '#3a0a10', 1.2); c.fillStyle = '#ffffff'; path(c, [[11, 6], [12, 8], [13, 5.8]]); c.fill(); }
+      else { c.strokeStyle = INK; c.lineWidth = 1.2; c.beginPath(); c.moveTo(9, 6.6); c.quadraticCurveTo(13, 7.6, 17, 5.6); c.stroke(); }
+      c.beginPath(); c.ellipse(6.6, -1.4, 7.2, 3.8, -.06, 0, TAU); c.fillStyle = '#2a242a'; c.fill();
+      E(4.4, -1.2, 10, -1.6, 2.6, 1.9);
+      for (const [x, a, l] of [[3, -1.75, 10], [6.4, -1.5, 9], [9.6, -1.25, 7]]) { leafPath(c, x, -5.4, l, 1.4, a); c.fillStyle = '#d4202a'; c.fill(); }
+      for (const [y, a] of [[4, 2.6], [8, 2.3]]) gleaf(c, -9, y, 9, 2.4, a, '#ffffff', P.furD, 1.3);
+      ear([1, -10], [3, -25], [7.4, -10.5]);
       return;
     }
-    case 'ronin': {
-      path(c, [[3, -12], [-3, -20], [-5, -13.5], [-13, -18], [-11.5, -10.5], [-20, -9.5], [-13.5, -4.5], [-20, 1.5], [-12, 2.5], [-15.5, 9], [-7.5, 6.5], [-4, 0]]); inked(c, vgrad(c, -20, 9, '#ffffff', P.s, P.sD), 3);
-      ring(R); inked(c, P.skin, 3.4);
-      c.save(); ring(R); c.clip(); c.fillStyle = 'rgba(90,40,20,.16)'; c.beginPath(); c.arc(-7, 3, 9, 0, TAU); c.fill();
-      path(c, [[-1, .8], [14, -.4], [14, 14], [-3, 14]]); c.fillStyle = vgrad(c, 0, 14, P.mL, P.m); c.fill(); c.fillStyle = INK; path(c, [[-1, .8], [14, -.4], [14, .9], [-1, 2.1]]); c.fill();
-      c.strokeStyle = 'rgba(255,255,255,.18)'; c.lineWidth = 1; c.beginPath(); for (let x = 2; x < 13; x += 2.6) { c.moveTo(x, 4); c.lineTo(x, 9); } c.stroke();
-      c.fillStyle = P.col; c.fillRect(-14, -8.4, 28, 3.6); c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(-14, -8.4, 28, .9);
-      c.restore();
-      path(c, [[-6, -10], [8, -12.5], [11.5, -7.5], [7.5, -8.4], [5.5, -5.2], [2, -8], [-1, -5.5], [-3, -9]]); inked(c, P.s, 1.4);
-      for (const [a, l] of [[2.6, 9], [2.95, 8]]) leaf(c, -11.5, -6.5, l, 2, a, P.col, 1.3);
-      sharpEye(c, o, 4, -2.2, .9, '#c2242f'); sharpEye(c, o, 9.4, -2.6, 1, '#c2242f');
-      c.strokeStyle = P.s; c.lineWidth = 2; c.beginPath(); c.moveTo(1.2, -5.2); c.lineTo(6.2, -4.2); c.moveTo(7.2, -4.4); c.lineTo(12.2, -5.8); c.stroke();
-      return;
-    }
-    case 'skarn': { // horned snow owl
-      horn(c, [[-6, -6], [-10, -10], [-14.5, -10.5], [-17, -7], [-16, -3]], 6.4, '#b9a688', 'rgba(80,60,30,.55)');
-      const fluff = (r0, r1, n) => { c.beginPath(); for (let i = 0; i <= n; i++) { const a = i / n * TAU, x = Math.cos(a) * r0 - .5, y = Math.sin(a) * r0 * .96; if (!i) c.moveTo(x, y); else { const pa = (i - .5) / n * TAU; c.quadraticCurveTo(Math.cos(pa) * r1 - .5, Math.sin(pa) * r1 * .96, x, y); } } c.closePath(); };
-      fluff(12, 14.2, 16); inked(c, vgrad(c, -13, 13, P.mL, P.m, P.mD), 3);
-      c.save(); fluff(12, 14.2, 16); c.clip();
-      c.fillStyle = 'rgba(90,80,60,.22)'; c.beginPath(); c.ellipse(-7.5, 6, 9, 8, 0, 0, TAU); c.fill();
-      c.strokeStyle = 'rgba(120,110,95,.4)'; c.lineWidth = 1; for (const [x, y] of [[-8, -4], [-5, 0], [-9, 3], [-4, 6.5], [-1, -6], [-6, -8], [-10, -1]]) { c.beginPath(); c.moveTo(x - 1.6, y - 1.2); c.lineTo(x, y + .6); c.lineTo(x + 1.6, y - 1.2); c.stroke(); }
-      c.restore();
-      c.beginPath(); c.ellipse(4.8, -.6, 7.4, 8.4, 0, 0, TAU); c.fillStyle = 'rgba(255,255,255,.8)'; c.fill(); c.strokeStyle = 'rgba(150,140,120,.55)'; c.lineWidth = 1; c.stroke();
-      if (o.dead) xEye(c, 5.8, -2);
-      else if (o.blink || o.hurt) { c.strokeStyle = INK; c.lineWidth = 1.6; c.beginPath(); c.moveTo(2.8, -1.8); c.lineTo(8.8, -2); c.stroke(); }
-      else { circ(c, 5.8, -2, 4.1, '#2a2420'); const g = c.createRadialGradient(5.6, -2.4, .4, 5.8, -2, 3.1); g.addColorStop(0, '#ffd27a'); g.addColorStop(1, '#ff7f12'); c.fillStyle = g; c.beginPath(); c.arc(5.8, -2, 3.1, 0, TAU); c.fill(); circ(c, 6.5, -2 + clamp(Math.sin(o.look || 0), -1, 1) * .5, 1.45, INK); circ(c, 6.9, -2.8, .6, '#ffffff'); }
-      path(c, [[-.5, -7.4], [11, -6.6], [12.6, -3.6], [2, -4.6]]); inked(c, '#ddd5c6', 1.2);
-      c.beginPath(); c.moveTo(9.6, .2); c.quadraticCurveTo(14.4, 1, 13.6, 5.8); c.quadraticCurveTo(11.8, 4.2, 9.6, 4.6); c.closePath(); inked(c, vgrad(c, 0, 6, '#6a625a', '#2e2a26'), 1.6);
-      horn(c, [[0, -10], [-2.5, -15.5], [-7.5, -18.2], [-12.6, -16.6], [-14.6, -12.2], [-12.6, -8.6], [-9.6, -8.8]], 7.2, '#ece0c4', 'rgba(80,60,30,.55)');
-      return;
-    }
-    case 'aurum': { // golden helmet with a glowing visor and horns
-      horn(c, [[-6, -7], [-12, -11], [-15, -18], [-13, -24]], 5, '#cdbf9f', 'rgba(80,60,30,.4)');
-      c.beginPath(); c.ellipse(0, -.5, 13.2, 12.6, 0, 0, TAU); inked(c, vgrad(c, -13, 13, P.mL, P.m, P.mD), 3.4);
-      c.save(); c.beginPath(); c.ellipse(0, -.5, 13.2, 12.6, 0, 0, TAU); c.clip();
-      c.fillStyle = 'rgba(90,50,0,.3)'; c.beginPath(); c.arc(-9, 5, 11, 0, TAU); c.fill();
-      rr(c, -3.4, -15, 5.4, 15, 2, P.mD); rr(c, -2.6, -15, 3.6, 14, 1.6, P.mL);
-      c.strokeStyle = 'rgba(80,40,0,.5)'; c.lineWidth = 1; c.beginPath(); c.moveTo(-13, -2); c.quadraticCurveTo(-4, -4, .5, -6); c.stroke();
-      c.restore();
-      circ(c, -5.6, 2, 4.4, INK); circ(c, -5.6, 2, 3.3, P.mD); circ(c, -5.6, 2, 1.7, P.m);
-      c.beginPath(); c.moveTo(.4, -6.4); c.quadraticCurveTo(9, -8, 13.8, -4.6); c.quadraticCurveTo(14.8, 0, 13, 3.4); c.quadraticCurveTo(7, 2.4, 1.2, 3.6); c.closePath(); inked(c, '#120c06', 2);
-      if (!o.dead) { const k = o.blink || o.hurt ? .45 : 1, g = c.createLinearGradient(2, 0, 14, 0); g.addColorStop(0, rgba('#ff6a12', k)); g.addColorStop(1, rgba('#ffd98a', k)); c.fillStyle = g; rrPath(c, 2.4, -3.6, 11, 2.8, 1.4); c.fill(); }
-      else { c.strokeStyle = '#4a3410'; c.lineWidth = 1; c.beginPath(); c.moveTo(3, -2); c.lineTo(12, -2.4); c.stroke(); }
-      c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = 1; c.beginPath(); c.moveTo(2, -5.4); c.quadraticCurveTo(8, -6.6, 12.6, -4.2); c.stroke();
-      path(c, [[1.6, 4.6], [12.4, 3.8], [10.8, 9.6], [3, 10.4]]); inked(c, vgrad(c, 4, 10, P.m, P.mD), 1.6); c.fillStyle = INK; for (const x of [4.4, 6.8, 9.2]) c.fillRect(x, 5.8, 1, 3);
-      c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 1.6; c.beginPath(); c.arc(0, -.5, 10.6, Math.PI * 1.12, Math.PI * 1.52); c.stroke();
-      horn(c, [[3, -10], [7, -16], [8.5, -22], [6, -27]], 5.2, '#efe4cc', 'rgba(80,60,30,.4)');
-      return;
-    }
-    case 'drako': { // young dragon: webbed frills, swept horns, a big amber eye
-      const sw = Math.sin(t * 4) * .05;
-      const fin = (bx, by, angs, lens) => { const tips = angs.map((a, i) => [bx + Math.cos(a + sw) * lens[i], by + Math.sin(a + sw) * lens[i]]);
-        c.beginPath(); c.moveTo(bx, by); tips.forEach((p, i) => { if (!i) c.lineTo(p[0], p[1]); else { const q = tips[i - 1]; c.quadraticCurveTo((q[0] + p[0]) / 2 * .82 + bx * .18, (q[1] + p[1]) / 2 * .82 + by * .18, p[0], p[1]); } }); c.closePath(); inked(c, P.fin, 2);
-        for (const p of tips) { c.strokeStyle = INK; c.lineWidth = 2.8; c.beginPath(); c.moveTo(bx, by); c.lineTo(p[0], p[1]); c.stroke(); c.strokeStyle = P.lt; c.lineWidth = 1.2; c.stroke(); } };
-      fin(-9, -1, [-2.55, -2.85, -3.15, -3.45], [13, 16, 15, 10]);
-      fin(-5, 5, [2.55, 2.9], [9, 10.5]);
-      horn(c, [[-4, -8], [-11, -12], [-17, -12], [-20.5, -9]], 4.6, mix(P.horn, '#8a7a5a', .3), 'rgba(80,60,30,.4)');
-      fin(-3, -8, [-1.6, -1.95, -2.3], [13, 17, 14]);
-      c.beginPath(); c.ellipse(-1.5, -1, 11.4, 10.8, 0, 0, TAU); c.lineWidth = 3.4; c.strokeStyle = INK; c.stroke(); rrPath(c, 2, -5.6, 16.5, 11.4, 5.6); c.stroke();
-      c.fillStyle = vgrad(c, -12, 10, P.lt, P.col, P.dk); c.beginPath(); c.ellipse(-1.5, -1, 11.4, 10.8, 0, 0, TAU); c.fill(); rrPath(c, 2, -5.6, 16.5, 11.4, 5.6); c.fill();
-      c.globalAlpha = .45; for (const [x, y, r] of [[-6, -6, 1.5], [-8.5, -2, 1.2], [-4, -3.5, 1], [-9, 3, 1.3], [-5.5, 1, .9]]) circ(c, x, y, r, P.lt); c.globalAlpha = 1;
-      const open = o.fire || o.swing;
-      path(c, [[3, 3.4], [19, 2.6], [18, 6.6], [4, 8.4]]); c.fillStyle = P.s; c.fill();
-      if (open) { path(c, [[6, 3], [19.5, 2.4], [19, 5]]); c.fillStyle = '#3a0f14'; c.fill(); c.fillStyle = '#ffffff'; for (const x of [9, 12.5, 16]) { path(c, [[x, 2.8], [x + 1.4, 4.6], [x + 2.4, 2.6]]); c.fill(); } }
-      c.strokeStyle = INK; c.lineWidth = 1.2; c.beginPath(); c.moveTo(4, 3.4); c.lineTo(19, 2.8); c.stroke();
-      circ(c, 16.4, -2.2, 1.1, INK);
-      path(c, [[.5, -9.4], [10.5, -7.8], [9.4, -5.4], [1.6, -6.6]]); c.fillStyle = P.dk; c.fill();
-      if (o.dead) xEye(c, 5.4, -2.8);
-      else if (o.blink || o.hurt) { c.strokeStyle = INK; c.lineWidth = 1.6; c.beginPath(); c.moveTo(2.2, -2.6); c.lineTo(8.6, -3); c.stroke(); }
-      else { c.beginPath(); c.ellipse(5.4, -2.8, 3.7, 3.9, 0, 0, TAU); c.lineWidth = 1.4; c.strokeStyle = INK; c.stroke(); { const g = c.createRadialGradient(5, -3.4, .4, 5.4, -2.8, 3.7); g.addColorStop(0, '#ffe27a'); g.addColorStop(1, '#ff8f12'); c.fillStyle = g; c.fill(); }
-        rr(c, 4.8, -5.9 + clamp(Math.sin(o.look || 0), -1, 1) * .4, 1.4, 6.2, .7, INK); circ(c, 6.7, -4.4, .8, '#ffffff'); }
-      horn(c, [[0, -10], [-5, -16], [-11, -19], [-15.5, -18]], 4.8, P.horn, 'rgba(80,60,30,.4)');
-      return;
-    }
-    case 'shade': {
-      path(c, [[-7, -11], [-20, -4], [-10, 3]]); inked(c, P.mD, 3);
-      ring(R + 1.6); inked(c, vgrad(c, -14, 14, P.mL, P.m, P.mD), 3.4);
-      c.save(); c.beginPath(); c.ellipse(6, .6, 7.6, 9, 0, 0, TAU); c.clip();
-      c.fillStyle = P.skin; c.fillRect(-2, -9, 16, 20); c.fillStyle = vgrad(c, 1, 11, P.s, '#11141e'); c.fillRect(-2, 1.4, 16, 10); c.fillStyle = 'rgba(255,255,255,.1)'; c.fillRect(-2, 1.4, 16, .9);
-      c.restore(); c.beginPath(); c.ellipse(6, .6, 7.6, 9, 0, 0, TAU); c.lineWidth = 1.8; c.strokeStyle = INK; c.stroke();
-      c.save(); ring(R + 1.6); c.clip(); c.fillStyle = INK; c.fillRect(-16, -8.4, 32, 4.4); c.fillStyle = P.col; c.fillRect(-16, -7.6, 32, 2.8); rr(c, 4.5, -7.6, 4, 2.8, .6, '#c9d1dd'); c.restore();
-      sharpEye(c, o, 3.8, -1.6, .9); sharpEye(c, o, 9, -1.9, 1);
-      c.strokeStyle = INK; c.lineWidth = 1.8; c.beginPath(); c.moveTo(1, -4.2); c.lineTo(5.8, -3.6); c.moveTo(7, -3.8); c.lineTo(11.6, -4.8); c.stroke();
+    case 'radiantex': { // white hood with gold wing crests and a halo
+      for (const [a, l] of [[-2.6, 20], [-2.25, 24], [-1.95, 18]]) gleaf(c, -6, -5, l, 3.8, a, '#fff8dc', P.gold, 1.6);
+      hood([[13.5, 1], [12.5, 9], [5, 13], [-6, 12.5], [-12.5, 6], [-13, -4], [-9, -11.5], [-1, -15.5, 1], [6, -12.5], [11, -8.5]], vgrad(c, -16, 13, P.hoodL, P.hood, P.hoodD));
+      c.strokeStyle = P.gold; c.lineWidth = 1.8; c.beginPath(); c.moveTo(-1, -15); c.quadraticCurveTo(-5, -6, -12.5, 4); c.stroke();
+      voidFace(c, 7, 1.8, 7.2, 8.4, P.eye);
+      c.strokeStyle = INK; c.lineWidth = 4; c.beginPath(); c.ellipse(7, 1.8, 8.2, 9.4, 0, -2.4, 1.35); c.stroke(); c.strokeStyle = P.gold; c.lineWidth = 2.2; c.stroke();
+      E(4.4, .8, 10.4, .4);
+      blob(c, [[5.4, -4.6, 1], [8, -7], [10.6, -4.6, 1], [8, -16, 1]]); inked(c, lgrad(c, 8, -16, 8, -4, ['#fff2b0', P.gold, P.goldD]), 1.5);
+      gem(c, 8, -6.6, 1.8, P.gem);
+      for (const [a, l] of [[-1.4, 14], [-1.05, 11]]) gleaf(c, 10, -6, l, 2.8, a, '#fff8dc', P.gold, 1.4);
+      halo(c, -1, -21, 12, 3.4, -.15, '#fff6cc', P.gold);
+      sparkle(c, -1, -25.9, 3.4 + Math.sin(t * 5) * .6, '#fff6cc');
       return;
     }
   }
+}
+// ---- loose effects drawn as shapes (not light): ice shards, leaves, little planets ----
+// called twice from Player.draw in the fighter's own frame: behind everything (front false) and over everything (front true)
+function drawAura(c, H, P, p, t, front) {
+  const hx = p.head[0], hy = p.head[1] - 6;
+  switch (H.aura) {
+    case 'ice': for (let i = 0; i < 4; i++) {
+      const a = t * .8 + i * TAU / 4; if ((Math.sin(a) > 0) !== front) continue;
+      const x = hx - 2 + Math.cos(a) * 26, y = hy + 4 + Math.sin(a * 2 + i) * 9 - i * 3, r = 3 + (i % 2) * 1.4;
+      c.save(); c.translate(x, y); c.rotate(Math.sin(t * 2 + i) * .4 + .3); path(c, [[0, -r * 2.2], [r * .8, 0], [0, r * 1.4], [-r * .8, 0]]); inked(c, lgrad(c, -r, -r * 2, r, r, ['#ffffff', '#8fe4ff', '#2f8fd8']), 1.3); c.restore();
+    } return;
+    case 'leaf': for (let i = 0; i < 4; i++) {
+      const k = (t * .35 + i / 4) % 1, a = i * 2.4 + t; if ((Math.sin(a) > 0) !== front) continue;
+      gleaf(c, hx - 10 + Math.cos(a) * 24 - k * 10, hy - 6 + k * 50, 7, 2.4, a * 1.3, '#a8e05a', '#3a7a1a', 1.1);
+    } return;
+    case 'cosmic': for (let i = 0; i < 2; i++) {
+      const a = t * 1.1 + i * Math.PI; if ((Math.sin(a) > 0) !== front) continue;
+      const x = hx - 3 + Math.cos(a) * 25, y = hy + 8 + Math.sin(a) * 6 - i * 4, r = i ? 3.6 : 4.4;
+      circ(c, x, y, r + 1.4, INK); { const g = c.createRadialGradient(x - r * .4, y - r * .4, .4, x, y, r); g.addColorStop(0, '#f0d8ff'); g.addColorStop(.5, '#9a4cff'); g.addColorStop(1, '#2a1060'); c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); }
+      if (i === 0) { c.strokeStyle = '#f0c050'; c.lineWidth = 1.2; c.beginPath(); c.ellipse(x, y, r * 1.8, r * .5, -.35, 0, TAU); c.stroke(); }
+    } return;
+  }
+}
+// ---- light effects for Player.drawGlow (additive): embers, smoke, sparks, lightning, and a ring at the feet ----
+function drawAuraGlow(c, H, p, t, onGround) {
+  const hx = p.head[0], hy = p.head[1], gs = (col, x, y, s, a) => { c.globalAlpha = a; c.drawImage(glowSprite(col), x - s / 2, y - s / 2, s, s); };
+  switch (H.aura) {
+    case 'fire': for (let i = 0; i < 7; i++) { const k = (t * .7 + i / 7) % 1; gs(i % 2 ? '#ff7a1a' : '#ffb03a', Math.sin(i * 2.7 + t * 1.3) * 18 - 4, -4 - k * 70, 12 - k * 7, .55 * (1 - k)); } break;
+    case 'ice': for (let i = 0; i < 4; i++) { const a = t * .8 + i * TAU / 4; gs('#6fd8ff', hx - 2 + Math.cos(a) * 26, hy - 2 + Math.sin(a * 2 + i) * 9 - i * 3, 16, .35); } break;
+    case 'void': for (let i = 0; i < 5; i++) { const a = t * .9 + i * 1.3; gs('#8a3cff', Math.cos(a) * 20 - 4, -28 + Math.sin(a * 1.3) * 22, 26, .22); } break;
+    case 'storm': {
+      for (let i = 0; i < 4; i++) { const a = t * 1.2 + i * 1.6; gs('#3fc0ff', Math.cos(a) * 22 - 4, -32 + Math.sin(a) * 20, 14, .3); }
+      const ph = Math.floor(t * 9); if (ph % 3) { c.globalAlpha = .85; c.strokeStyle = '#8fe8ff'; c.lineWidth = 1.6; c.beginPath(); for (let k = 0; k < 2; k++) { const sd = ph * 7.13 + k * 3.7, x0 = (Math.sin(sd) > 0 ? 1 : -1) * (18 + Math.abs(Math.sin(sd * 1.7)) * 6) - 4; let y = -58 + Math.sin(sd * 2.3) * 8; c.moveTo(x0, y); for (let j = 1; j < 5; j++) { y += 7; c.lineTo(x0 + Math.sin(sd * 9 + j * 5.1) * 5, y); } } c.stroke(); }
+      break;
+    }
+    case 'leaf': for (let i = 0; i < 4; i++) { const k = (t * .35 + i / 4) % 1, a = i * 2.4 + t; gs('#8ad03a', hx - 10 + Math.cos(a) * 24 - k * 10, hy - 12 + k * 50, 12, .3); } break;
+    case 'cosmic': for (let i = 0; i < 6; i++) { const a = t * .6 + i * 1.05, tw = .5 + .5 * Math.sin(t * 4 + i * 2); gs(i % 2 ? '#c07aff' : '#ffd24a', Math.cos(a) * 26 - 4, -34 + Math.sin(a * 1.4) * 22, 8 + tw * 6, .5 * tw); } break;
+    case 'blood': for (let i = 0; i < 5; i++) { const a = t * .8 + i * 1.3; gs('#ff2030', Math.cos(a) * 21 - 6, -26 + Math.sin(a * 1.2) * 20, 24, .2); } break;
+    case 'holy': for (let i = 0; i < 6; i++) { const k = (t * .4 + i / 6) % 1, tw = Math.sin(k * Math.PI); gs('#ffe27a', Math.sin(i * 3.3) * 26 - 4, -6 - k * 64, 9, .55 * tw); } break;
+  }
+  if (onGround && H.ring) { c.globalAlpha = .55 + Math.sin(t * 3) * .1; c.strokeStyle = H.ring; c.lineWidth = 2; c.beginPath(); c.ellipse(0, -1, 22 + Math.sin(t * 3) * 2, 5, 0, 0, TAU); c.stroke(); c.globalAlpha = .35; c.drawImage(glowSprite(H.ring), -26, -8, 52, 14); }
+  c.globalAlpha = 1;
 }
 function drawHeroFace(c, helm, color, x, y, s) { const H = HEROES[helm] || HEROES[0]; c.save(); c.translate(x, y); c.scale(s, s); drawHead(c, H, heroPal(color, H), { look: 0, t: 0 }); c.restore(); }

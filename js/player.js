@@ -92,7 +92,8 @@ class Player {
     const g = this.game, world = g.world;
     if (this.onGround) { this.phase += this.vx * this.face * dt * .052; const st = Math.floor(this.phase / Math.PI); if (st !== this.stepI) { this.stepI = st; if (this === g.me && Math.abs(this.vx) > 120) Sfx.step(); if (Math.abs(this.vx) > 200 && Math.random() < .4) g.fx.puff({ x: this.x, y: this.y, vx: -this.vx * .15, vy: -12, r: 3, grow: 22, life: .4, color: world.theme.rock[2], a: .22 }); } }
     if (this.jetOn && Math.random() < dt * 70 * g.fx.k) {
-      g.fx.puff({ x: this.x - this.face * 11 + rand(-2, 2), y: this.y - 18, vx: this.vx * .25 + rand(-20, 20), vy: 190 + rand(60), r: 5, grow: 16, life: .28, color: pick(['#ffb04d', '#ff7a33', '#ffe0a0']), a: .7, add: true, drag: 3 });
+      const HJ = HEROES[this.helm] || HEROES[0], J = HJ.jet || ['#ff7a33', '#ffe0a0'], boots = HJ.pack !== 'jet';
+      g.fx.puff({ x: this.x - this.face * (boots ? 2 : 11) + rand(-2, 2) + (boots ? rand(-5, 5) : 0), y: this.y - (boots ? 2 : 18), vx: this.vx * .25 + rand(-20, 20), vy: 190 + rand(60), r: 5, grow: 16, life: .28, color: pick([J[0], J[0], J[1]]), a: .7, add: true, drag: 3 });
       if (Math.random() < .5) g.fx.puff({ x: this.x - this.face * 11, y: this.y - 4, vx: this.vx * .1 + rand(-25, 25), vy: 120, r: 6, grow: 34, life: .8, color: '#7c7680', a: .17, drag: 2 });
     }
     // scarf, fox tail or ponytail: a short rope
@@ -265,6 +266,7 @@ class Player {
     if (H.tail) drawTail(c, this.scarf, H, P);
     c.save(); c.translate(this.x, this.y); c.scale(f, 1); c.lineCap = c.lineJoin = 'round';
     const q = { t, jet: this.jetLvl, air: !this.onGround };
+    if (H.aura) drawAura(c, H, P, p, t, false);
     // weapon transform
     let a = f > 0 ? this.shotAng : Math.PI - this.shotAng; a = angDiff(0, a);
     const sh = [p.ch[0], this.sy - this.y + (p.ch[1] + lerp(36, 23, this.crouchT)) * .5 + 2];
@@ -278,20 +280,20 @@ class Player {
     const hr = W(0, 3), hf0 = W(w.fore[0], w.fore[1] + 2), hf = [lerp(hf0[0], p.hip[0] + 6, pull), lerp(hf0[1], p.hip[1] - 2, pull)];
     // wings, then the back arm, the pack, legs and torso
     if (H.wings) { c.save(); c.translate(p.ch[0], p.ch[1]); c.rotate(p.lean); drawWings(c, H, P, q); c.restore(); }
-    const e1 = ik(sh[0] - 1, sh[1], hf[0], hf[1], 11, 12, 1), ac = P[H.arm[1]]; limb(c, [sh[0] - 1, sh[1]], e1, hf, 6.4, ac, ac); if (H.joints) circ(c, e1[0], e1[1], 2.6, P.s); else plate(c, e1, hf, .34, .86, 7.4, 6.6, P.dk); drawHand(c, hf, H, P, true);
+    const e1 = ik(sh[0] - 1, sh[1], hf[0], hf[1], 11, 12, 1), ac = P[H.arm[1]]; limb(c, [sh[0] - 1, sh[1]], e1, hf, 6.4, ac, ac); if (H.joints) circ(c, e1[0], e1[1], 2.6, P.s); else if (H.plates !== false) plate(c, e1, hf, .34, .86, 7.4, 6.6, P.dk); drawHand(c, hf, H, P, true);
     c.save(); c.translate(p.ch[0], p.ch[1]); c.rotate(p.lean); drawPack(c, H, P); c.restore();
     const lw = H.legW || 8, lb = P[H.leg[1]], lf = P[H.leg[0]];
     limb(c, [p.hip[0] - 2, p.hip[1]], p.kA, [p.fA[0], p.fA[1] - 3], lw - .2, lb, lb); drawFoot(c, p.fA, H, P, true);
     limb(c, [p.hip[0] + 2, p.hip[1]], p.kB, [p.fB[0], p.fB[1] - 3], lw + .2, lf, lf); drawFoot(c, p.fB, H, P, false);
     if (H.joints) { circ(c, p.kA[0], p.kA[1], 3.4, INK); circ(c, p.kA[0], p.kA[1], 2.2, P.s); circ(c, p.kB[0], p.kB[1], 3.6, INK); circ(c, p.kB[0], p.kB[1], 2.4, P.mL); }
-    else { // shin guards and knee pads
+    else if (H.plates !== false) { // shin guards and knee pads
       plate(c, p.kA, [p.fA[0], p.fA[1] - 3], .22, .78, lw + 1.6, lw + .6, P.dk); plate(c, p.kB, [p.fB[0], p.fB[1] - 3], .22, .78, lw + 2, lw + 1, P.col, P.lt);
       for (const [k, f, bk] of [[p.kA, p.fA, 1], [p.kB, p.fB, 0]]) { const a = Math.atan2(f[1] - k[1], f[0] - k[0]); c.save(); c.translate(k[0], k[1]); c.rotate(a); rrPath(c, -3.2, -4.4, 6.6, 8.8, 2.4); inked(c, bk ? P.dk : P.lt, 1.8); c.restore(); }
     }
-    c.save(); c.translate(p.ch[0], p.ch[1]); c.rotate(p.lean); c.scale(1.1, 1.05); drawTorso(c, H, P); drawRig(c, H, P); c.restore();
+    c.save(); c.translate(p.ch[0], p.ch[1]); c.rotate(p.lean); c.scale(1.1, 1.05); drawTorso(c, H, P); c.restore();
     // head
-    c.save(); c.translate(p.head[0], p.head[1] - 2); c.rotate(clamp(a, -.7, .7) * .32 + p.lean * .4); c.scale(1.06, 1.06); // big, readable heads
-    drawHead(c, H, P, { t, look: a, blink: ((t + (this.idx || 0) * 1.37) % 3.7) < .12, hurt: this.hitT > .04, fire: this.lastFire < .12 && !w.melee, swing: this.meleeT > 0 });
+    c.save(); c.translate(p.head[0], p.head[1] - 2 - HEAD_LIFT); c.rotate(clamp(a, -.7, .7) * .32 + p.lean * .4); // big chibi heads: the painted one from the fighter's art, or the drawn one while it loads
+    if (!drawPaintedHead(c, this.helm, this.hitT > 0 ? this.hitT / .16 * .6 : 0)) { c.scale(HEAD_S, HEAD_S); drawHead(c, H, P, { t, look: a, blink: ((t + (this.idx || 0) * 1.37) % 3.7) < .12, hurt: this.hitT > .04, fire: this.lastFire < .12 && !w.melee, swing: this.meleeT > 0 }); }
     c.restore();
     if (H.scarf) { c.save(); c.translate(p.ch[0], p.ch[1]); c.rotate(p.lean); c.scale(1.1, 1.05); drawScarf(c, H, P); c.restore(); }
     // gun
@@ -306,23 +308,34 @@ class Player {
       c.save(); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round'; c.strokeStyle = rgba('#ffffff', .8 * (1 - swingK)); c.lineWidth = 3; c.beginPath(); c.moveTo(sh[0] + ca * (bx + 20), sh[1] + sa * (bx + 20)); c.lineTo(sh[0] + ca * (bx + 58), sh[1] + sa * (bx + 58)); c.stroke(); c.restore();
     }
     // front arm
-    const e2 = ik(sh[0] + 1, sh[1] + 1, hr[0], hr[1], 10, 11, 1), af = P[H.arm[0]]; limb(c, [sh[0] + 1, sh[1] + 1], e2, hr, 6.8, af, af); if (H.joints) { circ(c, e2[0], e2[1], 3, INK); circ(c, e2[0], e2[1], 1.9, P.s); } else plate(c, e2, hr, .32, .86, 8.4, 7.4, P.col, P.lt); drawHand(c, hr, H, P, false);
+    const e2 = ik(sh[0] + 1, sh[1] + 1, hr[0], hr[1], 10, 11, 1), af = P[H.arm[0]]; limb(c, [sh[0] + 1, sh[1] + 1], e2, hr, 6.8, af, af); if (H.joints) { circ(c, e2[0], e2[1], 3, INK); circ(c, e2[0], e2[1], 1.9, P.s); } else if (H.plates !== false) plate(c, e2, hr, .32, .86, 8.4, 7.4, P.col, P.lt); drawHand(c, hr, H, P, false);
     drawShoulder(c, H, P, sh);
+    if (H.aura) drawAura(c, H, P, p, t, true);
     c.restore();
-    this._gw = { sh, wa, bx, by, head: p.head, lean: p.lean, ch: p.ch, a };
+    this._gw = { sh, wa, bx, by, head: p.head, lean: p.lean, ch: p.ch, a, fA: p.fA, fB: p.fB };
   }
   drawGlow(c) { // emissive parts, after lighting
     const q = this._gw; if (!q) return; const w = this.g.w, f = this.face, t = this.game.time, H = HEROES[this.helm] || HEROES[0];
     c.save(); c.translate(this.x, this.y); c.scale(f, 1);
     c.save(); c.translate(q.sh[0], q.sh[1]); c.rotate(q.wa); c.translate(q.bx, q.by); c.globalAlpha = .8; c.drawImage(w.glowSprite, -GUN_OX, -GUN_OY, GUN_W, GUN_H); if (w.tier > 2 && this.alive) drawTierFx(c, w, t); c.restore();
-    if (H.glow && this.alive) { const [gx, gy, gw, gh, gc] = H.glow, col = gc[0] === '#' ? gc : heroPal(this.color, H)[gc]; c.save(); c.translate(q.head[0], q.head[1] - 2); c.rotate(clamp(q.a, -.7, .7) * .32 + q.lean * .4); c.scale(1.02, 1.02); c.globalAlpha = .55; c.drawImage(glowSprite(col), gx, gy, gw, gh); c.restore(); }
-    if (H.pack === 'reactor' && this.alive) { c.save(); c.translate(q.ch[0], q.ch[1]); c.rotate(q.lean); c.globalAlpha = .6 + Math.sin(t * 5) * .12; c.drawImage(glowSprite('#ff4fb4'), -28, -14, 23, 23); c.restore(); }
-    if (H.wings === 'fire' && this.jetLvl > .05) { c.save(); c.translate(q.ch[0], q.ch[1]); c.rotate(q.lean); c.globalAlpha = .5 * this.jetLvl; c.drawImage(glowSprite('#ff9a3c'), -46, -36, 46, 44); c.restore(); }
+    if (H.glows && this.alive) for (const [fr, gx, gy, gw, gh, gc] of H.glows) { // eyes, cores, lava seams, fire crowns
+      const col = gc[0] === '#' ? gc : heroPal(this.color, H)[gc]; c.save();
+      if (fr === 'head') { c.translate(q.head[0], q.head[1] - 2 - HEAD_LIFT); c.rotate(clamp(q.a, -.7, .7) * .32 + q.lean * .4); c.scale(HEAD_S, HEAD_S); } else { c.translate(q.ch[0], q.ch[1]); c.rotate(q.lean); c.scale(1.1, 1.05); }
+      c.globalAlpha = .55; c.drawImage(glowSprite(col), gx, gy, gw, gh); c.restore();
+    }
+    if (H.aura && this.alive) drawAuraGlow(c, H, q, t, this.onGround);
     if (this.jetLvl > .05) {
-      c.save(); c.translate(q.ch[0], q.ch[1]); c.rotate(q.lean); const l = this.jetLvl * (20 + Math.sin(t * 70 + this.x) * 5 + rand(5));
-      if (H.pack === 'stacks') { c.globalAlpha = .95; c.drawImage(glowSprite('#ff8a3c', 1), -19.5, 13, 13, l * 1.7); c.drawImage(glowSprite('#fff0c0', 1), -16, 16, 6, l * .95); }
-      else { c.globalAlpha = .95; for (const [nx, ny] of JET_NOZ) { const k = 1 + Math.sin(t * 61 + nx) * .12; c.drawImage(glowSprite('#ff8a3c', 1), nx - 4.6, ny - 2, 9.2, l * 1.45 * k); c.drawImage(glowSprite('#fff0c0', 1), nx - 2, ny - 1, 4, l * .8 * k); } }
-      c.globalAlpha = .5; c.drawImage(glowSprite('#ff9d52'), -40, 4, 50, 50); c.restore();
+      const J = H.jet || ['#ff8a3c', '#fff0c0'], l = this.jetLvl * (20 + Math.sin(t * 70 + this.x) * 5 + rand(5));
+      if (H.pack === 'jet') { // twin nozzles on the pack
+        c.save(); c.translate(q.ch[0], q.ch[1]); c.rotate(q.lean); c.globalAlpha = .95;
+        for (const [nx, ny] of JET_NOZ) { const k = 1 + Math.sin(t * 61 + nx) * .12; c.drawImage(glowSprite(J[0], 1), nx - 4.6, ny - 2, 9.2, l * 1.45 * k); c.drawImage(glowSprite(J[1], 1), nx - 2, ny - 1, 4, l * .8 * k); }
+        c.globalAlpha = .5; c.drawImage(glowSprite(J[0]), -40, 4, 50, 50); c.restore();
+      } else { // flames from the boots
+        c.globalAlpha = .95;
+        for (const [fx, fy] of [q.fA, q.fB]) { const k = 1 + Math.sin(t * 61 + fx) * .12; c.drawImage(glowSprite(J[0], 1), fx - 4.2, fy - 4 - l * .3, 8.4, l * 1.3 * k); c.drawImage(glowSprite(J[1], 1), fx - 1.8, fy - 3 - l * .15, 3.6, l * .7 * k); }
+        c.globalAlpha = .45; c.drawImage(glowSprite(J[0]), (q.fA[0] + q.fB[0]) / 2 - 25, (q.fA[1] + q.fB[1]) / 2 - 14, 50, 46);
+      }
+      c.globalAlpha = 1;
     }
     if (this.ultT > 0 || this.ultOn) { const col = CLASSES[this.cls] ? CLASSES[this.cls].color : '#ffd23e'; c.globalAlpha = .55 + Math.sin(t * 18) * .15; c.drawImage(glowSprite(col), -40, -78, 80, 90); c.globalAlpha = .9; c.strokeStyle = col; c.lineWidth = 2.5; c.beginPath(); c.ellipse(0, -2, 26 + Math.sin(t * 9) * 3, 7, 0, 0, TAU); c.stroke(); }
     if (this.prot > 0) { c.globalAlpha = .25 + Math.sin(t * 14) * .08; c.strokeStyle = this.color; c.lineWidth = 2.4; c.beginPath(); c.ellipse(0, -31, 27, 38, 0, 0, TAU); c.stroke(); }
@@ -336,7 +349,7 @@ class Player {
 }
 
 // ---------- looks: shared drawing bits (the heroes themselves are in heroes.js) ----------
-const INK = '#151826';
+const INK = '#151826', HEAD_S = 1.3, HEAD_LIFT = 4; // chibi heads: drawn larger and a little higher than the body's neck point
 const RING = { me: '#7dff5a', ally: '#4fb6ff', foe: '#ff4646' };
 function path(c, pts) { c.beginPath(); for (let i = 0; i < pts.length; i++) i ? c.lineTo(pts[i][0], pts[i][1]) : c.moveTo(pts[i][0], pts[i][1]); c.closePath(); }
 function rrPath(c, x, y, w, h, r) { c.beginPath(); c.roundRect ? c.roundRect(x, y, w, h, r) : c.rect(x, y, w, h); }
@@ -351,6 +364,16 @@ function glove(c, p, P, back) { circ(c, p[0], p[1], 4.6, INK); circ(c, p[0], p[1
 function drawBootH(c, f, P, back) {
   rrPath(c, f[0] - 5.5, f[1] - 8, 14.5, 8.5, 3.4); c.lineWidth = 2.6; c.strokeStyle = INK; c.stroke(); c.fillStyle = back ? P.boot : P.bootL; c.fill();
   c.fillStyle = INK; c.fillRect(f[0] - 5, f[1] - 2.2, 13.5, 2.2); c.fillStyle = 'rgba(255,255,255,.22)'; c.fillRect(f[0] - 3.5, f[1] - 6.6, 6, 1.6);
+}
+// a painted head from js/heroart.js, eyes placed at HEAD_EYE in the head's frame; false until the image has loaded
+const HEAD_EYE = [4, 3];
+function drawPaintedHead(c, i, flash) {
+  const D = typeof HERO_HEADS === 'object' && HERO_HEADS, im = D && D.img, r = D && D.rects[i]; if (!r || !im.complete || !im.naturalWidth) return false;
+  const k = D.k, [sx, sy, sw, sh, ax, ay] = r;
+  c.save(); c.translate(HEAD_EYE[0], HEAD_EYE[1]); c.scale(-1, 1); // the art looks out to its right; mirror it so it faces forward
+  c.drawImage(im, sx, sy, sw, sh, -ax * k, -ay * k, sw * k, sh * k);
+  if (flash > 0) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = Math.min(1, flash); c.drawImage(im, sx, sy, sw, sh, -ax * k, -ay * k, sw * k, sh * k); }
+  c.restore(); return true;
 }
 function torsoPath(c) { c.beginPath(); c.moveTo(-8.5, -7.5); c.quadraticCurveTo(0, -11.5, 9, -8); c.quadraticCurveTo(13, 3, 8.5, 15.5); c.lineTo(-7.5, 15.5); c.quadraticCurveTo(-12.5, 3, -8.5, -7.5); c.closePath(); }
 // a hero for menus and portraits: draws a fighter standing still at (x, y), scale s
@@ -418,15 +441,16 @@ class Ragdoll {
     for (let i = 1; i < 7; i++) { const s = this.scarf[i], q = this.scarf[i - 1]; s.y += 90 * dt; const dx = s.x - q.x, dy = s.y - q.y, d = Math.hypot(dx, dy) || 1; if (d > 5.4) { s.x = q.x + dx / d * 5.4; s.y = q.y + dy / d * 5.4; } if (W.solid(s.x, s.y)) s.y -= 90 * dt; }
   }
   draw(c) {
-    const n = this.n, P = k => [n[k].x, n[k].y], H = HEROES[this.helm] || HEROES[0], pal = heroPal(this.color, H); c.globalAlpha = clamp(this.t, 0, 1); c.lineCap = c.lineJoin = 'round';
+    const n = this.n; if (!Number.isFinite(n.ch.x + n.ch.y + n.hip.x + n.head.x)) return;
+    const P = k => [n[k].x, n[k].y], H = HEROES[this.helm] || HEROES[0], pal = heroPal(this.color, H); c.globalAlpha = clamp(this.t, 0, 1); c.lineCap = c.lineJoin = 'round';
     if (H.tail) drawTail(c, this.scarf, H, pal);
-    const ab = pal[H.arm[1]], af = pal[H.arm[0]], lb = pal[H.leg[1]], lf = pal[H.leg[0]], tc = H.torso === 'mech' || H.torso === 'ronin' || H.torso === 'aurum' || H.torso === 'shade' ? pal.m : pal.col;
+    const ab = pal[H.arm[1]], af = pal[H.arm[0]], lb = pal[H.leg[1]], lf = pal[H.leg[0]], tc = pal[H.tc || 'col'];
     limb(c, P('ch'), P('eA'), P('hA'), 6.4, ab, ab); drawHand(c, P('hA'), H, pal, true);
     limb(c, P('hip'), P('kA'), P('fA'), 7.2, lb, lb); limb(c, P('hip'), P('kB'), P('fB'), 7.6, lf, lf);
     c.strokeStyle = INK; c.lineWidth = 21; c.beginPath(); c.moveTo(n.ch.x, n.ch.y); c.lineTo(n.hip.x, n.hip.y); c.stroke(); c.strokeStyle = tc; c.lineWidth = 17.4; c.stroke();
     c.strokeStyle = INK; c.lineWidth = 4; c.beginPath(); c.moveTo(lerp(n.ch.x, n.hip.x, .8), lerp(n.ch.y, n.hip.y, .8)); c.lineTo(lerp(n.ch.x, n.hip.x, .82) + 1, lerp(n.ch.y, n.hip.y, .82) + 1); c.stroke();
     limb(c, P('ch'), P('eB'), P('hB'), 6.8, af, af); drawHand(c, P('hB'), H, pal, false);
-    const a = Math.atan2(n.head.y - n.ch.y, n.head.x - n.ch.x) + Math.PI / 2; c.save(); c.translate(n.head.x, n.head.y); c.rotate(a); c.scale(this.f, 1); drawHead(c, H, pal, { dead: true }); c.restore();
+    const a = Math.atan2(n.head.y - n.ch.y, n.head.x - n.ch.x) + Math.PI / 2; c.save(); c.translate(n.head.x, n.head.y); c.rotate(a); c.scale(this.f, 1); if (!drawPaintedHead(c, this.helm, 0)) { c.scale(HEAD_S, HEAD_S); drawHead(c, H, pal, { dead: true }); } c.restore();
     c.globalAlpha = 1;
   }
 }

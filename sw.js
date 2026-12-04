@@ -1,9 +1,9 @@
 // Deadshot service worker: makes the game installable and keeps a copy so it opens fast and works offline (solo).
 // Game files: try the network first (so updates show up straight away), fall back to the saved copy after a few
 // seconds or when offline. Libraries from CDNs have fixed versions, so the saved copy is used first.
-const CACHE = 'deadshot-v10';
+const CACHE = 'deadshot-v13';
 const SHELL = ['./', 'index.html', 'style.css', 'config.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png',
-  ...['util', 'audio', 'weapons', 'arsenal', 'classes', 'maps', 'world', 'fx', 'player', 'heroes', 'bot', 'game', 'render', 'input', 'hud', 'account', 'net', 'armory', 'main'].map(n => `js/${n}.js`)];
+  ...['util', 'audio', 'weapons', 'arsenal', 'classes', 'maps', 'world', 'fx', 'player', 'heroes', 'heroart', 'bot', 'game', 'render', 'input', 'hud', 'account', 'net', 'armory', 'main'].map(n => `js/${n}.js`)];
 const CDN = /^https:\/\/(cdn\.jsdelivr\.net|unpkg\.com)\//;
 
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });

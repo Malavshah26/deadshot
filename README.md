@@ -114,20 +114,20 @@ Maps: **Ember Canyon** (sunset mesas and mine tunnels), **Glacier Rift** (hollow
 
 ## Fighters
 
-Eight original heroes, picked under **Fighter** in the Loadout panel. Your armour colour (or your team's colour) is always on the main garment, and in a match every fighter gets an outline: green for you, blue for allies, red for enemies.
+Eight heroes, picked under **Fighter** in the Loadout panel. They are drawn after the game's own character art: the picker and the lobby portrait show that artwork (`js/heroart.js`), and in a match each one wears its painted head, cut from that same artwork, on a body drawn in code (armour, cloak and cape in the fighter's colours) so it can run, aim and hold any weapon. Until the artwork has loaded, a drawn head stands in. Each fighter keeps its own colour scheme; in a match the outline shows sides (green for you, blue for allies, red for enemies).
 
-| Fighter | Look |
-|---|---|
-| Bulwark | Siege mech with a visor, antennae, shoulder wheels and twin exhaust stacks |
-| Corvus | Crow scout: swept-back crest, long beak, cyan targeting visor, blue scarf, wings that open when flying |
-| Ignis | Phoenix flyer: flame-feather crest, hooked beak, flight goggles pushed up, red scarf, burning tail |
-| Ronin | Masked swordsman with a white mane and lacquered armour |
-| Skarn | Horned snow owl: curled ram horns, orange eyes, olive field vest and green scarf |
-| Aurum | Golden helmet with horns and a glowing visor, and a pink reactor jetpack |
-| Drako | Young dragon: webbed frills, swept horns, big amber eyes, bat wings and a spade-tipped tail |
-| Shade | Hooded rogue with a headband and scarf |
+| Fighter | Title | Look |
+|---|---|---|
+| Infernus | The Flame Warden | Black horned helm with a flame-shaped red mask, burning eyes, a crown of fire, spiked black armour and a red cape |
+| Frostbane | The Arctic Phantom | Tall pointed white hood over an empty face with icy eyes, blue scarf, fur collar, white cloak, floating ice shards |
+| Voidreaper | The Shadow Operative | Dark hood with a violet void crystal and two crescent horns, purple scarf, shadow cape, drifting purple smoke |
+| Thunderfang | The Storm Vanguard | Swept silver hair, gold V crest with a blue gem, glowing ear ring, white and gold armour, crackling lightning |
+| Verdantis | The Nature Sentinel | Green hood with branching antlers, green eyes, leather armour, a cloak of leaves, falling leaves |
+| Nebulon | The Cosmic Archivist | Gold-trimmed violet hood, a halo, a star gem, a starry cape and two orbiting planets |
+| Crimsonhowl | The Blood Hunter | White-maned wolf with red war paint and eyes, fur collar, dark armour and a blood-red cape |
+| Radiantex | The Light Exorcist | White hood with gold wing crests, a halo, golden eyes, white and gold armour and big feathered wings |
 
-Everyone except Bulwark wears field kit: a twin-nozzle jetpack, a vest with pouches, knee pads, shin guards and arm guards in their armour colour. In flight they pull their knees up.
+Everyone flies on boot flames in their own colour, stands on a glowing ring, and pulls their knees up in flight.
 
 The heroes look different but play the same; your class decides your bonus and ultimate. Their art is in `js/heroes.js`.
 

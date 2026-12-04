@@ -54,7 +54,7 @@ class Hud {
   plates(g, me, X, Y, u) {
     const c = this.c, bw = 50 * u, bh = 7 * u; c.lineJoin = 'round';
     for (const p of g.players) {
-      if (!p.alive) continue; if (p !== me && g.hidden(me, p)) continue; const x = X(p.x), y = Y(p.y - p.h - 18); if (x < -60 || x > this.w + 60 || y < -30 || y > this.h + 30) continue;
+      if (!p.alive) continue; if (p !== me && g.hidden(me, p)) continue; const x = X(p.x), y = Y(p.y - p.h - 34); if (x < -60 || x > this.w + 60 || y < -30 || y > this.h + 30) continue;
       const ally = me && p !== me && !g.hostile(me, p); if (p !== me && !ally && me && me.alive && !g.world.los(me.sx, me.sy, p.sx, p.sy - 6)) continue;
       const col = p === me ? RING.me : ally ? RING.ally : RING.foe;
       p.hpLag = p.hpLag == null ? p.hp : p.hpLag > p.hp ? Math.max(p.hp, p.hpLag - 60 / 60) : p.hp;

@@ -60,7 +60,7 @@ function fireRate(w) { return w.burst ? Math.round(w.burst * 60 / (60 / w.rpm + 
 function showcase() {
   const gun = showGun(), w = tierGun(gun, Arsenal.tierOf(gun)), H = HEROES[opt.helm] || HEROES[0];
   $('sName').textContent = w.name; $('sKind').textContent = w.kind + (w.tier ? ' · ' + ARS.TIERS[w.tier].name : ''); $('sKind').style.color = w.tier ? ARS.TIERS[w.tier].color : '';
-  $('sHero').textContent = H.name; $('sHeroB').textContent = H.blurb; heroShow(0);
+  $('sHero').textContent = H.name; $('sHeroB').textContent = (H.title ? H.title + ' · ' : '') + H.blurb; { const a = $('sArt'); if (a) { const x = a.getContext('2d'); x.clearRect(0, 0, a.width, a.height); drawHeroArt(x, opt.helm, 0, 0, a.width, a.height); } } heroShow(0);
   const rate = fireRate(w), per = w.dmg * (w.pellets || 1), range = w.pellets ? w.fall[1] * .5 : Math.min(w.fall[0], 2000);
   const rows = w.melee ? [['Damage', w.dmg / 140, Math.round(w.dmg)], ['Swings', 60 / (w.cd || .42) / 150, Math.round(60 / (w.cd || .42)) + ' / min'], ['Reach', (w.reach || 78) / 120, Math.round(w.reach || 78)], ['Mobility', (w.move - .74) / .34, Math.round(w.move * 100)], ['Lunge', (w.lunge || 0) / 240, w.lunge ? 'Yes' : 'No'], ['Special', w.smash ? 1 : w.lunge ? .8 : .5, w.smash ? 'Shockwave' : w.lunge ? 'Dash' : 'Wide arc']] : [['Damage', per / 130, w.pellets ? `${w.dmg}×${w.pellets}` : Math.round(w.dmg)], ['Fire rate', rate / 1000, rate + ' rpm'], ['Range', range / 1600, range > 1200 ? 'Long' : range > 500 ? 'Mid' : 'Short'], ['Accuracy', 1 - w.spread / 8, Math.round((1 - w.spread / 8) * 100)], ['Mobility', (w.move - .74) / .34, Math.round(w.move * 100)], ['Magazine', Math.sqrt(w.mag / 100), w.mag]];
   const host = $('mStats'); host.innerHTML = '';
@@ -79,7 +79,7 @@ function heroShow(dt) {
   const py = H * .86; x.fillStyle = 'rgba(0,0,0,.35)'; x.beginPath(); x.ellipse(W / 2, py + 10, 150, 30, 0, 0, TAU); x.fill();
   x.fillStyle = '#151826'; x.beginPath(); x.ellipse(W / 2, py, 140, 26, 0, 0, TAU); x.fill(); const pg = x.createLinearGradient(0, py - 22, 0, py + 22); pg.addColorStop(0, '#4b5578'); pg.addColorStop(1, '#262c45'); x.fillStyle = pg; x.beginPath(); x.ellipse(W / 2, py - 4, 132, 20, 0, 0, TAU); x.fill();
   x.strokeStyle = rgba(col, .9); x.lineWidth = 4; x.beginPath(); x.ellipse(W / 2, py - 4, 112 + Math.sin(showT * 3) * 4, 15, 0, 0, TAU); x.stroke();
-  drawHeroCard(x, { x: W / 2 - 24, y: py - 6, s: 4.15, helm: opt.helm, color: col, gun, tier, t: showT, dt: Math.min(dt, .05) });
+  drawHeroCard(x, { x: W / 2 - 20, y: py - 6, s: 3.3, helm: opt.helm, color: col, gun, tier, t: showT, dt: Math.min(dt, .05) });
 }
 function buildMenu() {
   seg($('mModes'), Object.keys(MODES).map(k => ({ k, t: MODES[k].name })), () => opt.mode, k => { opt.mode = k; blurbs(); });
@@ -108,8 +108,8 @@ function gunButtons() {
   seg($('mGun'), list.map(k => ({ k, t: WEAPONS[k].name, el: gunThumb(k) })), () => opt.primary, k => { opt.primary = k; blurbs(); if (Account.profile) Account.saveProfile({ primary_weapon: k }).catch(() => { }); });
   [...$('mGun').children].forEach((b, i) => { const id = list[i], t = Arsenal.tierOf(id); if (t) { b.style.setProperty('--t', ARS.TIERS[t].color); b.classList.add('tiered'); b.title = ARS.TIERS[t].name; } if (CLASS_OF[id] === opt.cls) { b.classList.add('mine'); b.style.setProperty('--c', CLASSES[opt.cls].color); b.title = (b.title ? b.title + ' · ' : '') + '+20% damage for ' + CLASSES[opt.cls].name; } });
 }
-function heroButtons() { // portraits in your colour
-  seg($('mHero'), HEROES.map((H, i) => { const cv = document.createElement('canvas'); cv.width = cv.height = 64; cv.className = 'face'; drawHeroFace(cv.getContext('2d'), i, opt.color, 30, 38, 1.9); return { k: i, t: H.name, el: cv }; }), () => opt.helm, k => { opt.helm = k; blurbs(); });
+function heroButtons() { // each fighter's own artwork, cropped to the head
+  seg($('mHero'), HEROES.map((H, i) => { const cv = document.createElement('canvas'); cv.width = cv.height = 96; cv.className = 'face'; drawHeroArt(cv.getContext('2d'), i, 0, 0, 96, 96, true); return { k: i, t: H.name, el: cv }; }), () => opt.helm, k => { opt.helm = k; blurbs(); });
 }
 function blurbs() { const C = CLASSES[opt.cls]; $('bClass').textContent = `${C.blurb} Ultimate: ${C.ult.name}. ${C.ult.blurb} Press X (or ULT) when the meter is full.`; $('sClass').textContent = C.name; $('sClass').style.setProperty('--c', C.color); $('bMode').textContent = MODES[opt.mode].blurb; $('bMap').textContent = MAPS[opt.map].blurb; $('bGun').textContent = opt.mode === 'lss' ? 'Last Standing starts everyone with a pistol. Loot the rest.' : opt.mode === 'gun' ? `Gun Game hands out ${GUN_LADDER.length} weapons in order, ending with the knife. Your loadout is used in other modes.` : 'Your pistol is always your second weapon.'; showcase(); }
 
